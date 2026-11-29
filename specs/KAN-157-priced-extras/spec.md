@@ -38,51 +38,43 @@ This ticket is **not** the payroll export UI (KAN-158) and it does **not** add a
 - Showing extra amounts to technicians (admin API or mobile app).
 - Customer-facing or technician-facing email about the extra.
 
-## UX analysis
+## Análisis UX previo
 
-Written before further implementation, under the rule that no new admin-portal sidebar or menu item is added while a navigation proposal is prepared. New UI must live inside existing pages, tabs, or actions. This ticket does **not** need a new menu entry.
+This section is the UX analysis Gabriel must approve before the feature is merged. It was written against the current admin-portal navigation. A separate UX quick-fix (renames such as Dashboard → Hoy, Incidencias, and so on) is expected to land on `develop` first; this ticket adds **no** sidebar or menu item and must be rebased onto that change before any merge.
 
-### Where it lives in navigation
+### Usuario y momento
 
-Existing sidebar (unchanged):
+- **Who:** office roles only — owner, admin, and operations. Technicians never see or edit these amounts.
+- **When:**
+  1. At **dispatch**, when the office creates a one-off / ad-hoc job and quotes a price on the spot.
+  2. At **close** (or after the job is already completed), when they record or correct that quote on the job.
+  3. When they **review payroll** for that job's date, using the existing Reports export.
 
-- **Jobs** → `/jobs`
-  - Existing action **Ad-hoc dispatch** / **Create job** → `/jobs/new` (and `/jobs/new?mode=dispatch`)
-  - Existing job row → job detail `/jobs/[id]` (edit and close)
-- **Reports** → `/reports`
-  - Existing action **Export payroll (CSV)** (same endpoint also serves JSON)
+### Historia de trabajo (job story)
 
-No new sidebar item, submenu, Settings nav link, or standalone page (for example `/jobs/extras` or `/reports/payroll`).
+As an office user, I want to save a customer price and a technician pay for extra or ad-hoc work on a specific job, at dispatch or when I close it, so those amounts appear in that technician's payroll data for the job's date — without adding a new menu screen and without emailing the customer.
 
-### User flow
+### Flujo
 
-1. An office user (owner, admin, or operations) opens **Jobs** and chooses **Ad-hoc dispatch** or **Create job**.
-2. On the existing new-job form they fill the usual fields (property, date, technician, visit reason, notes) and, optionally, **Extra customer price** and **Extra technician pay**. Leaving a field blank means "not set."
+1. The office user opens **Jobs** (current sidebar; later possibly renamed by the UX quick-fix) and chooses the existing action **Ad-hoc dispatch** or **Create job**.
+2. On the existing new-job form they fill the usual fields and, optionally, **Extra customer price** and **Extra technician pay**. An empty field means "not set."
 3. They save. The job is created with those amounts (or null).
-4. At close — or later, including after the job is already completed — they open the existing job detail, set or change the same two amounts next to the existing "Paid extras on this visit" controls, and save. Clearing a field stores null. This does not by itself email the customer or flip the paid-extras email flags.
-5. To see the extra in payroll data for that job date, they open **Reports**, pick a range that includes the job's scheduled date, and use the existing **Export payroll (CSV)** action (or the same URL as JSON). The row for that completed, assigned job includes the two extra columns. Empty extras stay blank.
+4. At close — or later, including after the job is already completed — they open the existing **job detail**. The same two fields live in the extras block, next to the existing "Paid extras on this visit" controls. They set, change, or clear the amounts and save. This does not email the customer and does not flip the paid-extras email flags.
+5. To see the extra in payroll data for that job date, they open **Reports**, choose a range that includes the job's scheduled date, and use the existing **Export payroll (CSV)** action (or the same URL as JSON). The row for that completed, assigned job includes the two extra columns. Empty extras stay blank.
 6. Technicians never see these fields in the admin portal or the technician app.
 
-### Text wireframe
+### Dónde vive
 
-New job / ad-hoc dispatch (existing page, excerpt):
+**No new sidebar or menu item.**
 
-```
-Jobs > Ad-hoc dispatch
+- **Primary home:** the existing **job detail** (`/jobs/[id]`), inside the paid-extras block. This is where the office records or corrects the quote at close.
+- **Also (existing action, not a new page):** the existing **Ad-hoc dispatch / Create job** form (`/jobs/new`, including `?mode=dispatch`), so the quote can be entered at dispatch as the ticket requires.
+- **Payroll:** no new screen. The existing Reports action **Export payroll (CSV)** (and the same endpoint as JSON) appends two columns.
+- Settings, a standalone `/jobs/extras` page, or a new payroll menu entry are out of scope.
 
-[ Property            v ]
-[ Date                ]  [ Technician v ]
-[ Visit reason        v ]
-[ Notes                     ]
+### Wireframe de texto
 
-Extra on this job
-  Customer price      [        ]   e.g. 25.00
-  Technician pay      [        ]   optional, may differ
-
-[ Cancel ]  [ Save ]
-```
-
-Job detail (existing page, extras block):
+Job detail (primary; existing page):
 
 ```
 Jobs > Job detail
@@ -94,12 +86,31 @@ Notes  [ ... ]
 ┌ Paid extras on this visit          [ switch ] ┐
 │ Send report to customer            [ switch ] │
 │                                               │
-│ Extra on this job                             │
-│   Customer price   [ 25.00 ]                  │
-│   Technician pay   [ 20.00 ]                  │
+│ Extra amounts on this job                     │
+│ Quoted extra or ad-hoc amounts for this job   │
+│ only, in USD. Leave empty for not set.        │
+│   Extra customer price   [ 25.00 ]  $25.00    │
+│   Extra technician pay   [ 20.00 ]  $20.00    │
 └───────────────────────────────────────────────┘
 
 [ Save ]
+```
+
+Ad-hoc dispatch / Create job (existing page, excerpt):
+
+```
+Jobs > Ad-hoc dispatch
+
+[ Property            v ]
+[ Date                ]  [ Technician v ]
+[ Visit reason        v ]
+[ Notes                     ]
+
+Extra amounts on this job
+  Extra customer price      [        ]
+  Extra technician pay      [        ]
+
+[ Cancel ]  [ Save ]
 ```
 
 Reports (existing page; layout unchanged):
@@ -111,28 +122,53 @@ Reports
 
 CSV columns (existing five, then two appended):
   Technician, Date, Customer, Address, Completed Time,
-  Extra customer price, Extra technician pay
+  Extra Customer Price, Extra Technician Pay
 ```
 
-### Empty, loading, and error states
+### Estados (vacío, carga, error)
 
-**Empty**
-- Both amount fields are optional. Empty input = not set (null). There is no separate empty-state page or illustration.
+**Vacío (empty)**
+- Both amount fields are optional. Empty input = not set (null). No separate empty-state page or illustration.
 - Payroll rows with no extras still appear as they do today; the two new columns are empty cells (JSON: `null`).
-- Technicians (and other non-office roles) do not see the fields at all — hidden, not shown as empty.
+- Technicians and other non-office roles do not see the fields at all (hidden, not shown as empty).
 
-**Loading**
-- New-job form: the two inputs render with the rest of the existing form once that page has loaded properties / visit reasons. No extra spinner just for these fields.
-- Job detail: amounts load with the existing job fetch. While the page is loading, keep the current page-level loading state; do not flash a second skeleton for the extras block.
-- Save: reuse the existing Save button disabled / "saving" state.
+**Carga (loading)**
+- New-job form: the two inputs render with the rest of the existing form once properties / visit reasons have loaded. No extra spinner just for these fields.
+- Job detail: amounts load with the existing job fetch. Keep the current page-level loading state; do not flash a second skeleton for the extras block.
+- Save: reuse the existing Save button disabled / saving state.
 - Payroll export: reuse the existing download action; no new loading screen.
 
 **Error**
-- Invalid or negative amount: block save, show an inline field error (and the page's existing error alert / toast if present). Nothing is written.
+- Invalid or negative amount: block save, show the existing page error with `pricing_invalidAmount`, write nothing.
 - Server 400 / 500 on save: stay on the same form and show the existing error treatment.
 - Unauthenticated or forbidden: existing 401 / 403 handling; technicians who try to set amounts get 403.
 - Payroll export failure: existing Reports error handling.
 - No new standalone error page.
+
+### Copys en / es
+
+| Key | en | es |
+|-----|----|----|
+| `jobExtras_title` | Extra amounts on this job | Montos extra de este trabajo |
+| `jobExtras_help` | Quoted extra or ad-hoc amounts for this job only, in USD. Leave empty for not set. Only the office can see these. They do not turn on paid extras or send any email. | Montos extra o ad hoc cotizados solo para este trabajo, en USD. Déjelo vacío si no está definido. Solo la oficina puede verlos. No activan los extras pagados ni envían ningún correo. |
+| `jobExtras_customerPrice` | Extra customer price | Precio extra al cliente |
+| `jobExtras_technicianPay` | Extra technician pay | Pago extra al técnico |
+| `pricing_invalidAmount` (reused) | Enter a valid amount of 0 or more with at most 2 decimals. | Ingresa un monto válido de 0 o más con máximo 2 decimales. |
+| Payroll CSV columns | Extra Customer Price, Extra Technician Pay | Precio extra al cliente, Pago extra al técnico |
+
+Existing strings used as-is (may later be renamed by the UX quick-fix): Jobs / Trabajos, Ad-hoc dispatch / Despacho ad-hoc, Create job / Crear trabajo, Reports / Reportes, Export payroll (CSV) / Exportar nómina (CSV), Save / Guardar, Paid extras on this visit / Extras de pago en esta visita.
+
+### AC-UX-1 … AC-UX-5
+
+**AC-UX-1 — Location (no new menu item).** The amounts appear on the existing job detail and on the existing new-job / ad-hoc dispatch form. The sidebar and any other menu are unchanged by this ticket. There is no new `/jobs/extras` (or similar) page.
+
+**AC-UX-2 — Dispatch and close.** An office user can enter both amounts when creating a job from the existing dispatch / create form, and can set, change, or clear them on job detail, including when closing the job and after it is already completed.
+
+**AC-UX-3 — Empty.** Leaving a field blank stores "not set." Payroll rows without extras keep empty cells for the new columns. Non-office users do not see the fields.
+
+**AC-UX-4 — Loading.** The fields appear with the existing page load (no extra spinner or second skeleton). Save and payroll export reuse the existing saving / download states.
+
+**AC-UX-5 — Error and copy.** Invalid or negative amounts block save, show the en/es `pricing_invalidAmount` copy, and write nothing. Visible labels and help text match the en/es table above. No customer email is sent as a result of editing these amounts.
 
 ## Requirements
 

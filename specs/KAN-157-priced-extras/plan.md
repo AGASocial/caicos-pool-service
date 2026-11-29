@@ -7,6 +7,8 @@
 
 ## Approach
 
+A UX quick-fix that renames sidebar items (e.g. Dashboard → Hoy) is expected to land on `develop` first; rebase onto it before any merge. Do not merge until Gabriel approves the Análisis UX previo in the spec.
+
 Add two nullable money columns on `cadenza_service_jobs`, accept them on the existing job create/update APIs and admin forms, strip them from technician payloads, and append them to the existing payroll JSON/CSV. Reuse KAN-156 amount parsing. No new cron, no new email, no mobile UI.
 
 Sequence: migration + rollback → shared amount wiring on job APIs → payroll mapping → admin UI (en/es) → unit tests → local Playwright E2E on Development with qa-billing tenants → PR.
