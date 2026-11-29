@@ -1,65 +1,64 @@
 /**
- * Cost estimates for voice-note providers (list prices, Nov 2026).
- * Groq Whisper turbo bills a 10-second minimum per request.
+ * Cost estimates for voice-note providers (Vercel AI Gateway list prices,
+ * catalog 2026-11-29). Gateway STT bills actual audio seconds (no minimum).
  */
 
 export type PricingEntry = {
-  /** USD per hour of audio (transcription) */
-  audioUsdPerHour?: number;
-  /** Minimum billed audio seconds (transcription) */
-  minBilledAudioSeconds?: number;
+  /** USD per second of audio (transcription) */
+  audioUsdPerSecond?: number;
   /** USD per 1M input tokens */
   inputPer1M?: number;
   /** USD per 1M output tokens */
   outputPer1M?: number;
 };
 
+export const DEFAULT_PRICED_TRANSCRIPTION_MODEL = 'openai/gpt-transcribe';
+export const DEFAULT_PRICED_CLASSIFIER_MODEL = 'openai/gpt-oss-20b';
+
 export const VOICE_NOTES_PRICING: Record<string, PricingEntry> = {
-  'whisper-large-v3-turbo': {
-    audioUsdPerHour: 0.04,
-    minBilledAudioSeconds: 10,
-  },
-  'whisper-large-v3': {
-    audioUsdPerHour: 0.111,
-    minBilledAudioSeconds: 10,
-  },
+  'openai/gpt-transcribe': { audioUsdPerSecond: 0.000075 },
+  'openai/whisper-1': { audioUsdPerSecond: 0.0001 },
+  'microsoft/mai-transcribe-2': { audioUsdPerSecond: 0.00002778 },
   'openai/gpt-oss-20b': {
-    inputPer1M: 0.075,
-    outputPer1M: 0.3,
+    inputPer1M: 0.03,
+    outputPer1M: 0.14,
   },
   'openai/gpt-oss-120b': {
-    inputPer1M: 0.15,
-    outputPer1M: 0.6,
+    inputPer1M: 0.1,
+    outputPer1M: 0.5,
   },
 };
 
+/** Gateway STT bills actual duration; no minimum. */
 export function billedAudioSeconds(
   durationSeconds: number,
-  modelId = 'whisper-large-v3-turbo',
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _modelId = DEFAULT_PRICED_TRANSCRIPTION_MODEL,
 ): number {
-  const pricing = VOICE_NOTES_PRICING[modelId];
-  const min = pricing?.minBilledAudioSeconds ?? 10;
-  return Math.max(durationSeconds, min);
+  return durationSeconds;
 }
 
 export function estimateTranscriptionCostUsd(
   durationSeconds: number,
-  modelId = 'whisper-large-v3-turbo',
+  modelId = DEFAULT_PRICED_TRANSCRIPTION_MODEL,
 ): number {
-  const pricing = VOICE_NOTES_PRICING[modelId];
-  const perHour = pricing?.audioUsdPerHour ?? 0.04;
-  const billed = billedAudioSeconds(durationSeconds, modelId);
-  return (billed / 3600) * perHour;
+  const pricing =
+    VOICE_NOTES_PRICING[modelId] ??
+    VOICE_NOTES_PRICING[DEFAULT_PRICED_TRANSCRIPTION_MODEL];
+  const perSecond = pricing.audioUsdPerSecond ?? 0.000075;
+  return billedAudioSeconds(durationSeconds, modelId) * perSecond;
 }
 
 export function estimateClassificationCostUsd(
   inputTokens: number,
   outputTokens: number,
-  modelId = 'openai/gpt-oss-20b',
+  modelId = DEFAULT_PRICED_CLASSIFIER_MODEL,
 ): number {
-  const pricing = VOICE_NOTES_PRICING[modelId] ?? VOICE_NOTES_PRICING['openai/gpt-oss-20b'];
-  const inRate = pricing.inputPer1M ?? 0.075;
-  const outRate = pricing.outputPer1M ?? 0.3;
+  const pricing =
+    VOICE_NOTES_PRICING[modelId] ??
+    VOICE_NOTES_PRICING[DEFAULT_PRICED_CLASSIFIER_MODEL];
+  const inRate = pricing.inputPer1M ?? 0.03;
+  const outRate = pricing.outputPer1M ?? 0.14;
   return (inputTokens / 1_000_000) * inRate + (outputTokens / 1_000_000) * outRate;
 }
 

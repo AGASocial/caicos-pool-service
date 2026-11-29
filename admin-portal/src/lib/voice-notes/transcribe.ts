@@ -1,8 +1,9 @@
 /**
- * Transcription via AI SDK transcribe + Groq whisper.
+ * Transcription via AI SDK transcribe through Vercel AI Gateway.
  */
 import { transcribe } from 'ai';
 import {
+  assertVoiceNotesGatewayAuth,
   getTranscriptionModel,
   getTranscriptionModelId,
   isVoiceNotesFakeProvider,
@@ -28,17 +29,17 @@ export async function transcribeVoiceNoteAudio(
     };
   }
 
+  assertVoiceNotesGatewayAuth();
+
   const model = opts?.model ?? getTranscriptionModel();
   const modelId = getTranscriptionModelId();
 
   const result = await transcribe({
     model,
     audio,
-    providerOptions: {
-      groq: {
-        responseFormat: 'verbose_json',
-      },
-    },
+    ...(modelId === 'openai/gpt-transcribe'
+      ? { providerOptions: { openai: { languages: ['en', 'es'] } } }
+      : {}),
   });
 
   return {
