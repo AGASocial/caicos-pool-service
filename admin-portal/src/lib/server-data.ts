@@ -241,7 +241,7 @@ export async function fetchPropertiesServerPage(limit = 50) {
   const client = supabase as unknown as CadenzaSupabaseClient;
   const { data: profile } = await client
     .from('cadenza_profiles')
-    .select('role')
+    .select('role, company_id')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -273,6 +273,7 @@ export async function fetchPropertiesServerPage(limit = 50) {
       .eq('is_active', true)
       .order('customer_name', { ascending: true })
       .order('id', { ascending: true });
+    if (profile?.company_id) query = query.eq('company_id', profile.company_id as string);
     if (technicianScope) query = query.in('id', technicianScope.propertyIds);
     return query.limit(limit + 1);
   };

@@ -114,6 +114,7 @@ export default function PriceBulkPage() {
 
   async function handlePreview(e: React.FormEvent) {
     e.preventDefault();
+    if (isReadOnly) return;
     setError(null);
     setResult(null);
     setConfirming(false);
@@ -141,7 +142,7 @@ export default function PriceBulkPage() {
   }
 
   async function handleApply() {
-    if (!preview) return;
+    if (!preview || isReadOnly) return;
     setError(null);
     setBusy(true);
     try {
