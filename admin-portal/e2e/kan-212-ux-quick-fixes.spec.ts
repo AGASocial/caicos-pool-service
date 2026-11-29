@@ -119,6 +119,11 @@ test('owner (desktop): nav labels, section headers, Issues → /open-issues, sta
 
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 
+  await page.screenshot({
+    path: 'test-results/kan-212-1280.png',
+    fullPage: true,
+  });
+
   // Issues "View all" goes to the open-issues page.
   await page.getByTestId('dashboard-issues-view-all').click();
   await expect(page).toHaveURL(/\/en\/open-issues/);
@@ -148,6 +153,10 @@ test('owner (375px): Plan & subscription is in the mobile drawer user menu', asy
   await openMobileUserMenu(page);
   const planItem = page.getByRole('menuitem', { name: 'Plan & subscription' });
   await expect(planItem).toBeVisible();
+  await page.screenshot({
+    path: 'test-results/kan-212-375.png',
+    fullPage: true,
+  });
   await planItem.click();
   await expect(page).toHaveURL(/\/en\/billing/);
   await expect(page.getByRole('heading', { level: 1, name: 'Plan & subscription' })).toBeVisible();
