@@ -136,6 +136,22 @@ async function createTechnician(email: string, fullName: string, forCompany: str
   return data.user!.id;
 }
 
+
+/** Default visit reasons if the signup trigger did not seed them. */
+async function seedVisitReasons(forCompany: string) {
+  const { count, error: countError } = await admin!
+    .from('cadenza_visit_reasons')
+    .select('id', { count: 'exact', head: true })
+    .eq('company_id', forCompany);
+  expect(countError, countError?.message).toBeNull();
+  if ((count ?? 0) > 0) return;
+  const { error } = await admin!.from('cadenza_visit_reasons').insert([
+    { company_id: forCompany, slug: 'routine', label: 'Routine service', sort_order: 0 },
+    { company_id: forCompany, slug: 'repair', label: 'Repair', sort_order: 10 },
+  ]);
+  expect(error, error?.message).toBeNull();
+}
+
 /** No customer_email on purpose: nothing seeded here can ever be emailed. */
 async function seedProperty(forCompany: string, name: string, address: string): Promise<string> {
   const { data, error } = await admin!
@@ -237,6 +253,12 @@ test.beforeAll(async () => {
   const other = await createTenant(OTHER_EMAIL, OTHER_COMPANY_NAME, 'QA Extras Other Owner');
   otherCompanyId = other.companyId;
   otherOwnerId = other.userId;
+
+  // New companies should get default visit reasons from handle_new_user, but
+  // admin.createUser does not always fire that seed. Guarantee at least one
+  // reason so the existing dispatch form can be submitted (no new screens).
+  await seedVisitReasons(companyId);
+  await seedVisitReasons(otherCompanyId);
 
   propertyName = `QA Extras Prop ${RUN_ID}`;
   propertyId = await seedProperty(companyId, propertyName, '301 Test Pool Lane');
