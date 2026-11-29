@@ -30,6 +30,14 @@ import { LatestDeliveryIndicator } from '@/components/reports/LatestDeliveryIndi
 import { LoadingState } from '@/components/ui/loading-state';
 import { Switch } from '@/components/ui/switch';
 import type { ServiceReport } from '@/lib/service-report';
+import { isOfficeRole } from '@/lib/entitlements';
+import {
+  EMPTY_JOB_EXTRA_TEXTS,
+  JobExtraAmounts,
+  jobExtrasToTexts,
+  parseJobExtraTexts,
+  type JobExtraTexts,
+} from '@/components/jobs/JobExtraAmounts';
 
 const STATUSES = ['pending', 'in_progress', 'completed', 'skipped', 'cancelled'] as const;
 
@@ -59,6 +67,9 @@ type JobDetail = {
   visit_kind_id?: string | null;
   has_paid_extras?: boolean;
   send_paid_extra_report?: boolean;
+  /** KAN-157: office only; absent for technicians. */
+  extra_customer_price?: number | string | null;
+  extra_technician_pay?: number | string | null;
   created_at: string;
   updated_at: string;
   property?: PropertyRef;
@@ -75,6 +86,8 @@ export default function JobDetailPage() {
   const router = useRouter();
   const { user } = useAuth();
   const canDeleteJob = SOFT_DELETE_ROLES.has(user?.profile?.role ?? '');
+  // KAN-157: extra customer price / technician pay are office-only; the API enforces it too.
+  const showExtras = isOfficeRole(user?.profile?.role);
   const id = params?.id as string;
   const [job, setJob] = useState<JobDetail | null>(null);
   const [issuesVersion, setIssuesVersion] = useState(0);
@@ -95,6 +108,9 @@ export default function JobDetailPage() {
     has_paid_extras: false,
     send_paid_extra_report: false,
   });
+  const [extras, setExtras] = useState<JobExtraTexts>(EMPTY_JOB_EXTRA_TEXTS);
+  // Last loaded/saved texts: only changed amounts are sent, so other saves never rewrite them.
+  const [savedExtras, setSavedExtras] = useState<JobExtraTexts>(EMPTY_JOB_EXTRA_TEXTS);
 
   useEffect(() => {
     if (!id) return;
@@ -121,6 +137,9 @@ export default function JobDetailPage() {
             has_paid_extras: Boolean(data.has_paid_extras),
             send_paid_extra_report: Boolean(data.send_paid_extra_report),
           });
+          const loadedExtras = jobExtrasToTexts(data);
+          setExtras(loadedExtras);
+          setSavedExtras(loadedExtras);
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load');
@@ -133,6 +152,15 @@ export default function JobDetailPage() {
 
   async function handleSave() {
     if (!id) return;
+    let extraValues = {};
+    if (showExtras) {
+      const parsedExtras = parseJobExtraTexts(extras, savedExtras);
+      if (!parsedExtras.ok) {
+        setError(t('pricing_invalidAmount'));
+        return;
+      }
+      extraValues = parsedExtras.values;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -150,6 +178,7 @@ export default function JobDetailPage() {
           send_paid_extra_report: edit.has_paid_extras
             ? edit.send_paid_extra_report
             : false,
+          ...extraValues,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -159,6 +188,11 @@ export default function JobDetailPage() {
         return;
       }
       setJob((prev) => (prev ? { ...prev, ...data } : null));
+      if (showExtras && 'extra_customer_price' in data) {
+        const savedTexts = jobExtrasToTexts(data);
+        setExtras(savedTexts);
+        setSavedExtras(savedTexts);
+      }
       setEdit((p) => ({
         ...p,
         has_paid_extras: Boolean(data.has_paid_extras ?? p.has_paid_extras),
@@ -466,7 +500,14 @@ export default function JobDetailPage() {
               </div>
             )}
           </div>
-          <Button onClick={handleSave} disabled={saving}>
+          {showExtras && (
+            <JobExtraAmounts
+              idPrefix="job"
+              values={extras}
+              onChange={(field, value) => setExtras((prev) => ({ ...prev, [field]: value }))}
+            />
+          )}
+          <Button onClick={handleSave} disabled={saving} data-testid="job-save">
             {saving ? t('loading', { defaultValue: 'Loading…' }) : t('save')}
           </Button>
         </CardContent>
