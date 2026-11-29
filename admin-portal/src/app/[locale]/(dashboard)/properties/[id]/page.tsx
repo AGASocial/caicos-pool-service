@@ -10,6 +10,9 @@ import { ArrowLeft, Pencil } from 'lucide-react';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PhotoHistory } from '@/components/properties/PhotoHistory';
 import { LatestDeliveryIndicator } from '@/components/reports/LatestDeliveryIndicator';
+import { PropertyPricing } from '@/components/properties/PropertyPricing';
+import { useAuth } from '@/lib/auth';
+import { isOfficeRole } from '@/lib/entitlements';
 
 type Property = {
   id: string;
@@ -26,12 +29,16 @@ type Property = {
   equipment_notes?: string;
   notes?: string;
   is_active?: boolean;
+  customer_price?: number | string | null;
+  technician_pay?: number | string | null;
 };
 
 export default function PropertyDetailPage() {
   const t = useTranslations();
   const params = useParams();
   const id = params?.id as string;
+  const { user } = useAuth();
+  const isOffice = isOfficeRole(user?.profile?.role);
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -207,6 +214,14 @@ export default function PropertyDetailPage() {
             <p className="whitespace-pre-line text-sm">{property.notes}</p>
           </CardContent>
         </Card>
+      )}
+
+      {isOffice && (
+        <PropertyPricing
+          propertyId={id}
+          customerPrice={property.customer_price}
+          technicianPay={property.technician_pay}
+        />
       )}
 
       <PhotoHistory propertyId={id} />
