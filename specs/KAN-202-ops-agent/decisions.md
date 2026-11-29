@@ -6,7 +6,7 @@ ADR-style entries. Chronological.
 
 ## ADR-001: Global header button and Cmd/Ctrl-K open a side Sheet, not a nav item
 
-**Status:** Accepted (pending Gabriel's approval of the Análisis UX previo)
+**Status:** Accepted (approved by Gabriel, 2026-11-29; button label amended by ADR-006)
 
 ### Context
 
@@ -20,7 +20,7 @@ The assistant needs to be available while office staff are already on dashboard,
 
 ### Decision
 
-Option 3. The entry point is a compact **Ask operations** button on the right of the existing sticky header (`Navbar`), and the Cmd/Ctrl-K shortcut. Both are available only to `owner`, `admin`, and `operations`, and only when `OPS_AGENT_ENABLED` is on. The conversation opens as a right-hand Sheet over the current page. `Navigation.tsx` is not modified. There is no primary `/ops-agent` route in Phase A. After `.cursor/skills/cadenza-ux` lands on `develop`, implementation must follow that skill.
+Option 3. The entry point is a compact **Ask Cadenza** button on the right of the existing sticky header (`Navbar`), and the Cmd/Ctrl-K shortcut. Both are available only to `owner`, `admin`, and `operations`, and only when `OPS_AGENT_ENABLED` is on. The conversation opens as a right-hand Sheet over the current page. `Navigation.tsx` is not modified. There is no primary `/ops-agent` route in Phase A. After `.cursor/skills/cadenza-ux` lands on `develop`, implementation must follow that skill.
 
 ### Consequences
 
@@ -114,3 +114,22 @@ Default `cadenza_companies.ops_agent_monthly_cap_usd = 5`. Optional env override
 
 - Positive: predictable, documented, adjustable per company without a deploy.
 - Negative / follow-ups: Gateway actual invoice may differ slightly from the estimate; estimates should be conservative (round up to a small decimal).
+
+---
+
+## ADR-006: Header button label is "Ask Cadenza" / "Preguntar a Cadenza" (⌘K kept)
+
+**Status:** Accepted (2026-11-29)
+
+### Context
+
+The approved Análisis UX previo named the header button "Ask operations" / "Preguntar a operaciones". When approving the spec on 2026-11-29, Gabriel chose a product-branded label instead.
+
+### Decision
+
+The visible header button label is **Ask Cadenza** (English) and **Preguntar a Cadenza** (Español), with the `⌘K` shortcut hint kept next to it. The accessible name follows: "Open the Cadenza assistant (Control or Command K)" / "Abrir el asistente de Cadenza (Control o Comando K)". Only `opsAgent_button` and `opsAgent_buttonAria` change. The Sheet title ("Operations assistant" / "Asistente de operaciones") and the empty, error, cap, disabled, forbidden, signed-out, placeholder, and send copy are unchanged. The label stays in the `opsAgent_*` i18n keys so it is easy to change again.
+
+### Consequences
+
+- Positive: the entry point uses the product name; one-line change in `messages/en.json` / `messages/es.json` if it changes again.
+- Negative / follow-ups: the button says "Cadenza" while the panel title says "Operations assistant". If Gabriel wants them aligned, change `opsAgent_title` as well.

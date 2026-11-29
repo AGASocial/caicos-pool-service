@@ -5,10 +5,6 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-202 |
 | **Status** | Approved |
 
-## Hold
-
-Do not implement the UI or API further until Gabriel approves the Análisis UX previo in `spec.md`.
-
 ## Approach
 
 1. Write the additive migration and rollback; apply via Supabase MCP `apply_migration` after a rollback file is in the repo. Prod and develop share one database; take a backup/rollback first.

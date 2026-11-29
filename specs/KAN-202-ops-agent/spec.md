@@ -4,16 +4,16 @@
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-202 |
 | **Epic** | [KAN-201](https://agasocial.atlassian.net/browse/KAN-201) (Relates to [KAN-28](https://agasocial.atlassian.net/browse/KAN-28)) |
-| **Status** | Approved pending Gabriel sign-off |
+| **Status** | Approved (Gabriel, 2026-11-29) |
 | **PR** | _(link when open)_ |
 
 > Privacy: no customer data in this file. Details in Jira.
 >
-> **Hold:** Gabriel must approve this spec, including the Análisis UX previo, before any further implementation. Application code has been stopped and uncommitted work was discarded. See As built / notes at the end for schema that landed early.
+> **Approved:** Gabriel approved this spec on 2026-11-29 with one copy change: the header button label is **Ask Cadenza** / **Preguntar a Cadenza** (⌘K kept). See ADR-006 in `decisions.md`. The schema landed early (see As built / notes).
 
 ## Análisis UX previo
 
-This section is the source of truth for the Phase A interface. It must be approved before coding the UI or wiring the chat.
+This section is the source of truth for the Phase A interface. It was approved by Gabriel on 2026-11-29 (button label changed to Ask Cadenza / Preguntar a Cadenza).
 
 ### User and moment
 
@@ -29,9 +29,9 @@ When I am in the office portal looking at today's work, I want to ask a short qu
 ### Flow
 
 1. The office user is on any authenticated admin-portal screen except `/auth/*`.
-2. If the kill switch is on and their role is office, they see a compact **Ask operations** button at the right of the sticky header. The sidebar and every menu are unchanged. This is the approved placement for KAN-202; it is not a navigation item. KAN-202 already exists in Jira as this Phase A ticket and must be reused (do not open a second ticket for the same work).
+2. If the kill switch is on and their role is office, they see a compact **Ask Cadenza** button at the right of the sticky header. The sidebar and every menu are unchanged. This is the approved placement for KAN-202; it is not a navigation item. KAN-202 already exists in Jira as this Phase A ticket and must be reused (do not open a second ticket for the same work).
 3. They open the assistant in one of two ways:
-   - Click **Ask operations** in the header, or
+   - Click **Ask Cadenza** in the header, or
    - Press **Cmd+K** (macOS) / **Ctrl+K** (Windows/Linux) while focus is in the app (not inside a plain text field where the user is typing a letter-K shortcut conflict; if focus is in an input, the shortcut should still open the assistant only when the modifier keys are held, which does not type a character).
 4. A right-hand **Sheet** (side drawer) slides over the current page. The current route, the sidebar, and the page content stay as they were. The composer is focused.
 5. **Empty:** The panel shows short helper text and an empty transcript. The user types a question and sends it (Enter, or the Send button). Shift+Enter inserts a new line.
@@ -52,7 +52,7 @@ When I am in the office portal looking at today's work, I want to ask a short qu
 Header (flag on, office role):
 
 ```
-[ hamburger (mobile) ]  Cadenza                 [ Ask operations  ⌘K ]
+[ hamburger (mobile) ]  Cadenza                 [ Ask Cadenza  ⌘K ]
 ---------------------------------------------------- sticky header ----
 ```
 
@@ -109,12 +109,12 @@ Sheet open (cap reached):
 
 ### Copy (en / es)
 
-User-visible strings. Implementation (after approval) must use `messages/en.json` and `messages/es.json` with keys such as `opsAgent_*`. No customer or person names in the copy.
+User-visible strings. Implementation uses `messages/en.json` and `messages/es.json` with keys such as `opsAgent_*`. No customer or person names in the copy.
 
 | Key | English | Español |
 |-----|---------|---------|
-| `opsAgent_button` | Ask operations | Preguntar a operaciones |
-| `opsAgent_buttonAria` | Open the operations assistant (Control or Command K) | Abrir el asistente de operaciones (Control o Comando K) |
+| `opsAgent_button` | Ask Cadenza | Preguntar a Cadenza |
+| `opsAgent_buttonAria` | Open the Cadenza assistant (Control or Command K) | Abrir el asistente de Cadenza (Control o Comando K) |
 | `opsAgent_shortcutHint` | ⌘K | ⌘K |
 | `opsAgent_title` | Operations assistant | Asistente de operaciones |
 | `opsAgent_close` | Close | Cerrar |
@@ -257,7 +257,7 @@ Default model: `anthropic/claude-haiku-5.5` (confirmed in the live Gateway catal
 
 ### Early work (before this approval hold)
 
-These steps happened before the rule “spec must be approved by Gabriel before coding” was received. Implementation is now stopped pending approval.
+These steps happened before the rule “spec must be approved by Gabriel before coding” was received. Approval was given on 2026-11-29 and implementation resumed.
 
 - Jira epic [KAN-201](https://agasocial.atlassian.net/browse/KAN-201) and Phase A task [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) already exist and are reused (no duplicate tickets).
 - This SDD folder was first pushed on `feat/kan-202-ops-agent`, then expanded with this Análisis UX previo.

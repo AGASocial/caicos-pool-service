@@ -5,7 +5,7 @@ Epic: https://agasocial.atlassian.net/browse/KAN-201
 
 - [x] Jira epic KAN-201 created (Relates to KAN-28); Phase A KAN-202 reused as the child Task (labels `cadenza`, `ops-agent`, priority High). Do not create a duplicate KAN-202.
 - [x] Spec drafted, including Análisis UX previo (user and moment, job story, flow, header button + Cmd/Ctrl-K Sheet, text wireframe, empty/loading/error/cap-reached/disabled, en/es copy, AC-UX-1..5)
-- [ ] **Stop for Gabriel's approval of this spec** (no further feature coding until then)
+- [x] **Gabriel approved this spec** (2026-11-29), with the header label changed to Ask Cadenza / Preguntar a Cadenza (ADR-006)
 - [ ] After approval: rebase onto `develop` and follow `.cursor/skills/cadenza-ux` if it has landed
 - [ ] Migration already written and applied early (see spec notes); review only if the approved spec requires a change
 - [ ] Gateway helper (OIDC, `provider/model` string, no Groq)
