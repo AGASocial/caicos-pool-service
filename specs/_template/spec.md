@@ -8,6 +8,30 @@
 
 > Privacy: no customer data in this file. Details in Jira.
 
+## UX analysis
+
+<!-- Required before implementation. Cover all four: -->
+
+### User flow
+
+<!-- Step-by-step: who starts where, what they click, what they see, how they finish. -->
+
+### Where it lives in navigation
+
+<!-- Sidebar, header, existing page, global panel, etc. If the ticket forbids a nav item, say so explicitly. -->
+
+### Text wireframe
+
+<!-- ASCII or bullet layout of the primary screen and any panel/dialog. -->
+
+### Empty, loading, and error states
+
+| State | What the user sees |
+|-------|--------------------|
+| **Empty** | … |
+| **Loading** | … |
+| **Error** | … |
+
 ## Problem
 
 <!-- Who is blocked and why? One short paragraph. -->
