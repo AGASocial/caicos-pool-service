@@ -3,8 +3,8 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-155 |
-| **Status** | In progress |
-| **PR** | _(link when open)_ |
+| **Status** | Built |
+| **PR** | [#56](https://github.com/AGASocial/caicos-pool-service/pull/56) / release [#58](https://github.com/AGASocial/caicos-pool-service/pull/58) |
 
 > Privacy: no customer data in this file. Details in Jira.
 
@@ -42,10 +42,10 @@ This ticket is **not** about sharing a property or its reports across companies 
 
 ## Acceptance criteria
 
-- [ ] **AC-1:** Office can mark a property shared (and unmark it). The flag persists and is company-scoped. Technicians cannot change it.
-- [ ] **AC-2:** On a shared-property job, technician B sees that technician A cleaned the filter and/or recorded salt on the previous completed visit, with date and technician name, without opening A’s full report flow.
-- [ ] **AC-3:** The last-service card is omitted (or empty) when the property is not shared, when there is no prior completed visit, or when the only report is the current job.
-- [ ] **AC-4:** Unauthenticated calls to the new last-service endpoint return 401. A foreign-company id returns 404 (not another company’s summary).
+- [x] **AC-1:** Office can mark a property shared (and unmark it). The flag persists and is company-scoped. Technicians cannot change it.
+- [x] **AC-2:** On a shared-property job, technician B sees that technician A cleaned the filter and/or recorded salt on the previous completed visit, with date and technician name, without opening A’s full report flow.
+- [x] **AC-3:** The last-service card is omitted (or empty) when the property is not shared, when there is no prior completed visit, or when the only report is the current job.
+- [x] **AC-4:** Unauthenticated calls to the new last-service endpoint return 401. A foreign-company id returns 404 (not another company’s summary).
 
 ## Data model & API
 
@@ -84,12 +84,11 @@ This ticket is **not** about sharing a property or its reports across companies 
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
-- **Release PR:** …
-- **Jira:** https://agasocial.atlassian.net/browse/KAN-155
-- **Vercel production deploy:** …
-- **Migration:** …
-- **Notes / deltas from this spec:** …
+- **What shipped:** Office can mark a property shared (`is_shared`) on the property form. `GET /api/properties/[id]/last-service` returns a compact same-company last-service summary only when the property is shared. The technician app job detail shows a Last service card (date, technician display name, filter cleaned/backwashed, salt) without opening the other technician’s report. No RLS changes; foreign property 404; unauthenticated 401.
+- **PR:** [#56](https://github.com/AGASocial/caicos-pool-service/pull/56) (develop), squash `c82de95d24a010395722ec6a6e47eab3a97468e9`
+- **Release PR:** [#58](https://github.com/AGASocial/caicos-pool-service/pull/58) (develop → main), merge `a046f6c74fb9c7e131ea9c92307037bef84b7100`
+- **Jira:** [KAN-155](https://agasocial.atlassian.net/browse/KAN-155)
+- **Vercel production deploy:** `dpl_7yodDYZ3nFs4XsdhoaoRsphv7hTK` (cadenza.app, READY) — https://vercel.com/agasocial/cadenza.app/7yodDYZ3nFs4XsdhoaoRsphv7hTK
+- **Migration:** `supabase/migrations/20261128030000_shared_properties_last_service.sql` (applied as `shared_properties_last_service`); rollback in `supabase/migrations/rollback/20261128030000_shared_properties_last_service_rollback.sql`. Additive `is_shared boolean not null default false` and partial index `idx_cadenza_properties_company_shared`. No backfill, no backup table, no RLS change.
+- **Verification:** admin-portal lint/tsc/Jest (74 suites, 532 tests); Playwright `e2e/shared-properties.spec.ts` 9/9 against Development. Recording: [mp4](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-155-shared-properties.mp4), [gif](https://raw.githubusercontent.com/AGASocial/caicos-pool-service/e2e-media/kan-155-shared-properties.gif). Production smoke: `/login` 200, `/api/billing/plans` 200, unauthenticated `GET /api/properties/<uuid>/last-service` 401.
+- **Notes / deltas from this spec:** Office control is a switch, matching Active, not a checkbox. The technician card queries Supabase directly (company-scoped), not the admin last-service API. No Expo-web/device E2E of that card. No Vercel production env vars were set or changed.
