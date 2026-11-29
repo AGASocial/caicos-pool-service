@@ -87,8 +87,14 @@ function normalizeDashboardJob(row: Record<string, unknown>): DashboardJob {
   };
 }
 
-export async function fetchDashboardServerData() {
-  const supabase = await createRouteClient();
+/**
+ * `supabaseOverride` lets a caller that already holds the user-scoped client (for example the
+ * KAN-202 ops-agent dashboard tool) reuse this exact summary without a second client.
+ */
+export async function fetchDashboardServerData(
+  supabaseOverride?: Awaited<ReturnType<typeof createRouteClient>>,
+) {
+  const supabase = supabaseOverride ?? (await createRouteClient());
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
