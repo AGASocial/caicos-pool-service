@@ -3,8 +3,8 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-203 |
-| **Status** | Approved |
-| **PR** | _(link when open)_ |
+| **Status** | Built |
+| **PR** | [#65](https://github.com/AGASocial/caicos-pool-service/pull/65) (develop), [#66](https://github.com/AGASocial/caicos-pool-service/pull/66) (main) |
 
 > Privacy: no customer data in this file. Details in Jira.
 
@@ -104,14 +104,14 @@ Voice notes                          [ Search transcripts… ] [Search]
 
 ## Acceptance criteria
 
-- [ ] **AC-1:** Voice-notes transcription calls AI SDK `transcribe` with a Gateway model id (default `openai/gpt-transcribe`), not `@ai-sdk/groq`. _(testable)_
-- [ ] **AC-2:** Voice-notes classification calls AI SDK `generateText` with a Gateway model id (default `openai/gpt-oss-20b`), not `@ai-sdk/groq`. _(testable)_
-- [ ] **AC-3:** The voice-notes path does not read `GROQ_API_KEY`. `@ai-sdk/groq` is removed from that path (and from `admin-portal` dependencies if unused). _(testable)_
-- [ ] **AC-4:** If `VOICE_NOTES_AI_ENABLED` is not `'true'` (and the non-production fake provider is off), the processor does not call the Gateway. _(testable)_
-- [ ] **AC-5:** The $5/month per-company cap still marks notes `skipped_cap` without calling the Gateway. _(testable)_
-- [ ] **AC-6:** Cost estimates use Gateway pricing: `openai/gpt-transcribe` at $0.000075/s with no 10 s minimum; `openai/gpt-oss-20b` at $0.03 / $0.14 per 1M tokens. A 30 s note is about $0.00225 plus a negligible classification cost. _(testable)_
-- [ ] **AC-7:** When neither `VERCEL_OIDC_TOKEN` nor `AI_GATEWAY_API_KEY` is set, and the fake provider is off, the code throws a clear error that does not include secret values. _(testable)_
-- [ ] **AC-8:** Unit tests mock the Gateway / AI SDK; lint and `tsc` pass. Live checks, if any, use `vercel env pull` and QA tenants only.
+- [x] **AC-1:** Voice-notes transcription calls AI SDK `transcribe` with a Gateway model id (default `openai/gpt-transcribe`), not `@ai-sdk/groq`. _(testable)_
+- [x] **AC-2:** Voice-notes classification calls AI SDK `generateText` with a Gateway model id (default `openai/gpt-oss-20b`), not `@ai-sdk/groq`. _(testable)_
+- [x] **AC-3:** The voice-notes path does not read `GROQ_API_KEY`. `@ai-sdk/groq` is removed from that path (and from `admin-portal` dependencies if unused). _(testable)_
+- [x] **AC-4:** If `VOICE_NOTES_AI_ENABLED` is not `'true'` (and the non-production fake provider is off), the processor does not call the Gateway. _(testable)_
+- [x] **AC-5:** The $5/month per-company cap still marks notes `skipped_cap` without calling the Gateway. _(testable)_
+- [x] **AC-6:** Cost estimates use Gateway pricing: `openai/gpt-transcribe` at $0.000075/s with no 10 s minimum; `openai/gpt-oss-20b` at $0.03 / $0.14 per 1M tokens. A 30 s note is about $0.00225 plus a negligible classification cost. _(testable)_
+- [x] **AC-7:** When neither `VERCEL_OIDC_TOKEN` nor `AI_GATEWAY_API_KEY` is set, and the fake provider is off, the code throws a clear error that does not include secret values. _(testable)_
+- [x] **AC-8:** Unit tests mock the Gateway / AI SDK; lint and `tsc` pass. Live checks, if any, use `vercel env pull` and QA tenants only.
 
 ## Data model & API
 
@@ -140,9 +140,12 @@ No schema or API contract changes. Existing cron, status machine (`uploaded` →
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Voice-notes transcription and classification now go through Vercel AI Gateway with the AI SDK (`transcribe` / `generateText` and plain `provider/model` ids). `@ai-sdk/groq` and `GROQ_API_KEY` are no longer used. Defaults are `openai/gpt-transcribe` (with `en`/`es` language hints) and `openai/gpt-oss-20b`. Auth is Vercel OIDC (`VERCEL_OIDC_TOKEN`) or `AI_GATEWAY_API_KEY`, with a secret-free error when both are missing. The $5/month per-company cap and `VOICE_NOTES_AI_ENABLED` (default off) are unchanged. Cost estimates use Gateway list prices (no 10-second STT minimum). No database migration. No new admin-portal menu item; the existing job Voice notes card is unchanged.
+- **PR:** [#65](https://github.com/AGASocial/caicos-pool-service/pull/65) → `develop`; [#66](https://github.com/AGASocial/caicos-pool-service/pull/66) → `main` (`f8fb644`).
+- **Production:** Vercel deploy `dpl_3CZX9cTRdAwgFjsYsngPJvRMczbu` READY on `admin.cadenzaops.com`. Inspector: https://vercel.com/agasocial/cadenza.app/3CZX9cTRdAwgFjsYsngPJvRMczbu
+- **Smoke (2026-11-29, America/Chicago):** `GET /login` → 200 (login form); `GET /api/billing/plans` → 200 (6 plans).
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-203
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:**
+  - `groq/whisper-large-v3-turbo` is not in the Gateway catalog (confirmed 2026-11-29); shipped default STT is `openai/gpt-transcribe` per ADR-002.
+  - A first lockfile edit dropped `next-intl`'s nested `@swc/helpers@0.5.24` and broke CI `npm ci` on Node 20; that entry was restored.
+  - Production environment variables were not changed. After verification, Gabriel can remove `GROQ_API_KEY` from Production, Preview, and Development. Confirm AI Gateway is enabled for the team and OIDC is on for project `cadenza.app`. Leave `VOICE_NOTES_AI_ENABLED` as it is (still default off). `AI_GATEWAY_API_KEY` is not required on Vercel if OIDC works. Optional overrides: `VOICE_NOTES_TRANSCRIPTION_MODEL`, `VOICE_NOTES_CLASSIFIER_MODEL`.
