@@ -3,6 +3,8 @@
  * Pure helpers (no I/O) so they can be unit-tested; the route does the queries.
  */
 
+import { normalizeStored } from '@/lib/property-pricing';
+
 export type PayrollRow = {
   technicianId: string;
   technicianName: string;
@@ -10,6 +12,9 @@ export type PayrollRow = {
   customer: string;
   address: string;
   completedAt: string | null; // ISO timestamp (report departure_time, else job updated_at)
+  /** KAN-157: quoted extra amounts on this job (job columns only, never property rates). */
+  extra_customer_price: number | null;
+  extra_technician_pay: number | null;
 };
 
 export type PayrollTechSummary = {
@@ -23,6 +28,8 @@ type JobRow = {
   scheduled_date: string;
   updated_at?: string | null;
   technician_id: string | null;
+  extra_customer_price?: number | string | null;
+  extra_technician_pay?: number | string | null;
   technician?: { full_name?: string | null } | { full_name?: string | null }[] | null;
   property?:
     | { customer_name?: string | null; address?: string | null; city?: string | null; state?: string | null; zip?: string | null }
@@ -53,6 +60,8 @@ export function mapPayrollRows(jobs: JobRow[]): PayrollRow[] {
         customer: prop?.customer_name ?? '',
         address: addr,
         completedAt: report?.departure_time ?? j.updated_at ?? null,
+        extra_customer_price: normalizeStored(j.extra_customer_price),
+        extra_technician_pay: normalizeStored(j.extra_technician_pay),
       };
     });
   rows.sort(
@@ -95,11 +104,11 @@ export type PayrollLocale = 'en' | 'es';
 
 const CSV_LABELS: Record<PayrollLocale, { header: string[]; summary: string[] }> = {
   en: {
-    header: ['Technician', 'Date', 'Customer', 'Address', 'Completed Time'],
+    header: ['Technician', 'Date', 'Customer', 'Address', 'Completed Time', 'Extra Customer Price', 'Extra Technician Pay'],
     summary: ['Technician', 'Completed Pools'],
   },
   es: {
-    header: ['Técnico', 'Fecha', 'Cliente', 'Dirección', 'Hora de finalización'],
+    header: ['Técnico', 'Fecha', 'Cliente', 'Dirección', 'Hora de finalización', 'Precio extra al cliente', 'Pago extra al técnico'],
     summary: ['Técnico', 'Piscinas completadas'],
   },
 };
@@ -131,7 +140,15 @@ export function buildPayrollCsv(
   const lines: string[] = [labels.header.map(csvEscape).join(',')];
   for (const r of rows) {
     lines.push(
-      [r.technicianName, r.date, r.customer, r.address, formatCompletedTime(r.completedAt, timeZone)]
+      [
+        r.technicianName,
+        r.date,
+        r.customer,
+        r.address,
+        formatCompletedTime(r.completedAt, timeZone),
+        r.extra_customer_price == null ? '' : r.extra_customer_price.toFixed(2),
+        r.extra_technician_pay == null ? '' : r.extra_technician_pay.toFixed(2),
+      ]
         .map(csvEscape)
         .join(','),
     );

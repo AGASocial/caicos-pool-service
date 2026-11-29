@@ -14,6 +14,8 @@ import {
   OpenIssuesSchemaPendingError,
 } from '@/lib/open-issues';
 import { resolveTechnicianScope, technicianJobsOrFilter } from '@/lib/technician-scope';
+import { isOfficeRole } from '@/lib/entitlements';
+import { JOB_EXTRA_SELECT, parseJobExtrasInput, sanitizeJobForRole } from '@/lib/job-extras';
 
 /** Local YYYY-MM-DD without UTC drift. */
 function localDateParts(d: Date): string {
@@ -261,7 +263,7 @@ export async function POST(request: NextRequest) {
 
   const { data: profile, error: profileError } = await (supabase as unknown as CadenzaSupabaseClient)
     .from('cadenza_profiles')
-    .select('company_id')
+    .select('company_id, role')
     .eq('id', user.id)
     .single();
 
@@ -293,6 +295,13 @@ export async function POST(request: NextRequest) {
         { error: 'property_id and scheduled_date are required' },
         { status: 400 }
       );
+    }
+
+    // KAN-157: office-only extra amounts. 403 for non-office, 400 for invalid; nothing written.
+    const role = (profile as { role?: string | null }).role;
+    const extras = parseJobExtrasInput(body, role);
+    if (!extras.ok) {
+      return NextResponse.json({ error: extras.error }, { status: extras.status });
     }
 
     const jobSource =
@@ -352,14 +361,15 @@ export async function POST(request: NextRequest) {
       route_order: typeof route_order === 'number' ? route_order : null,
       job_source: jobSource,
       visit_kind_id: visitKindId,
+      ...extras.provided,
     };
 
+    const baseSelect =
+      'id, property_id, technician_id, route_id, scheduled_date, scheduled_time, status, job_source, visit_kind_id, created_at';
     const { data, error } = await (supabase as unknown as CadenzaSupabaseClient)
       .from('cadenza_service_jobs')
       .insert(row)
-      .select(
-        'id, property_id, technician_id, route_id, scheduled_date, scheduled_time, status, job_source, visit_kind_id, created_at'
-      )
+      .select(isOfficeRole(role) ? `${baseSelect}, ${JOB_EXTRA_SELECT}` : baseSelect)
       .single();
 
     if (error) {
@@ -367,7 +377,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json(
+      data ? sanitizeJobForRole(data as unknown as Record<string, unknown>, role) : data,
+    );
   } catch (e) {
     console.error('POST /api/jobs error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

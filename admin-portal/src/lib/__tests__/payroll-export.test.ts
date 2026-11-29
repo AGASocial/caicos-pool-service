@@ -52,7 +52,9 @@ describe('payroll-export', () => {
     });
     expect(csv.startsWith(UTF8_BOM)).toBe(true);
     const lines = csv.slice(1).split('\r\n');
-    expect(lines[0]).toBe('Technician,Date,Customer,Address,Completed Time');
+    expect(lines[0]).toBe(
+      'Technician,Date,Customer,Address,Completed Time,Extra Customer Price,Extra Technician Pay',
+    );
     expect(lines[2]).toContain('"Pérez, Ana"');
     expect(lines).toContain('Technician,Completed Pools');
     expect(lines).toContain('Al Smith,1');
@@ -76,10 +78,79 @@ describe('payroll-export', () => {
       includeSummary: true,
     });
     const lines = csv.slice(1).split('\r\n');
-    expect(lines[0]).toBe('Técnico,Fecha,Cliente,Dirección,Hora de finalización');
+    expect(lines[0]).toBe(
+      'Técnico,Fecha,Cliente,Dirección,Hora de finalización,Precio extra al cliente,Pago extra al técnico',
+    );
     expect(lines).toContain('Técnico,Piscinas completadas');
     expect(payrollLocale('es-MX')).toBe('es');
     expect(payrollLocale(null)).toBe('en');
+  });
+
+  describe('KAN-157 priced extras', () => {
+    const withExtras = [
+      {
+        id: 'e1', scheduled_date: '2026-10-05', updated_at: '2026-10-05T18:00:00Z', technician_id: 't1',
+        technician: { full_name: 'Al Smith' },
+        property: { customer_name: 'Bob', address: '9 Elm' },
+        reports: [],
+        extra_customer_price: 20,
+        extra_technician_pay: '12.5', // PostgREST may return NUMERIC as a string
+      },
+      {
+        id: 'e2', scheduled_date: '2026-10-05', updated_at: '2026-10-05T19:00:00Z', technician_id: 't1',
+        technician: { full_name: 'Al Smith' },
+        property: { customer_name: 'Cy', address: '1 Oak' },
+        reports: [],
+        extra_customer_price: 0,
+        extra_technician_pay: null,
+      },
+      {
+        id: 'e3', scheduled_date: '2026-10-05', updated_at: '2026-10-05T20:00:00Z', technician_id: 't1',
+        technician: { full_name: 'Al Smith' },
+        property: { customer_name: 'Di', address: '2 Pine' },
+        reports: [],
+      },
+    ];
+
+    it('maps both amounts from the job columns; unset is null, zero stays 0', () => {
+      const rows = mapPayrollRows(withExtras);
+      expect(rows.map((r) => [r.extra_customer_price, r.extra_technician_pay])).toEqual([
+        [20, 12.5],
+        [0, null],
+        [null, null],
+      ]);
+    });
+
+    it('does not read property rates (ADR-003)', () => {
+      const rows = mapPayrollRows([
+        {
+          ...withExtras[2],
+          property: { customer_name: 'Di', address: '2 Pine', customer_price: 99, technician_pay: 77 } as never,
+        },
+      ]);
+      expect(rows[0].extra_customer_price).toBeNull();
+      expect(rows[0].extra_technician_pay).toBeNull();
+    });
+
+    it('appends the two CSV columns after the existing ones; null is an empty cell', () => {
+      const csv = buildPayrollCsv(mapPayrollRows(withExtras), []);
+      const lines = csv.slice(1).split('\r\n').filter(Boolean);
+      expect(lines[0].split(',').slice(0, 5)).toEqual([
+        'Technician', 'Date', 'Customer', 'Address', 'Completed Time',
+      ]);
+      expect(lines[1]).toMatch(/^Al Smith,2026-10-05,Bob,9 Elm,2026-10-05 13:00,20\.00,12\.50$/);
+      expect(lines[2]).toMatch(/,0\.00,$/);
+      expect(lines[3]).toMatch(/,,$/);
+      for (const line of lines) expect(line.split(',')).toHaveLength(7);
+    });
+
+    it('localizes the new CSV headers for es', () => {
+      const csv = buildPayrollCsv(mapPayrollRows(withExtras), [], { locale: 'es' });
+      expect(csv.slice(1).split('\r\n')[0].split(',').slice(5)).toEqual([
+        'Precio extra al cliente',
+        'Pago extra al técnico',
+      ]);
+    });
   });
 
   it('validates dates', () => {

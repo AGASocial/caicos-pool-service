@@ -25,6 +25,7 @@ const MAX_ROWS = 50_000;
 
 const PAYROLL_SELECT = `
   id, scheduled_date, updated_at, technician_id,
+  extra_customer_price, extra_technician_pay,
   technician:cadenza_profiles!technician_id ( full_name ),
   property:cadenza_properties ( customer_name, address, city, state, zip ),
   reports:cadenza_service_reports!job_id ( departure_time, is_deleted )
