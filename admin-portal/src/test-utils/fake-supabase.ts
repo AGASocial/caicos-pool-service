@@ -15,6 +15,8 @@ type Filter = (row: Row) => boolean;
 type FakeOptions = {
   /** Columns that "do not exist" (simulates the migration not being applied). */
   missingColumns?: string[];
+  /** Tables that "do not exist" (simulates the migration not being applied). */
+  missingTables?: string[];
   rpc?: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: DbError | null }>;
 };
 
@@ -47,9 +49,11 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
   private filters: Filter[] = [];
   private orders: Array<{ col: string; asc: boolean }> = [];
   private limitN: number | null = null;
+  private rangeFrom: number | null = null;
   private columns = '*';
   private mode: 'select' | 'update' | 'insert' = 'select';
   private patch: Row = {};
+  private patchRows: Row[] | null = null;
   private single_: 'none' | 'maybe' | 'one' = 'none';
 
   constructor(
@@ -67,9 +71,14 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
     this.patch = patch;
     return this;
   }
-  insert(row: Row) {
+  insert(row: Row | Row[]) {
     this.mode = 'insert';
-    this.patch = row;
+    if (Array.isArray(row)) {
+      this.patchRows = row;
+      this.patch = row[0] ?? {};
+    } else {
+      this.patch = row;
+    }
     return this;
   }
   eq(col: string, value: unknown) {
@@ -109,6 +118,12 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
     this.limitN = n;
     return this;
   }
+  /** Inclusive row range, like PostgREST `.range(from, to)`. */
+  range(from: number, to: number) {
+    this.rangeFrom = from;
+    this.limitN = to - from + 1;
+    return this;
+  }
   maybeSingle() {
     this.single_ = 'maybe';
     return this;
@@ -141,15 +156,23 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
   }
 
   private run(): { data: unknown; error: DbError | null } {
+    if (this.opts.missingTables?.includes(this.table)) {
+      return { data: null, error: { code: '42P01', message: `relation "${this.table}" does not exist` } };
+    }
     const missing = this.missingColumnError();
     if (missing) return { data: null, error: missing };
 
     const rows = this.db[this.table] ?? (this.db[this.table] = []);
 
     if (this.mode === 'insert') {
-      const created: Row = { id: `gen-${++idCounter}`, created_at: new Date().toISOString(), ...this.patch };
-      rows.push(created);
-      return this.finish([created]);
+      const inputs = this.patchRows ?? [this.patch];
+      const createdRows = inputs.map((input) => ({
+        id: `gen-${++idCounter}`,
+        created_at: new Date().toISOString(),
+        ...input,
+      }));
+      rows.push(...createdRows);
+      return this.finish(createdRows);
     }
 
     let matched = rows.filter((row) => this.filters.every((f) => f(row)));
@@ -165,6 +188,7 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
         return asc ? av.localeCompare(bv) : bv.localeCompare(av);
       });
     }
+    if (this.rangeFrom != null) matched = matched.slice(this.rangeFrom);
     if (this.limitN != null) matched = matched.slice(0, this.limitN);
     return this.finish(matched);
   }

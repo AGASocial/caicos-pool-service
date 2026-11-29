@@ -9,10 +9,18 @@ import { PropertyForm } from '@/components/properties/PropertyForm';
 import type { PropertyFormValues } from '@/components/properties/PropertyForm';
 import { ArrowLeft } from 'lucide-react';
 import { LoadingState } from '@/components/ui/loading-state';
+import { normalizeStored } from '@/lib/property-pricing';
 
-type Property = PropertyFormValues & {
+type Property = Omit<PropertyFormValues, 'customer_price' | 'technician_pay'> & {
   id: string;
+  customer_price?: number | string | null;
+  technician_pay?: number | string | null;
 };
+
+function amountToInput(value: number | string | null | undefined): string {
+  const n = normalizeStored(value);
+  return n === null ? '' : n.toFixed(2);
+}
 
 export default function EditPropertyPage() {
   const t = useTranslations();
@@ -72,6 +80,9 @@ export default function EditPropertyPage() {
     notes: property.notes ?? '',
     is_active: property.is_active !== false,
     is_shared: property.is_shared === true,
+    // KAN-156: the API only returns amounts to office roles; absent => empty input.
+    customer_price: amountToInput(property.customer_price),
+    technician_pay: amountToInput(property.technician_pay),
   };
 
   return (

@@ -9,6 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Link } from '@/i18n/navigation';
 import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/lib/auth';
+import { isOfficeRole } from '@/lib/entitlements';
+import { useIsReadOnly } from '@/lib/company-access-queries';
+import { parseAmount, parseAmountInput, PRICE_FIELDS, type PriceField } from '@/lib/property-pricing';
 
 const POOL_TYPES = ['residential', 'commercial', 'spa', 'other'] as const;
 const POOL_SURFACES = ['plaster', 'pebble', 'tile', 'vinyl', 'fiberglass', 'other'] as const;
@@ -29,6 +33,9 @@ export type PropertyFormValues = {
   is_active?: boolean;
   /** KAN-155: visited by more than one technician of the same company. */
   is_shared?: boolean;
+  /** KAN-156: office only. Text so an empty input means "not set". */
+  customer_price?: string;
+  technician_pay?: string;
 };
 
 const emptyForm: PropertyFormValues = {
@@ -44,6 +51,8 @@ const emptyForm: PropertyFormValues = {
   pool_surface: '',
   equipment_notes: '',
   notes: '',
+  customer_price: '',
+  technician_pay: '',
 };
 
 type PropertyFormProps = {
@@ -68,6 +77,10 @@ export function PropertyForm({
 }: PropertyFormProps) {
   const t = useTranslations();
   const router = useRouter();
+  const { user } = useAuth();
+  const isReadOnly = useIsReadOnly();
+  // KAN-156: customer price / technician pay are office-only; the API enforces it too.
+  const showPricing = isOfficeRole(user?.profile?.role);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<PropertyFormValues>(() => ({
@@ -87,6 +100,8 @@ export function PropertyForm({
     notes: initialValues?.notes ?? '',
     is_active: initialValues?.is_active ?? true,
     is_shared: initialValues?.is_shared ?? false,
+    customer_price: initialValues?.customer_price ?? '',
+    technician_pay: initialValues?.technician_pay ?? '',
   }));
 
   function update(key: keyof PropertyFormValues, value: string | boolean) {
@@ -99,6 +114,20 @@ export function PropertyForm({
     if (!form.customer_name.trim() || !form.address.trim()) {
       setError(t('customerNameAndAddressRequired', { defaultValue: 'Customer name and address are required.' }));
       return;
+    }
+    // Only changed amounts are sent, so saving other fields never touches pricing (or its history).
+    const pricing: Partial<Record<PriceField, number | null>> = {};
+    if (showPricing && !isReadOnly) {
+      for (const field of PRICE_FIELDS) {
+        const text = form[field] ?? '';
+        if (text.trim() === (initialValues?.[field] ?? '').trim()) continue;
+        const parsed = parseAmount(parseAmountInput(text), field);
+        if (!parsed.ok) {
+          setError(t('pricing_invalidAmount'));
+          return;
+        }
+        pricing[field] = parsed.value;
+      }
     }
     setLoading(true);
     try {
@@ -119,6 +148,7 @@ export function PropertyForm({
         notes: form.notes.trim() || undefined,
         ...(propertyId ? { is_active: form.is_active !== false } : {}),
         is_shared: form.is_shared === true,
+        ...pricing,
       };
       const res = await fetch(url, {
         method,
@@ -245,6 +275,31 @@ export function PropertyForm({
               onChange={(e) => update('notes', e.target.value)}
             />
           </div>
+          {showPricing && (
+            <div className="grid gap-4 sm:grid-cols-2" data-testid="property-pricing-fields">
+              {PRICE_FIELDS.map((field) => (
+                <div key={field} className="space-y-2">
+                  <Label htmlFor={field}>{t(field === 'customer_price' ? 'pricing_customerPrice' : 'pricing_technicianPay')}</Label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                    <Input
+                      id={field}
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.01"
+                      className="pl-7"
+                      placeholder="0.00"
+                      value={form[field] ?? ''}
+                      disabled={isReadOnly}
+                      onChange={(e) => update(field, e.target.value)}
+                    />
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground sm:col-span-2">{t('pricing_amountHelp')}</p>
+            </div>
+          )}
           {propertyId != null && (
             <div className="flex items-center space-x-2">
               <Switch
