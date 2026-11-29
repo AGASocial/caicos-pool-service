@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import StripeProvider from './StripeProvider';
 import AddPaymentMethodForm from './AddPaymentMethodForm';
 import { LoadingState } from '@/components/ui/loading-state';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 interface PaymentMethod {
   id: string;
@@ -28,6 +29,7 @@ export default function PaymentMethodsList() {
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPaymentMethods();
@@ -52,8 +54,6 @@ export default function PaymentMethodsList() {
   };
 
   const handleDelete = async (paymentMethodId: string) => {
-    if (!confirm(t('confirmDeletePaymentMethod'))) return;
-
     setDeleting(paymentMethodId);
     try {
       const response = await fetch(
@@ -184,10 +184,11 @@ export default function PaymentMethodsList() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleDelete(pm.id)}
+                      onClick={() => setPendingDeleteId(pm.id)}
                       disabled={deleting === pm.id}
+                      aria-label={t('removePaymentMethod')}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   )}
                 </div>
@@ -196,6 +197,19 @@ export default function PaymentMethodsList() {
           </div>
         )}
       </CardContent>
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteId(null);
+        }}
+        title={t('confirmDeletePaymentMethodTitle')}
+        description={t('confirmDeletePaymentMethod')}
+        confirmLabel={t('removePaymentMethod')}
+        cancelLabel={t('cancel')}
+        onConfirm={() => {
+          if (pendingDeleteId) return handleDelete(pendingDeleteId);
+        }}
+      />
     </Card>
   );
 }

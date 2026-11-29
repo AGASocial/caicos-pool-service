@@ -8,6 +8,7 @@ import { Plus, Route, ChevronRight } from 'lucide-react';
 import { useRoutes } from '@/lib/data-queries';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useIsReadOnly } from '@/lib/company-access-queries';
+import { PageHeader } from '@/components/ui/page-header';
 
 type RouteRow = {
   id: string;
@@ -26,20 +27,20 @@ export default function RoutesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('routes')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('routesDescription')}</p>
-        </div>
-        {!isReadOnly && (
-          <Button asChild className="w-fit shrink-0">
-            <Link href="/routes/new">
-              <Plus className="mr-2 h-4 w-4" />
-              {t('createRoute')}
-            </Link>
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title={t('routes')}
+        description={t('routesDescription')}
+        actions={
+          !isReadOnly ? (
+            <Button asChild className="w-fit shrink-0">
+              <Link href="/routes/new">
+                <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t('createRoute')}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
       <Card>
         <CardHeader>

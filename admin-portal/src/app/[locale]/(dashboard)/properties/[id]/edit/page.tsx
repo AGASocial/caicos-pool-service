@@ -10,6 +10,7 @@ import type { PropertyFormValues } from '@/components/properties/PropertyForm';
 import { ArrowLeft } from 'lucide-react';
 import { LoadingState } from '@/components/ui/loading-state';
 import { normalizeStored } from '@/lib/property-pricing';
+import { PageHeader } from '@/components/ui/page-header';
 
 type Property = Omit<PropertyFormValues, 'customer_price' | 'technician_pay'> & {
   id: string;
@@ -87,14 +88,13 @@ export default function EditPropertyPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <Button variant="ghost" size="icon" asChild>
-          <Link href={`/properties/${id}`}><ArrowLeft className="h-4 w-4" /></Link>
+          <Link href={`/properties/${id}`} aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('editProperty')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{property.customer_name}</p>
-        </div>
+        <PageHeader className="min-w-0 flex-1" title={t('editProperty')} description={property.customer_name} />
       </div>
       <PropertyForm        
         propertyId={id}

@@ -322,7 +322,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('Full E2E Flow', () => {
   test('Admin: Login and view dashboard', async ({ page }, testInfo) => {
     await adminLogin(page, testInfo);
-    await expect(page.getByText(/dashboard|welcome/i).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: /today|hoy|welcome/i }).first()).toBeVisible({ timeout: 10000 });
     await captureStep(page, testInfo, 'admin-dashboard');
     console.log('✓ Admin logged in');
   });

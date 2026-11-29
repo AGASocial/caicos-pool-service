@@ -13,6 +13,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useTeam } from '@/lib/team';
 import { useInvalidateListQueries } from '@/lib/data-queries';
 import { unwrapPaginated } from '@/lib/pagination';
+import { PageHeader } from '@/components/ui/page-header';
 
 const STATUSES = ['pending', 'in_progress', 'completed', 'skipped', 'cancelled'] as const;
 
@@ -156,20 +157,17 @@ export default function NewJobPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/jobs">
-            <ArrowLeft className="h-4 w-4" />
+          <Link href="/jobs" aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            {dispatchMode ? t('adHocDispatch') : t('createJob')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {dispatchMode ? t('adHocDispatchDescription') : t('createJobAdHocHint')}
-          </p>
-        </div>
+        <PageHeader
+          className="min-w-0 flex-1"
+          title={dispatchMode ? t('adHocDispatch') : t('createJob')}
+          description={dispatchMode ? t('adHocDispatchDescription') : t('createJobAdHocHint')}
+        />
       </div>
 
       <Card className="max-w-lg">
