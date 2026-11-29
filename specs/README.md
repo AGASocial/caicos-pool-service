@@ -8,7 +8,7 @@ Specs must **not** contain customer/client data: no customer company names, peop
 
 ## Lifecycle
 
-1. **Spec before code** (`spec.md`) — UX analysis first (user flow, where it lives in navigation, a text wireframe, and empty / loading / error states), then problem, scope / non-goals, requirements, numbered acceptance criteria (`AC-1`…`AC-n`, each testable), data model & API, edge cases.
+1. **Spec before code** (`spec.md`) — Análisis UX previo first (user and moment, job story, flow, where it lives in navigation, a text wireframe, empty / loading / error and other states, en/es copy, AC-UX-1…5), then problem, scope / non-goals, requirements, numbered acceptance criteria (`AC-1`…`AC-n`, each testable), data model & API, edge cases. **Gabriel must approve the spec before coding.**
 2. **Technical plan + decisions** (`plan.md`, `decisions.md`) — approach; ADR-style log (context, options, decision, consequences).
 3. **Tasks** (`tasks.md`) — checklist items linked to the Jira ticket.
 4. **Implementation** — ship code with tests that map to each AC; keep an **AC → test** traceability table in `spec.md`.

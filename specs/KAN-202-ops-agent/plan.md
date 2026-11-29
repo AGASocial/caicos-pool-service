@@ -5,13 +5,17 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-202 |
 | **Status** | Approved |
 
+## Hold
+
+Do not implement the UI or API further until Gabriel approves the Análisis UX previo in `spec.md`.
+
 ## Approach
 
 1. Write the additive migration and rollback; apply via Supabase MCP `apply_migration` after a rollback file is in the repo. Prod and develop share one database; take a backup/rollback first.
 2. Add a small Gateway helper (`admin-portal/src/lib/ai/gateway.ts`) that resolves a `provider/model` string and estimates token cost. Ops-agent uses this. It does not import Groq. A parallel voice-notes Gateway migration can rebase onto `develop` and reuse it; do not edit that worktree.
 3. Implement flag, role gate, cap, and logging as pure/unit-tested modules, then the chat route that short-circuits before any model or tool call.
 4. Implement five read-only tools that call the same query helpers as the existing APIs, using the request's `createAuthenticatedRouteClient()` (user JWT + RLS).
-5. Build the header button + right-hand side panel (no sidebar or menu changes). Wire it with the current AI SDK UI (read `node_modules/ai/docs` and add `@ai-sdk/react` only if the installed `ai` version's docs require it).
+5. **After Gabriel approves this spec**, and after rebasing onto `develop` if `.cursor/skills/cadenza-ux` has landed, build the header button + Cmd/Ctrl-K + right-hand Sheet (no sidebar or menu changes). Follow the Análisis UX previo and that skill. Wire the chat with the current AI SDK UI (read `node_modules/ai/docs` and add `@ai-sdk/react` only if the installed `ai` version's docs require it).
 6. Unit tests mapped to ACs, then local E2E on Development with QA tenants, flag enabled only for that run, video on `e2e-media`.
 
 ## Components
@@ -20,7 +24,7 @@
 |------|--------|
 | DB / migrations | `ops_agent_monthly_cap_usd` on `cadenza_companies`; conversations, messages, tool-call log tables; RLS for office roles; rollback SQL |
 | API | `POST /api/ops-agent/chat`, optional `GET /api/ops-agent/status`; tools; cap; flag; logging |
-| Admin UI | Header button on `Navbar` + side panel. **Do not change `Navigation.tsx` or add a menu item.** i18n en/es. |
+| Admin UI | Header button on `Navbar` + Cmd/Ctrl-K + right-hand Sheet. **Do not change `Navigation.tsx` or add a menu item.** en/es copy from the spec. Follow `cadenza-ux` once it is on `develop`. |
 | Mobile | None |
 | Email / external | None. Model traffic only through Vercel AI Gateway + OIDC |
 

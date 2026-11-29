@@ -4,28 +4,28 @@ ADR-style entries. Chronological.
 
 ---
 
-## ADR-001: Global header button and side panel, not a nav item
+## ADR-001: Global header button and Cmd/Ctrl-K open a side Sheet, not a nav item
 
-**Status:** Accepted
+**Status:** Accepted (pending Gabriel's approval of the Análisis UX previo)
 
 ### Context
 
-The assistant needs to be available while office staff are already on dashboard, jobs, or reports. Gabriel is preparing a navigation proposal and asked that this work add **no item** to the admin-portal sidebar or menu.
+The assistant needs to be available while office staff are already on dashboard, jobs, or reports. Gabriel is preparing a navigation proposal and asked that this work add **no item** to the admin-portal sidebar or menu. The approved placement for KAN-202 is a global header control. The keyboard shortcut is Cmd/Ctrl-K. The panel is a side Sheet. KAN-202 already exists as the Phase A ticket and must be reused.
 
 ### Options
 
 1. Add an "Operations assistant" item to `Navigation.tsx` and a `/ops-agent` page.
 2. Put a launcher in the user/account menu in the sidebar footer.
-3. A global button on the existing sticky header that opens a right-hand side panel, with no sidebar or menu changes.
+3. A global button on the existing sticky header, plus Cmd/Ctrl-K, that opens a right-hand Sheet, with no sidebar or menu changes.
 
 ### Decision
 
-Option 3. The entry point is a compact **Ask operations** button on the right of the existing sticky header (`Navbar`). It is shown only to `owner`, `admin`, and `operations`, and only when `OPS_AGENT_ENABLED` is on. The conversation opens as a right-hand drawer over the current page. `Navigation.tsx` is not modified. There is no primary `/ops-agent` route in Phase A.
+Option 3. The entry point is a compact **Ask operations** button on the right of the existing sticky header (`Navbar`), and the Cmd/Ctrl-K shortcut. Both are available only to `owner`, `admin`, and `operations`, and only when `OPS_AGENT_ENABLED` is on. The conversation opens as a right-hand Sheet over the current page. `Navigation.tsx` is not modified. There is no primary `/ops-agent` route in Phase A. After `.cursor/skills/cadenza-ux` lands on `develop`, implementation must follow that skill.
 
 ### Consequences
 
-- Positive: available on every office screen; no nav redesign; does not collide with the upcoming navigation proposal.
-- Negative / follow-ups: the header (`Navbar`) is currently sparse, so the button is easy to place; if a later nav proposal wants a menu entry, Phase A can keep the panel and only change the launcher.
+- Positive: available on every office screen; no nav redesign; does not collide with the upcoming navigation proposal; Cmd/Ctrl-K is not currently used in the admin portal.
+- Negative / follow-ups: a later nav proposal that also wants Cmd/Ctrl-K must resolve the conflict. A shadcn Sheet (or equivalent) may need to be added at implementation time; `sheet.tsx` is not in the UI kit today (dialog exists). Implementation waits for Gabriel's approval of this spec.
 
 ---
 
