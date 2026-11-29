@@ -49,3 +49,4 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-155](https://agasocial.atlassian.net/browse/KAN-155) | [`KAN-155-shared-properties/`](./KAN-155-shared-properties/) | Shared properties and last-service summary | Built |
 | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) | [`KAN-156-pricing-model/`](./KAN-156-pricing-model/) | Property pricing model (customer price + technician pay) | Built |
 | [KAN-203](https://agasocial.atlassian.net/browse/KAN-203) | [`KAN-203-ai-gateway/`](./KAN-203-ai-gateway/) | Migrate voice-notes AI to Vercel AI Gateway | Built |
+| [KAN-216](https://agasocial.atlassian.net/browse/KAN-216) | [`KAN-216-ops-agent-actions/`](./KAN-216-ops-agent-actions/) | Ops-agent Phase B: actions with preview and confirmation | Draft |
