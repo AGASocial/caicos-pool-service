@@ -13,6 +13,14 @@ import { ArrowLeft } from 'lucide-react';
 import { useTeam } from '@/lib/team';
 import { useInvalidateListQueries } from '@/lib/data-queries';
 import { unwrapPaginated } from '@/lib/pagination';
+import { useAuth } from '@/lib/auth';
+import { isOfficeRole } from '@/lib/entitlements';
+import {
+  EMPTY_JOB_EXTRA_TEXTS,
+  JobExtraAmounts,
+  parseJobExtraTexts,
+  type JobExtraTexts,
+} from '@/components/jobs/JobExtraAmounts';
 
 const STATUSES = ['pending', 'in_progress', 'completed', 'skipped', 'cancelled'] as const;
 
@@ -37,6 +45,10 @@ export default function NewJobPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { data: teamMembers = [] } = useTeam();
+  const { user } = useAuth();
+  // KAN-157: extra customer price / technician pay are office-only; the API enforces it too.
+  const showExtras = isOfficeRole(user?.profile?.role);
+  const [extras, setExtras] = useState<JobExtraTexts>(EMPTY_JOB_EXTRA_TEXTS);
   const { invalidateJobs } = useInvalidateListQueries();
   const [form, setForm] = useState({
     property_id: '',
@@ -121,6 +133,15 @@ export default function NewJobPage() {
       setError(t('visitKindRequired'));
       return;
     }
+    let extraValues = {};
+    if (showExtras) {
+      const parsedExtras = parseJobExtraTexts(extras);
+      if (!parsedExtras.ok) {
+        setError(t('pricing_invalidAmount'));
+        return;
+      }
+      extraValues = parsedExtras.values;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/jobs', {
@@ -136,6 +157,7 @@ export default function NewJobPage() {
           estimated_duration_min: form.estimated_duration_min,
           job_source: 'ad_hoc',
           visit_kind_id: form.visit_kind_id || undefined,
+          ...extraValues,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -304,6 +326,13 @@ export default function NewJobPage() {
                 onChange={(e) => update('notes', e.target.value)}
               />
             </div>
+            {showExtras && (
+              <JobExtraAmounts
+                idPrefix="new-job"
+                values={extras}
+                onChange={(field, value) => setExtras((prev) => ({ ...prev, [field]: value }))}
+              />
+            )}
             {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-2">
               <Button type="submit" disabled={loading}>
