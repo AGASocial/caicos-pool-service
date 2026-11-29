@@ -20,6 +20,56 @@ Sources:
 - https://vercel.com/docs/ai-gateway/authentication-and-byok
 - Live catalog fetched 2026-11-29: 18 models with `type=transcription`
 
+
+## UX analysis
+
+This ticket is a backend provider migration. It does not add a screen, change navigation, or add an admin-portal menu item. The existing Voice notes UI stays as it is.
+
+### User flow
+
+1. The technician records a voice note on the job in the app and saves it (existing hold-to-record flow). The note uploads in the background.
+2. In the admin portal, office staff open the job (Jobs → job detail). The Voice notes card is already on that page. The same card also appears in the property photo history for that visit.
+3. While the cron transcribes and classifies the note, the card shows “Processing…”. If a signed URL exists, the audio player is already available.
+4. On success the status is “Ready”, with the transcript and a Problem or Routine badge. Staff can correct the classification from the existing menu, including “Retry transcription” when the note failed or hit the cap.
+5. This migration only changes the provider behind the cron (Groq → Vercel AI Gateway). `VOICE_NOTES_AI_ENABLED` stays off by default, so notes are not sent to the Gateway until Gabriel turns the switch on.
+
+### Navigation
+
+- Admin portal: Jobs → open a job → Voice notes card. Also embedded under a visit in property photo history.
+- Technician app: existing recorder on the job screen.
+- No new sidebar or menu item.
+
+### Text wireframe (existing card, unchanged)
+
+```
+Voice notes                          [ Search transcripts… ] [Search]
+
+  [Problem · Medium]  Ready   Language: es          [Correct classification ▾]
+  [ audio player ]
+  Transcript text…
+  Short model reason
+
+  Processing…
+  [ audio player ]
+
+  Transcription unavailable                         [Correct classification ▾]
+  [ audio player ]                                  (menu includes Retry)
+
+  Monthly AI cap reached — audio is still playable  [Correct classification ▾]
+  [ audio player ]
+```
+
+### Empty, loading, and error states (existing, unchanged)
+
+- Empty: “No voice notes for this job yet.”
+- Loading the list: “Loading voice notes…”
+- List or action error: inline error on the card (“Could not save correction”, “Could not retry transcription”, or a load failure).
+- Failed transcription (after retries): “Transcription unavailable”. Audio stays playable. Staff can retry from the existing menu.
+- Monthly cap: “Monthly AI cap reached — audio is still playable”. Audio stays playable. Retry remains available.
+- Kill switch off: notes stay in the processing path and the cron does not call the Gateway. The office still sees “Processing…” until AI is enabled.
+- AI enabled but Gateway auth missing (no OIDC and no `AI_GATEWAY_API_KEY`): the processor records a failure after retries; the office sees “Transcription unavailable”, same as any other provider error. The error stored on the note is secret-free.
+- Technician app preview (play / discard / save) and the upload queue are unchanged.
+
 ## Scope
 
 ### In scope

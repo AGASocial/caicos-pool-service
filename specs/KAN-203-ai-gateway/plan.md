@@ -15,7 +15,7 @@ Keep the KAN-165 wrappers (`models.ts`, `transcribe.ts`, `classify.ts`, `cost.ts
 |------|--------|
 | DB / migrations | None |
 | API / cron | Same cron. Model factory and auth check only. |
-| Admin UI | None |
+| Admin UI | None. No new menu item. Existing job Voice notes card (empty / loading / processing / failed / cap) is unchanged. |
 | Mobile | None |
 | Email / external | Replace Groq with Vercel AI Gateway. |
 
