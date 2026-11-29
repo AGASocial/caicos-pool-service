@@ -17,7 +17,7 @@ Sequence: migration + rollback → shared amount wiring on job APIs → payroll 
 |------|--------|
 | DB / migrations | Additive `extra_customer_price` and `extra_technician_pay` on `cadenza_service_jobs` (`NUMERIC(10,2)`, `CHECK (>= 0)`, nullable). No backfill. Rollback drops both columns. No RLS loosening. |
 | API / cron | `POST /api/jobs` and `PATCH /api/jobs/[id]`: office-only write, 400 on invalid/negative, 403 if a technician sends the fields, strip from technician GET/list. `GET /api/reports/jobs/payroll`: select the new columns and include them in JSON + CSV. No new cron. |
-| Admin UI | Amount inputs on new-job / ad-hoc dispatch and job detail (next to paid-extras). en/es strings. Payroll export button unchanged (new CSV columns come for free). |
+| Admin UI | Amount inputs on the existing new-job / ad-hoc dispatch form and job detail (next to paid-extras). en/es strings. Payroll export button unchanged (new CSV columns come for free). No new sidebar or menu item; see spec UX analysis. |
 | Mobile | No UI. Confirm technician job payloads do not include the new columns. |
 | Email / external | None. Do not auto-toggle `has_paid_extras` or `send_paid_extra_report`. |
 

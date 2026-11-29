@@ -28,6 +28,7 @@ This ticket is **not** the payroll export UI (KAN-158) and it does **not** add a
 ### Non-goals
 
 - Payroll / timesheet export UI or new payroll screens (KAN-158).
+- A new admin-portal sidebar or menu item. UI lives on existing Jobs and Reports pages only (see UX analysis). Gabriel is preparing a navigation proposal; do not add nav entries in this ticket.
 - Billing-exception audit (KAN-159) or Excel import (KAN-160).
 - A line-item extras catalog (multiple priced rows per job). One pair of amounts per job is enough for this ticket.
 - Snapshotting the property's current `customer_price` / `technician_pay` onto the job, or using those property rates as the job extra.
@@ -36,6 +37,102 @@ This ticket is **not** the payroll export UI (KAN-158) and it does **not** add a
 - Cross-company data. No RLS change that lets company A read company B.
 - Showing extra amounts to technicians (admin API or mobile app).
 - Customer-facing or technician-facing email about the extra.
+
+## UX analysis
+
+Written before further implementation, under the rule that no new admin-portal sidebar or menu item is added while a navigation proposal is prepared. New UI must live inside existing pages, tabs, or actions. This ticket does **not** need a new menu entry.
+
+### Where it lives in navigation
+
+Existing sidebar (unchanged):
+
+- **Jobs** → `/jobs`
+  - Existing action **Ad-hoc dispatch** / **Create job** → `/jobs/new` (and `/jobs/new?mode=dispatch`)
+  - Existing job row → job detail `/jobs/[id]` (edit and close)
+- **Reports** → `/reports`
+  - Existing action **Export payroll (CSV)** (same endpoint also serves JSON)
+
+No new sidebar item, submenu, Settings nav link, or standalone page (for example `/jobs/extras` or `/reports/payroll`).
+
+### User flow
+
+1. An office user (owner, admin, or operations) opens **Jobs** and chooses **Ad-hoc dispatch** or **Create job**.
+2. On the existing new-job form they fill the usual fields (property, date, technician, visit reason, notes) and, optionally, **Extra customer price** and **Extra technician pay**. Leaving a field blank means "not set."
+3. They save. The job is created with those amounts (or null).
+4. At close — or later, including after the job is already completed — they open the existing job detail, set or change the same two amounts next to the existing "Paid extras on this visit" controls, and save. Clearing a field stores null. This does not by itself email the customer or flip the paid-extras email flags.
+5. To see the extra in payroll data for that job date, they open **Reports**, pick a range that includes the job's scheduled date, and use the existing **Export payroll (CSV)** action (or the same URL as JSON). The row for that completed, assigned job includes the two extra columns. Empty extras stay blank.
+6. Technicians never see these fields in the admin portal or the technician app.
+
+### Text wireframe
+
+New job / ad-hoc dispatch (existing page, excerpt):
+
+```
+Jobs > Ad-hoc dispatch
+
+[ Property            v ]
+[ Date                ]  [ Technician v ]
+[ Visit reason        v ]
+[ Notes                     ]
+
+Extra on this job
+  Customer price      [        ]   e.g. 25.00
+  Technician pay      [        ]   optional, may differ
+
+[ Cancel ]  [ Save ]
+```
+
+Job detail (existing page, extras block):
+
+```
+Jobs > Job detail
+
+Status [ Completed v ]   Date [...]   Technician [...]
+
+Notes  [ ... ]
+
+┌ Paid extras on this visit          [ switch ] ┐
+│ Send report to customer            [ switch ] │
+│                                               │
+│ Extra on this job                             │
+│   Customer price   [ 25.00 ]                  │
+│   Technician pay   [ 20.00 ]                  │
+└───────────────────────────────────────────────┘
+
+[ Save ]
+```
+
+Reports (existing page; layout unchanged):
+
+```
+Reports
+  Date from [ .... ]  Date to [ .... ]
+  [ Export payroll (CSV) ]
+
+CSV columns (existing five, then two appended):
+  Technician, Date, Customer, Address, Completed Time,
+  Extra customer price, Extra technician pay
+```
+
+### Empty, loading, and error states
+
+**Empty**
+- Both amount fields are optional. Empty input = not set (null). There is no separate empty-state page or illustration.
+- Payroll rows with no extras still appear as they do today; the two new columns are empty cells (JSON: `null`).
+- Technicians (and other non-office roles) do not see the fields at all — hidden, not shown as empty.
+
+**Loading**
+- New-job form: the two inputs render with the rest of the existing form once that page has loaded properties / visit reasons. No extra spinner just for these fields.
+- Job detail: amounts load with the existing job fetch. While the page is loading, keep the current page-level loading state; do not flash a second skeleton for the extras block.
+- Save: reuse the existing Save button disabled / "saving" state.
+- Payroll export: reuse the existing download action; no new loading screen.
+
+**Error**
+- Invalid or negative amount: block save, show an inline field error (and the page's existing error alert / toast if present). Nothing is written.
+- Server 400 / 500 on save: stay on the same form and show the existing error treatment.
+- Unauthenticated or forbidden: existing 401 / 403 handling; technicians who try to set amounts get 403.
+- Payroll export failure: existing Reports error handling.
+- No new standalone error page.
 
 ## Requirements
 

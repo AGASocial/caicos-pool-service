@@ -99,3 +99,27 @@ Option 2. Either field may be null independently.
 
 - Positive: payroll can show technician pay without forcing it to equal the customer price.
 - Negative / follow-ups: the office must fill the field they care about; we do not copy one into the other.
+
+---
+
+## ADR-005: No new sidebar or menu item
+
+**Status:** Accepted
+
+### Context
+
+Gabriel asked for a UX analysis on this ticket and is preparing a navigation proposal. Until then, no new admin-portal sidebar or menu entries should be added. New UI should live inside existing pages, tabs, or actions. This ticket could have added a payroll or extras screen, but the definition of done is amounts on the job plus those amounts in existing payroll data.
+
+### Options
+
+1. Add a new sidebar item or a standalone extras / payroll page.
+2. Place the fields and the payroll columns on existing Jobs and Reports screens.
+
+### Decision
+
+Option 2. The ticket does not need a new menu entry. Amounts go on `/jobs/new` (including ad-hoc dispatch) and `/jobs/[id]`. Payroll columns are appended to the existing Reports export.
+
+### Consequences
+
+- Positive: no navigation change while the proposal is in progress; office users find the fields where they already create, close, and export jobs.
+- Negative / follow-ups: a dedicated payroll screen remains KAN-158 and should wait for the navigation proposal if it would need a new menu item.
