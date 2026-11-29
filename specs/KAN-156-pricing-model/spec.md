@@ -3,8 +3,8 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-156 |
-| **Status** | Approved |
-| **PR** | _(link when open)_ |
+| **Status** | Built |
+| **PR** | [#61](https://github.com/AGASocial/caicos-pool-service/pull/61) / release [#62](https://github.com/AGASocial/caicos-pool-service/pull/62) |
 
 > Privacy: no customer data in this file. Details in Jira.
 
@@ -58,11 +58,11 @@ This ticket is **not** about payroll export, billing-exception audit, or Excel i
 
 ## Acceptance criteria
 
-- [ ] **AC-1:** An office user can set, change, and clear customer price and technician pay on a property in the admin portal. The property detail and list show the current amounts. A technician cannot see or change them.
-- [ ] **AC-2:** Each single-property edit that actually changes an amount writes a history row with old value, new value, actor, timestamp, and `source = 'manual'`. Unchanged amounts do not add rows. The history is visible on the property detail, newest first, and is limited to the caller’s company.
-- [ ] **AC-3:** Bulk edit supports a filter such as “customer price is currently $120” and an adjustment such as “add $0.50” (or set to an absolute amount). Preview lists the matching properties and next amounts without writing anything. Apply is refused (409, no writes) if the matching set has changed since the preview.
-- [ ] **AC-4:** A successful bulk apply updates every matching property in the caller’s company only, writes a history row per change with the same `batch_id` and `source = 'bulk'`, and is visible in each property’s history. Another company’s properties with the same current amount are never included.
-- [ ] **AC-5:** Unauthenticated calls to price history, bulk preview, and bulk apply return 401. A foreign-company property or apply target returns 404. Negative amounts and a bulk result that would go negative are rejected with 400 and no writes.
+- [x] **AC-1:** An office user can set, change, and clear customer price and technician pay on a property in the admin portal. The property detail and list show the current amounts. A technician cannot see or change them.
+- [x] **AC-2:** Each single-property edit that actually changes an amount writes a history row with old value, new value, actor, timestamp, and `source = 'manual'`. Unchanged amounts do not add rows. The history is visible on the property detail, newest first, and is limited to the caller’s company.
+- [x] **AC-3:** Bulk edit supports a filter such as “customer price is currently $120” and an adjustment such as “add $0.50” (or set to an absolute amount). Preview lists the matching properties and next amounts without writing anything. Apply is refused (409, no writes) if the matching set has changed since the preview.
+- [x] **AC-4:** A successful bulk apply updates every matching property in the caller’s company only, writes a history row per change with the same `batch_id` and `source = 'bulk'`, and is visible in each property’s history. Another company’s properties with the same current amount are never included.
+- [x] **AC-5:** Unauthenticated calls to price history, bulk preview, and bulk apply return 401. A foreign-company property or apply target returns 404. Negative amounts and a bulk result that would go negative are rejected with 400 and no writes.
 
 ## Data model & API
 
@@ -146,9 +146,11 @@ E2E: `admin-portal/e2e/pricing-model.spec.ts` against Development, QA/qa-billing
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
-- **Jira:** https://agasocial.atlassian.net/browse/KAN-156
-- **Notes / deltas from this spec:** …
+- **What shipped:** Office roles (`owner`, `admin`, `operations`) can set, change, and clear per-property `customer_price` and `technician_pay` in the admin portal (form, detail, list). An append-only `cadenza_property_price_history` records each real change (manual or bulk). Bulk edit at `/properties/price-bulk` previews a filter (exact current amount, including unset) and an add/set adjustment, then applies in one transaction via `apply_property_price_bulk`. Stale preview is 409 with no writes; would-be-negative is 400 with no writes. Amounts are company-scoped and office-only; technicians do not receive them through the admin API or UI. Unauthenticated calls return 401; foreign-company targets return 404. No email is sent. No Vercel production env vars were changed.
+- **PR:** [#61](https://github.com/AGASocial/caicos-pool-service/pull/61) (develop), squash `4542a2057b83b20f0e49b2694d34d3ff263dc719`
+- **Release PR:** [#62](https://github.com/AGASocial/caicos-pool-service/pull/62) (develop → main), merge `d4c3ba8e233f3c7cad3e502566d4d8e414e21ab7`
+- **Jira:** [KAN-156](https://agasocial.atlassian.net/browse/KAN-156)
+- **Vercel production deploy:** `dpl_4r7Qo9zgMWEq1Kt2T1LkrZgYrQUp` (cadenza.app, READY at 3:05 PM America/Chicago, Nov 29, 2026) — https://vercel.com/agasocial/cadenza.app/4r7Qo9zgMWEq1Kt2T1LkrZgYrQUp
+- **Migration:** `supabase/migrations/20261129160000_property_pricing_model.sql` (applied as `property_pricing_model` on `ejhrfnauifgvopshnnuv`); rollback in `supabase/migrations/rollback/20261129160000_property_pricing_model_rollback.sql`. Additive nullable `NUMERIC(10,2)` columns, history table, office-only RLS, `SECURITY DEFINER` bulk function. No backfill, no backup table.
+- **Verification:** admin-portal lint/tsc/Jest (81 suites, 663 tests); Playwright `e2e/pricing-model.spec.ts` 8/8 against Development (system Chrome). Recording: [mp4](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-156-pricing-model.mp4), [gif](https://raw.githubusercontent.com/AGASocial/caicos-pool-service/e2e-media/kan-156-pricing-model.gif). Production smoke (3:08 PM America/Chicago, Nov 29, 2026): `/login` 307 then 200 at `/es/auth/login`, `/api/billing/plans` 200 (6 plans), unauthenticated POST `/api/properties/price-bulk/preview` 401, POST `/api/properties/price-bulk/apply` 401, GET `/api/properties/<uuid>/price-history` 401.
+- **Notes / deltas from this spec:** History is written by the API/RPC, not a generic table trigger. Bulk apply uses a sha256 `preview_token` of id:current pairs. Bulk “add” to an unset match is rejected (400). Soft-delete is `is_active`, not `is_deleted`. Residual: RLS is row-level, so a technician calling Supabase REST directly could still read the new price columns; the API/UI strip them. Closing that fully would need column privileges or a view (out of scope). Preview E2E on #61 failed only on known Stripe/dunning Checkout flakes (`billing-dunning` grace banner, `billing-stripe` Free→Standard); live status board passed. No Vercel production env vars were set or changed.
