@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-203 |
-| **Status** | Approved |
+| **Status** | Built |
 
 ## Approach
 
