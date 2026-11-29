@@ -7,6 +7,8 @@ import { formatLocalYmd } from '@/lib/date-week';
 import { unionOpenIssues, type OpenIssue, type OpenIssueReportInput } from '@/lib/follow-up-jobs';
 import { buildJobQueue, fetchOpenIssues, OpenIssuesSchemaPendingError } from '@/lib/open-issues';
 import { normalizeIssueCategories } from '@/lib/service-report';
+import { isOfficeRole } from '@/lib/entitlements';
+import { PRICE_SELECT } from '@/lib/property-pricing';
 import { resolveTechnicianScope, technicianJobsOrFilter } from '@/lib/technician-scope';
 
 /** Server-side data helpers for RSC pages (US-F-001). */
@@ -255,29 +257,39 @@ export async function fetchPropertiesServerPage(limit = 50) {
     };
   }
 
-  let query = client
-    .from('cadenza_properties')
-    .select('id, customer_name, address, city, is_active, created_at')
-    .eq('is_active', true)
-    .order('customer_name', { ascending: true })
-    .order('id', { ascending: true });
-
-  if (technicianScope) {
-    if (technicianScope.propertyIds.length === 0) {
-      return {
-        data: [],
-        pagination: { hasMore: false, nextCursor: null },
-        noAssignedRoute: false,
-      };
-    }
-    query = query.in('id', technicianScope.propertyIds);
+  if (technicianScope && technicianScope.propertyIds.length === 0) {
+    return {
+      data: [],
+      pagination: { hasMore: false, nextCursor: null },
+      noAssignedRoute: false,
+    };
   }
 
-  const { data } = await query.limit(limit + 1);
+  const baseColumns = 'id, customer_name, address, city, is_active, created_at';
+  const runQuery = (columns: string) => {
+    let query = client
+      .from('cadenza_properties')
+      .select(columns)
+      .eq('is_active', true)
+      .order('customer_name', { ascending: true })
+      .order('id', { ascending: true });
+    if (technicianScope) query = query.in('id', technicianScope.propertyIds);
+    return query.limit(limit + 1);
+  };
+
+  // KAN-156: customer price / technician pay are office-only. If the migration is not applied yet
+  // the extra columns fail with a missing-column error; fall back to the plain list.
+  let { data, error } = await runQuery(
+    isOfficeRole(profile?.role as string | undefined) ? `${baseColumns}, ${PRICE_SELECT}` : baseColumns,
+  );
+  if (error && isOfficeRole(profile?.role as string | undefined)) {
+    ({ data, error } = await runQuery(baseColumns));
+  }
+  if (error) console.error('fetchPropertiesServerPage failed:', error.message);
 
   const rows = data ?? [];
   return buildPaginatedResponse(
-    rows as { id: string; customer_name: string }[],
+    rows as unknown as { id: string; customer_name: string }[],
     limit,
     (r) => `${r.customer_name}|${r.id}`,
   );

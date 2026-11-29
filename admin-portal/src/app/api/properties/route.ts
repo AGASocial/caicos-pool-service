@@ -8,10 +8,31 @@ import {
 } from '@/lib/pagination';
 import { resolveTechnicianScope } from '@/lib/technician-scope';
 import { isMissingColumnError } from '@/lib/customer-reports/delivery-log';
+import { isOfficeRole } from '@/lib/entitlements';
 import { parseIsSharedInput } from '@/lib/shared-property';
+import { diffPriceChanges, parsePricingInput, PRICE_FIELDS, sanitizeForRole } from '@/lib/property-pricing';
+import {
+  buildManualHistoryRows,
+  isSchemaPendingError,
+  PRICE_SELECT,
+  schemaPendingResponse,
+} from '@/lib/property-pricing-server';
 
 const PROPERTY_BASE_FIELDS =
   'id, customer_name, customer_email, customer_phone, address, city, state, zip, gate_code, pool_type, pool_surface, notes, is_active, is_shared, created_at';
+
+/**
+ * Column lists to try, most complete first. KAN-156 amounts are office-only; KAN-155 `is_shared`
+ * and the KAN-156 columns may not exist yet (migrations pending), so fall back instead of failing.
+ */
+function propertyFieldVariants(isOffice: boolean): string[] {
+  const withoutShared = PROPERTY_BASE_FIELDS.replace(' is_shared,', '');
+  return [
+    ...(isOffice ? [`${PROPERTY_BASE_FIELDS}, ${PRICE_SELECT}`] : []),
+    PROPERTY_BASE_FIELDS,
+    withoutShared,
+  ];
+}
 
 function attachRouteFromStopRow(row: Record<string, unknown>): Record<string, unknown> {
   const stops = row.cadenza_route_stops ?? row.stops;
@@ -72,6 +93,8 @@ export async function GET(request: NextRequest) {
   const technicianScope = profile
     ? await resolveTechnicianScope(client, user.id, profile.role as string)
     : null;
+  const callerRole = (profile?.role as string | undefined) ?? null;
+  const isOffice = isOfficeRole(callerRole);
 
   if (technicianScope && !technicianScope.hasAssignedRoutes) {
     return NextResponse.json(buildPaginatedResponse([], limit, propertySortKey));
@@ -119,10 +142,11 @@ export async function GET(request: NextRequest) {
     return query.limit(limit + 1);
   };
 
-  let { data, error } = await runQuery(PROPERTY_BASE_FIELDS);
-  if (error && isMissingColumnError(error)) {
-    // KAN-155 migration (is_shared) not applied yet: keep the list working without the flag.
-    ({ data, error } = await runQuery(PROPERTY_BASE_FIELDS.replace(' is_shared,', '')));
+  let data: unknown;
+  let error: { code?: string; message: string } | null = null;
+  for (const variant of propertyFieldVariants(isOffice)) {
+    ({ data, error } = await runQuery(variant));
+    if (!error || !isMissingColumnError(error)) break;
   }
 
   if (error) {
@@ -130,7 +154,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const rows = (data ?? []) as unknown as Record<string, unknown>[];
+  // Amounts are office-only: strip them for every other role even if a row carried them.
+  const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map((r) =>
+    sanitizeForRole(r, callerRole) as Record<string, unknown>,
+  );
   const mapped = includeRoute
     ? rows.map((r) => attachRouteFromStopRow(r))
     : rows.map((r) => {
@@ -197,7 +224,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: shared.error }, { status: shared.status });
     }
 
-    const { data, error } = await (supabase as unknown as CadenzaSupabaseClient)
+    const pricing = parsePricingInput(body, profile.role as string | null);
+    if (!pricing.ok) {
+      return NextResponse.json({ error: pricing.error }, { status: pricing.status });
+    }
+    const pricingFields = PRICE_FIELDS.filter((f) => pricing.provided[f] !== undefined);
+
+    const client = supabase as unknown as CadenzaSupabaseClient;
+    const { data, error } = await client
       .from('cadenza_properties')
       .insert({
         company_id: profile.company_id,
@@ -215,16 +249,49 @@ export async function POST(request: NextRequest) {
         notes: notes ? String(notes).trim() : null,
         is_active: is_active !== false,
         ...(shared.provided ? { is_shared: shared.value } : {}),
+        ...pricing.provided,
       })
-      .select('id, customer_name, address, city, is_active, is_shared, created_at')
+      .select(
+        `id, customer_name, address, city, is_active, is_shared, created_at${
+          pricingFields.length > 0 ? `, ${PRICE_SELECT}` : ''
+        }`,
+      )
       .single();
 
     if (error) {
+      if (pricingFields.length > 0 && isSchemaPendingError(error)) return schemaPendingResponse();
       console.error('Supabase error creating property:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json(data);
+    // Setting an amount on a new property is a change from "not set": record it in the history.
+    const created = data as unknown as Record<string, unknown>;
+    const changes = diffPriceChanges({}, pricing.provided);
+    if (changes.length > 0) {
+      const { error: historyError } = await client
+        .from('cadenza_property_price_history')
+        .insert(
+          buildManualHistoryRows(changes, {
+            companyId: profile.company_id as string,
+            propertyId: String(created.id),
+            userId: user.id,
+          }),
+        );
+      if (historyError) {
+        console.error('Supabase error writing price history:', historyError);
+        // Do not leave an amount without its history row: clear it again.
+        await client
+          .from('cadenza_properties')
+          .update({ customer_price: null, technician_pay: null })
+          .eq('id', String(created.id))
+          .eq('company_id', profile.company_id as string);
+        return isSchemaPendingError(historyError)
+          ? schemaPendingResponse()
+          : NextResponse.json({ error: 'Failed to record price history' }, { status: 500 });
+      }
+    }
+
+    return NextResponse.json(created);
   } catch (e) {
     console.error('POST /api/properties error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
