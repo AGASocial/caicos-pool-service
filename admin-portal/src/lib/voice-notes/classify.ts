@@ -4,6 +4,7 @@
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import {
+  assertVoiceNotesGatewayAuth,
   getClassifierModel,
   getClassifierModelId,
   isVoiceNotesFakeProvider,
@@ -77,6 +78,8 @@ export async function classifyTranscript(
     };
   }
 
+  assertVoiceNotesGatewayAuth();
+
   const model = opts?.model ?? getClassifierModel();
   const modelId = getClassifierModelId();
 
@@ -85,12 +88,6 @@ export async function classifyTranscript(
     output: Output.object({ schema: noteClassificationSchema }),
     system: SYSTEM_PROMPT,
     prompt: `Classify this technician voice note transcript:\n\n${transcript}`,
-    providerOptions: {
-      groq: {
-        structuredOutputs: true,
-        strictJsonSchema: true,
-      },
-    },
   });
 
   if (!output) {

@@ -2,12 +2,6 @@
  * @jest-environment node
  */
 
-jest.mock('@ai-sdk/groq', () => ({
-  groq: Object.assign(jest.fn(() => ({ provider: 'mock' })), {
-    transcription: jest.fn(() => ({ provider: 'mock-transcription' })),
-  }),
-}));
-
 jest.mock('ai', () => ({
   generateText: jest.fn(),
   Output: { object: jest.fn((opts: unknown) => opts) },

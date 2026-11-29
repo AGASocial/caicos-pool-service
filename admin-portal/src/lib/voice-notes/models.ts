@@ -1,11 +1,10 @@
 /**
- * Voice-notes model factory (KAN-165).
- * Single vendor via @ai-sdk/groq; model IDs overridable by env.
- * Groq is loaded lazily so unit tests that only touch kill-switch / cost
- * do not need to transform the ESM provider package.
+ * Voice-notes model factory (KAN-203).
+ * Models route through Vercel AI Gateway via plain `provider/model` ids;
+ * ids are overridable by env.
  */
 
-export const DEFAULT_TRANSCRIPTION_MODEL = 'whisper-large-v3-turbo';
+export const DEFAULT_TRANSCRIPTION_MODEL = 'openai/gpt-transcribe';
 export const DEFAULT_CLASSIFIER_MODEL = 'openai/gpt-oss-20b';
 
 export function getTranscriptionModelId(): string {
@@ -21,16 +20,30 @@ export function getClassifierModelId(): string {
   );
 }
 
-export function getTranscriptionModel() {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { groq } = require('@ai-sdk/groq') as typeof import('@ai-sdk/groq');
-  return groq.transcription(getTranscriptionModelId());
+/** Gateway model id string (the AI SDK resolves it through AI Gateway). */
+export function getTranscriptionModel(): string {
+  return getTranscriptionModelId();
 }
 
-export function getClassifierModel() {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { groq } = require('@ai-sdk/groq') as typeof import('@ai-sdk/groq');
-  return groq(getClassifierModelId());
+/** Gateway model id string (the AI SDK resolves it through AI Gateway). */
+export function getClassifierModel(): string {
+  return getClassifierModelId();
+}
+
+/**
+ * Live AI calls need Gateway auth: AI_GATEWAY_API_KEY, or VERCEL_OIDC_TOKEN
+ * (set on Vercel deployments and by `vercel env pull`). Never includes values.
+ */
+export function assertVoiceNotesGatewayAuth(): void {
+  if (isVoiceNotesFakeProvider()) return;
+  const hasKey = Boolean(process.env.AI_GATEWAY_API_KEY?.trim());
+  const hasOidc = Boolean(process.env.VERCEL_OIDC_TOKEN?.trim());
+  if (hasKey || hasOidc) return;
+  throw new Error(
+    'Voice-notes AI Gateway auth missing: set AI_GATEWAY_API_KEY or VERCEL_OIDC_TOKEN ' +
+      '(locally run `vercel env pull --environment=development`). ' +
+      'GROQ_API_KEY is no longer used.',
+  );
 }
 
 export function isVoiceNotesAiEnabled(): boolean {

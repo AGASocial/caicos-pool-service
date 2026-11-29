@@ -13,7 +13,11 @@ import {
   roundUsd,
 } from './cost';
 import { markVoiceNoteProblemOpen } from './open-problems';
-import { isVoiceNotesAiEnabled, isVoiceNotesFakeProvider } from './models';
+import {
+  DEFAULT_TRANSCRIPTION_MODEL,
+  isVoiceNotesAiEnabled,
+  isVoiceNotesFakeProvider,
+} from './models';
 import { transcribeVoiceNoteAudio } from './transcribe';
 import {
   MAX_VOICE_NOTE_ATTEMPTS,
@@ -85,11 +89,12 @@ export async function processVoiceNote(
       transcription.durationInSeconds ??
       (note.duration_ms != null ? note.duration_ms / 1000 : 10);
 
+    const pricingModelId = transcription.modelId.startsWith('fake')
+      ? DEFAULT_TRANSCRIPTION_MODEL
+      : transcription.modelId;
     const transcriptionCost = estimateTranscriptionCostUsd(
       durationSeconds,
-      transcription.modelId.startsWith('fake')
-        ? 'whisper-large-v3-turbo'
-        : transcription.modelId,
+      pricingModelId,
     );
 
     await supabaseAdmin
@@ -99,7 +104,7 @@ export async function processVoiceNote(
         transcript: transcription.text,
         language: transcription.language ?? null,
         transcribed_at: new Date().toISOString(),
-        cost_audio_seconds: billedAudioSeconds(durationSeconds),
+        cost_audio_seconds: billedAudioSeconds(durationSeconds, pricingModelId),
       })
       .eq('id', note.id);
 
