@@ -4,7 +4,7 @@
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-213 |
 | **Status** | Approved — 29 Nov 2026 (Gabriel, via Cadenza) |
-| **PR** | _(docs PR in this change set; product-code PR only after KAN-212 and KAN-214)_ |
+| **PR** | Docs: https://github.com/AGASocial/caicos-pool-service/pull/67 (product-code PR only after KAN-212 and KAN-214) |
 | **Siblings** | [KAN-214](https://agasocial.atlassian.net/browse/KAN-214) component kit (blocks this ticket); [KAN-215](https://agasocial.atlassian.net/browse/KAN-215) preview/confirm/result flow; [KAN-212](https://agasocial.atlassian.net/browse/KAN-212) quick fixes (blocks this ticket) |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 
