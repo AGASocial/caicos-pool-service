@@ -25,7 +25,7 @@ Option 2. Gateway Speech to Text is supported as of the 2026-11-29 docs (`transc
 ### Consequences
 
 - Positive: one auth path, one bill, ready for the operations agent and later AI features.
-- Negative / follow-ups: cannot keep `whisper-large-v3-turbo` until Groq is in the catalog. STT cost is higher (see ADR-002). Gabriel must remove `GROQ_API_KEY` himself after verification.
+- Negative / follow-ups: cannot keep `whisper-large-v3-turbo` until Groq is in the catalog. STT cost is higher (see ADR-002). _Follow-up:_ `GROQ_API_KEY` never existed in the Vercel project, so there is nothing to remove.
 
 ---
 
@@ -94,7 +94,7 @@ Standing rule: Gabriel pastes live production keys in Vercel himself. The AI SDK
 
 ### Decision
 
-Option 2. Never print token or key values. Do not add, change, or delete Vercel production env vars as part of this ticket. After the deploy is verified, Gabriel can remove `GROQ_API_KEY`.
+Option 2. Never print token or key values. Do not add, change, or delete Vercel production env vars as part of this ticket. _Follow-up:_ `GROQ_API_KEY` never existed in the Vercel project, so there is nothing to remove.
 
 ### Consequences
 
