@@ -144,6 +144,7 @@ export default function OpsAgentAssistant({
         <SheetContent
           side="right"
           showCloseButton={false}
+          showOverlay={false}
           aria-describedby={undefined}
           style={{ top: topOffset }}
           className="h-auto w-full gap-0 border-border p-0 sm:max-w-md"
@@ -173,12 +174,12 @@ export default function OpsAgentAssistant({
             aria-live="polite"
             aria-label={t('opsAgent_title')}
             data-testid="ops-agent-transcript"
-            className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+            className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
           >
             {empty && !isCapReached && (
               <div data-testid="ops-agent-empty" className="space-y-1 pt-2">
                 <p className="text-sm font-medium text-foreground">{t('opsAgent_emptyTitle')}</p>
-                <p className="text-sm text-muted-foreground">{t('opsAgent_emptyBody')}</p>
+                <p className="text-sm text-muted-foreground break-words">{t('opsAgent_emptyBody')}</p>
               </div>
             )}
 
@@ -211,7 +212,7 @@ export default function OpsAgentAssistant({
                 data-testid="ops-agent-pending"
                 className="flex items-center gap-2 text-sm text-muted-foreground"
               >
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 <span>{t('opsAgent_loading')}</span>
               </div>
             )}
@@ -246,6 +247,8 @@ export default function OpsAgentAssistant({
               rows={2}
               value={input}
               disabled={isCapReached}
+              name="ops-agent-question"
+              autoComplete="off"
               placeholder={t('opsAgent_placeholder')}
               aria-label={t('opsAgent_placeholder')}
               className="min-h-[44px] flex-1 resize-none"
