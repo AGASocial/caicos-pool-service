@@ -4,6 +4,7 @@
  * flag can change without a restart.
  */
 import { resolveGatewayModelId } from '@/lib/ai/gateway';
+import { isEnvFlagEnabled } from '@/lib/env-flag';
 import { isOfficeRole } from '@/lib/entitlements';
 
 export const DEFAULT_OPS_AGENT_MODEL = 'anthropic/claude-haiku-5.5';
@@ -17,8 +18,7 @@ type Env = Record<string, string | undefined>;
 
 /** Kill switch. On only for `1` / `true` / `yes` (case-insensitive); off by default. */
 export function isOpsAgentEnabled(env: Env = process.env): boolean {
-  const value = env.OPS_AGENT_ENABLED?.trim().toLowerCase();
-  return value === '1' || value === 'true' || value === 'yes';
+  return isEnvFlagEnabled(env.OPS_AGENT_ENABLED);
 }
 
 /** Roles that may use the assistant: owner, admin, operations. */
@@ -44,8 +44,7 @@ export function getOpsAgentCapOverrideUsd(env: Env = process.env): number | null
  * in production builds or on Vercel production/preview, whatever the env var says.
  */
 export function isFakeProviderEnabled(env: Env = process.env): boolean {
-  const value = env.OPS_AGENT_FAKE_PROVIDER?.trim().toLowerCase();
-  if (value !== '1' && value !== 'true' && value !== 'yes') return false;
+  if (!isEnvFlagEnabled(env.OPS_AGENT_FAKE_PROVIDER)) return false;
   if (env.NODE_ENV === 'production') return false;
   if (env.VERCEL_ENV === 'production' || env.VERCEL_ENV === 'preview') return false;
   return true;

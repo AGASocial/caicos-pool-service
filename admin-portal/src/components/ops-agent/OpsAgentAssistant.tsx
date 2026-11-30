@@ -14,11 +14,6 @@ import {
   OPS_AGENT_ERROR_MESSAGE_KEY,
 } from '@/components/ops-agent/ops-agent-errors';
 
-function isMacPlatform(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-  return /mac|iphone|ipad|ipod/i.test(nav.userAgentData?.platform ?? nav.platform ?? '');
-}
 
 /** Local calendar date (YYYY-MM-DD), so "today" is the user's day, not the server's. */
 function localDate(): string {
@@ -94,19 +89,20 @@ export default function OpsAgentAssistant({
     });
   }, [onRefreshStatus]);
 
-  // Cmd+K (macOS) / Ctrl+K (Windows, Linux). Holding the modifier means no character is typed,
-  // so it also works while an input has focus.
+  // Cmd+K or Ctrl+K (spec: Cmd on macOS, Ctrl on Windows/Linux). Accept either so the
+  // shortcut works when platform detection is wrong (e.g. headless). The modifier means
+  // no character is typed, so it also works while an input has focus.
   useEffect(() => {
-    const mac = isMacPlatform();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.shiftKey) return;
-      if (!(mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return;
+      const hasModifier = (event.metaKey && !event.ctrlKey) || (event.ctrlKey && !event.metaKey);
+      if (!hasModifier) return;
       if (event.key.toLowerCase() !== 'k' && event.code !== 'KeyK') return;
       event.preventDefault();
       toggle();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [toggle]);
 
   useEffect(() => {

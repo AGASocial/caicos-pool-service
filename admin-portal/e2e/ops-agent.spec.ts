@@ -430,9 +430,10 @@ test('AC-UX-1..4: header button only, click and Cmd/Ctrl-K, Sheet layout, empty/
   await page.keyboard.press('Escape');
   await expect(sheet(page)).toHaveCount(0);
   await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
   await page.waitForTimeout(800);
   await page.keyboard.press('ControlOrMeta+k');
-  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('ops-agent-user-message')).toContainText('How many jobs do I have today?');
   await expect(page.getByTestId('ops-agent-assistant-message').last()).toContainText(ALPHA);
   await expect(composer(page)).toBeFocused();

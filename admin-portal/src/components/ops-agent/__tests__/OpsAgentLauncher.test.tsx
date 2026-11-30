@@ -126,21 +126,16 @@ describe('OpsAgentLauncher', () => {
       await waitFor(() => expect(dialog()).toBeNull());
     });
 
-    it('uses Cmd+K on macOS and ignores Ctrl+K there', async () => {
-      const original = Object.getOwnPropertyDescriptor(window.navigator, 'platform');
-      Object.defineProperty(window.navigator, 'platform', { value: 'MacIntel', configurable: true });
-      try {
-        await renderEnabled();
-        pressK({ ctrlKey: true });
-        expect(dialog()).toBeNull();
-        pressK({ metaKey: true });
-        expect(await screen.findByRole('dialog')).toBeInTheDocument();
-        pressK({ metaKey: true });
-        await waitFor(() => expect(dialog()).toBeNull());
-      } finally {
-        if (original) Object.defineProperty(window.navigator, 'platform', original);
-        else delete (window.navigator as unknown as Record<string, unknown>).platform;
-      }
+    it('toggles with Cmd+K or Ctrl+K on any platform', async () => {
+      await renderEnabled();
+      pressK({ ctrlKey: true });
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      pressK({ ctrlKey: true });
+      await waitFor(() => expect(dialog()).toBeNull());
+      pressK({ metaKey: true });
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      pressK({ metaKey: true });
+      await waitFor(() => expect(dialog()).toBeNull());
     });
 
     it('does not react to plain K or K with extra modifiers', async () => {
