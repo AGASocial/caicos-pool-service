@@ -910,7 +910,9 @@ test('KAN-217 AC-1 / AC-3 / AC-4 / AC-UX-1: @ opens the list, keyboard picks wit
   await expect(composer(page)).toHaveValue('reasigna a @tech');
 
   // Narrow the query, then Enter picks the highlighted person and does NOT send.
-  await composer(page).fill('reasigna a @a2');
+  // Escape dismissed this @ trigger; clear the field so a new `@` can open the list again.
+  await composer(page).fill('');
+  await composer(page).pressSequentially('reasigna a @a2');
   await expect(page.getByRole('option').first()).toContainText('QA Ops Tech A2', { timeout: 10_000 });
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('ops-agent-user-message')).toHaveCount(0); // not sent
