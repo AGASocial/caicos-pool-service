@@ -13,6 +13,16 @@ import { getOpsAgentCapStatus, OpsAgentSchemaPendingError } from '@/lib/ops-agen
 import { CAP_REACHED_MESSAGE, getOpsAgentModelId, isFakeProviderEnabled } from '@/lib/ops-agent/config';
 import { createFakeTurnStream, FAKE_MODEL_ID } from '@/lib/ops-agent/fake-turn';
 import { ensureConversation, logMessage } from '@/lib/ops-agent/log';
+import {
+  bodyMentionIds,
+  loadVerifiedMentions,
+  neutralizeMessageTokens,
+  neutralizeUnverifiedTokens,
+  resolveLatestMentions,
+  tokenIdsOfMessages,
+  toLoggedMentions,
+} from '@/lib/ops-agent/mentions';
+import { parseMentionTokens } from '@/lib/ops-agent/mention-tokens';
 import { buildOpsAgentInstructions } from '@/lib/ops-agent/prompt';
 import { createOpsAgentTools } from '@/lib/ops-agent/tools';
 import { formatLocalYmd } from '@/lib/date-week';
@@ -31,6 +41,11 @@ type ChatBody = {
   messages?: UIMessage[];
   /** The user's local calendar date (YYYY-MM-DD), used as "today". */
   localDate?: string;
+  /**
+   * KAN-217: mentions the user picked from the list. Untrusted: every id is re-loaded for the
+   * caller's company, and names / roles from the client are ignored.
+   */
+  mentions?: Array<{ userId: string; displayName?: string; role?: string }>;
 };
 
 function textOf(message: UIMessage | undefined): string {
@@ -72,10 +87,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON body', code: 'BAD_REQUEST' }, { status: 400 });
   }
   const messages = Array.isArray(body.messages) ? body.messages : [];
-  const question = lastUserText(messages);
-  if (!question) {
+  const rawQuestion = lastUserText(messages);
+  if (!rawQuestion) {
     return NextResponse.json({ error: 'A user message is required', code: 'BAD_REQUEST' }, { status: 400 });
   }
+
+  // KAN-217: validate mentions (tokens in the text and the structured array) against the
+  // caller's company. Invalid ids are dropped, never forwarded; a bare `@Name` is never resolved.
+  const history = messages.slice(-MAX_HISTORY_MESSAGES);
+  const arrayIds = bodyMentionIds(body.mentions);
+  const candidateIds = [
+    ...parseMentionTokens(rawQuestion).map((token) => token.userId),
+    ...arrayIds,
+    ...tokenIdsOfMessages(history),
+  ];
+  const verified = await loadVerifiedMentions(client, companyId, candidateIds);
+  const mentions = resolveLatestMentions(rawQuestion, arrayIds, verified);
+  const loggedMentions = toLoggedMentions(mentions);
+  const question = neutralizeUnverifiedTokens(rawQuestion, verified);
 
   try {
     const cap = await getOpsAgentCapStatus(client, companyId);
@@ -89,6 +118,7 @@ export async function POST(request: NextRequest) {
         inputTokens: 0,
         outputTokens: 0,
         costUsd: 0,
+        mentions: loggedMentions,
       });
       await logMessage(client, actor, {
         conversationId,
@@ -114,6 +144,7 @@ export async function POST(request: NextRequest) {
       conversationId,
       role: 'user',
       content: question,
+      mentions: loggedMentions,
     });
 
     const today =
@@ -163,8 +194,8 @@ export async function POST(request: NextRequest) {
     const result = streamText({
       // A plain `provider/model` string resolves through the Vercel AI Gateway (OIDC auth).
       model: modelId,
-      instructions: buildOpsAgentInstructions(today),
-      messages: await convertToModelMessages(messages.slice(-MAX_HISTORY_MESSAGES)),
+      instructions: buildOpsAgentInstructions(today, mentions),
+      messages: await convertToModelMessages(history.map((message) => neutralizeMessageTokens(message, verified))),
       tools,
       stopWhen: isStepCount(MAX_STEPS),
       onEnd: async ({ text, totalUsage }) => {

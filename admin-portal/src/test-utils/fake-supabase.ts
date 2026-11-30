@@ -2,7 +2,7 @@
  * Minimal in-memory Supabase fake for unit tests (KAN-153).
  *
  * Supports the query shapes used by the open-issue code: select (with `alias:table!fk(...)`
- * embeds), eq / neq / is / in / not / gte / lte / or, order, limit, maybeSingle / single, insert and
+ * embeds), eq / neq / is / in / not / ilike / gte / lte / or, order, limit, maybeSingle / single, insert and
  * update. It is intentionally tiny; extend it only when a test needs more.
  */
 
@@ -96,6 +96,22 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
   in(col: string, values: unknown[]) {
     const set = new Set(values.map(String));
     this.filters.push((row) => set.has(String(row[col])));
+    return this;
+  }
+  /** `.ilike(col, '%x%')`: case-insensitive LIKE (`%`, `_`, and `\\` escapes). */
+  ilike(col: string, pattern: string) {
+    let source = '';
+    for (let i = 0; i < pattern.length; i += 1) {
+      const ch = pattern[i];
+      if (ch === '\\' && i + 1 < pattern.length) {
+        i += 1;
+        source += pattern[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      } else if (ch === '%') source += '[\\s\\S]*';
+      else if (ch === '_') source += '[\\s\\S]';
+      else source += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    const re = new RegExp(`^${source}$`, 'i');
+    this.filters.push((row) => re.test(String(row[col] ?? '')));
     return this;
   }
   gte(col: string, value: string) {
