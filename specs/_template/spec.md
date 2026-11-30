@@ -8,6 +8,50 @@
 
 > Privacy: no customer data in this file. Details in Jira.
 
+## Análisis UX previo
+
+Required before implementation. Gabriel must approve this section (and the rest of the spec) before coding.
+
+### User and moment
+
+<!-- Who is this for, at what point in their day, and who it is not for. -->
+
+### Job story
+
+<!-- When I …, I want to …, so that … -->
+
+### Flow
+
+<!-- Step-by-step: who starts where, what they click or type, what they see, how they finish. -->
+
+### Where it lives in navigation
+
+<!-- Sidebar, header, existing page, global panel, etc. If the ticket forbids a nav item, say so explicitly. -->
+
+### Text wireframe
+
+<!-- ASCII or bullet layout of the primary screen and any panel/dialog. -->
+
+### Empty, loading, error, and other states
+
+| State | What the user sees |
+|-------|--------------------|
+| **Empty** | … |
+| **Loading** | … |
+| **Error** | … |
+
+### Copy (en / es)
+
+<!-- Table of user-visible strings in English and Spanish. -->
+
+### UX acceptance criteria
+
+- [ ] **AC-UX-1:** …
+- [ ] **AC-UX-2:** …
+- [ ] **AC-UX-3:** …
+- [ ] **AC-UX-4:** …
+- [ ] **AC-UX-5:** …
+
 ## Problem
 
 <!-- Who is blocked and why? One short paragraph. -->

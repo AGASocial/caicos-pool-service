@@ -8,7 +8,7 @@ Specs must **not** contain customer/client data: no customer company names, peop
 
 ## Lifecycle
 
-1. **Spec before code** (`spec.md`) — problem, scope / non-goals, requirements, numbered acceptance criteria (`AC-1`…`AC-n`, each testable), data model & API, edge cases.
+1. **Spec before code** (`spec.md`) — Análisis UX previo first (user and moment, job story, flow, where it lives in navigation, a text wireframe, empty / loading / error and other states, en/es copy, AC-UX-1…5), then problem, scope / non-goals, requirements, numbered acceptance criteria (`AC-1`…`AC-n`, each testable), data model & API, edge cases. **Gabriel must approve the spec before coding.**
 2. **Technical plan + decisions** (`plan.md`, `decisions.md`) — approach; ADR-style log (context, options, decision, consequences).
 3. **Tasks** (`tasks.md`) — checklist items linked to the Jira ticket.
 4. **Implementation** — ship code with tests that map to each AC; keep an **AC → test** traceability table in `spec.md`.
@@ -48,6 +48,7 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-154](https://agasocial.atlassian.net/browse/KAN-154) | [`KAN-154-monday-digest/`](./KAN-154-monday-digest/) | Monday digest of open issues | Built |
 | [KAN-155](https://agasocial.atlassian.net/browse/KAN-155) | [`KAN-155-shared-properties/`](./KAN-155-shared-properties/) | Shared properties and last-service summary | Built |
 | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) | [`KAN-156-pricing-model/`](./KAN-156-pricing-model/) | Property pricing model (customer price + technician pay) | Built |
+| [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) | [`KAN-202-ops-agent/`](./KAN-202-ops-agent/) | Ops-agent Phase A: read-only operations copilot | Approved |
 | [KAN-203](https://agasocial.atlassian.net/browse/KAN-203) | [`KAN-203-ai-gateway/`](./KAN-203-ai-gateway/) | Migrate voice-notes AI to Vercel AI Gateway | Built |
 | [KAN-212](https://agasocial.atlassian.net/browse/KAN-212) | [`KAN-212-admin-portal-ux/`](./KAN-212-admin-portal-ux/) | Admin portal UX quick fixes and UX tooling | Built |
 | [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) | [`KAN-213-navigation/`](./KAN-213-navigation/) | Admin portal navigation and information architecture | Approved |

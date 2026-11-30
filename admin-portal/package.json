@@ -18,6 +18,7 @@
     "script:import-properties": "tsx scripts/import-properties-csv.ts"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.190",
     "@aws-sdk/client-s3": "^3.1156.0",
     "@aws-sdk/s3-request-presigner": "^3.1156.0",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",

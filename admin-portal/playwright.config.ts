@@ -16,6 +16,15 @@ import { defineConfig, devices } from '@playwright/test';
  * - Locally: on-first-retry with no DOM snapshots/sources
  * - Tech Expo-web flows set test.setTimeout(120_000) in the spec
  */
+/**
+ * KAN-202 ops-agent E2E (local Development only): OPS_AGENT_E2E=1 starts a fresh dev server with
+ * the flag on and the fake provider, so ordinary local runs and CI never enable the flag. The
+ * server port follows PLAYWRIGHT_TEST_BASE_URL (default 3000).
+ */
+const OPS_AGENT_E2E = process.env.OPS_AGENT_E2E === '1' && !process.env.CI;
+const BASE_URL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
+const SERVER_PORT = new URL(BASE_URL).port || '3000';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false, // E2E tests with shared state must run sequentially
@@ -31,7 +40,7 @@ export default defineConfig({
       ]
     : 'html',
   use: {
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000',
+    baseURL: BASE_URL,
     // CI: off — fill() values are recorded in trace.zip and bypass text-only secret scans
     trace: process.env.CI
       ? 'off'
@@ -57,7 +66,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // Local only: PLAYWRIGHT_CHANNEL=chrome uses the system browser when
+        // Playwright's bundled Chromium/headless_shell is not installed.
+        ...(process.env.PLAYWRIGHT_CHANNEL
+          ? { channel: process.env.PLAYWRIGHT_CHANNEL }
+          : {}),
+      },
     },
   ],
 
@@ -65,9 +81,19 @@ export default defineConfig({
   webServer: process.env.CI
     ? undefined
     : {
-        command: 'npm run dev',
-        url: 'http://localhost:3000',
-        reuseExistingServer: true,
+        command: OPS_AGENT_E2E ? `npm run dev -- --port ${SERVER_PORT}` : 'npm run dev',
+        url: OPS_AGENT_E2E ? `http://localhost:${SERVER_PORT}` : 'http://localhost:3000',
+        // A reused server would not carry the ops-agent flag, so never reuse for that run.
+        reuseExistingServer: !OPS_AGENT_E2E,
         timeout: 120 * 1000,
+        ...(OPS_AGENT_E2E
+          ? {
+              env: {
+                ...process.env,
+                OPS_AGENT_ENABLED: 'true',
+                OPS_AGENT_FAKE_PROVIDER: '1',
+              },
+            }
+          : {}),
       },
 });

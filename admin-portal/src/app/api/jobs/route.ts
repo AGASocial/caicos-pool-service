@@ -14,6 +14,7 @@ import {
   OpenIssuesSchemaPendingError,
 } from '@/lib/open-issues';
 import { resolveTechnicianScope, technicianJobsOrFilter } from '@/lib/technician-scope';
+import { JOB_LIST_SELECT } from '@/lib/jobs-list';
 
 /** Local YYYY-MM-DD without UTC drift. */
 function localDateParts(d: Date): string {
@@ -49,15 +50,6 @@ type JobRow = {
 function jobSortKey(row: JobRow): string {
   return `${row.scheduled_date}|${row.scheduled_time ?? ''}|${row.id}`;
 }
-
-const JOB_LIST_SELECT = `
-  id, property_id, technician_id, route_id, scheduled_date, scheduled_time, status,
-  job_source, visit_kind_id,
-  property:cadenza_properties!property_id(id, customer_name, address),
-  technician:cadenza_profiles!technician_id(id, full_name),
-  route:cadenza_routes!route_id(id, name),
-  visit_kind:cadenza_visit_reasons!visit_kind_id(id, slug, label)
-`;
 
 const JOB_DETAIL_SELECT = `
   id, property_id, technician_id, route_id, scheduled_date, scheduled_time, status,

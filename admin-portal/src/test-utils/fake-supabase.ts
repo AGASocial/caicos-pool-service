@@ -2,7 +2,7 @@
  * Minimal in-memory Supabase fake for unit tests (KAN-153).
  *
  * Supports the query shapes used by the open-issue code: select (with `alias:table!fk(...)`
- * embeds), eq / neq / is / in / gte / lte / or, order, limit, maybeSingle / single, insert and
+ * embeds), eq / neq / is / in / not / gte / lte / or, order, limit, maybeSingle / single, insert and
  * update. It is intentionally tiny; extend it only when a test needs more.
  */
 
@@ -108,6 +108,20 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
   }
   or(expr: string) {
     this.filters.push(parseOr(expr));
+    return this;
+  }
+  /** `.not(col, 'in', '(a,b)')` and `.not(col, 'is', null)`. */
+  not(col: string, op: string, value: unknown) {
+    if (op === 'in') {
+      const list = String(value).replace(/^\(|\)$/g, '').split(',').filter(Boolean);
+      const set = new Set(list);
+      // SQL semantics: NULL NOT IN (...) is not true.
+      this.filters.push((row) => row[col] != null && !set.has(String(row[col])));
+    } else if (op === 'is') {
+      this.filters.push((row) => (value === null ? row[col] != null : row[col] !== value));
+    } else {
+      throw new Error(`fake-supabase: unsupported not operator ${op}`);
+    }
     return this;
   }
   order(col: string, opts: { ascending?: boolean } = {}) {
