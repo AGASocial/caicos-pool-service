@@ -133,3 +133,23 @@ The visible header button label is **Ask Cadenza** (English) and **Preguntar a C
 
 - Positive: the entry point uses the product name; one-line change in `messages/en.json` / `messages/es.json` if it changes again.
 - Negative / follow-ups: the button says "Cadenza" while the panel title says "Operations assistant". If Gabriel wants them aligned, change `opsAgent_title` as well.
+
+## ADR-007: Render assistant replies as safe Markdown; Sheet title matches the button
+
+**Status:** Accepted (2026-11-30; requested by Gabriel after testing in production)
+
+### Context
+
+After KAN-202 shipped, Gabriel turned the assistant on in production (OIDC and the Gateway already worked). The model answers with Markdown (`**bold**`, numbered and bulleted lists, and similar), but the Sheet printed that markup as plain text (for example `**Cooper (West)**`, `**159 días**`). The panel header still said "Operations assistant" / "Asistente de operaciones", which no longer matched the approved button label.
+
+### Decision
+
+- Assistant messages are rendered with `react-markdown`. Raw HTML is not executed (`skipHtml`, no `rehype-raw`). Allowed typography is bold, emphasis, lists, and links, styled to the panel (`text-sm`, tight list spacing, underline links). User messages stay plain text.
+- Links are sanitized: internal paths (`/jobs/…`) use the i18n `Link`; `http`/`https` URLs open in a new tab with `rel="noopener noreferrer"`; `javascript:`, `data:`, protocol-relative, and other schemes are not turned into links.
+- The Sheet title (`opsAgent_title`) is **Ask Cadenza** / **Preguntar a Cadenza**, the same approved label as the header button (ADR-006). Other sheet copy (empty, error, cap, etc.) is unchanged.
+- `get_open_issues` returns `href: /jobs/<job_id>` (the same detail route the Incidencias list already uses). The system prompt tells the model to emit a Markdown link to that href for each issue; the local fake provider does the same so E2E can cover it.
+
+### Consequences
+
+- Positive: production answers read as formatted text; the panel title matches the button; each incidencia can be opened in the existing job detail page without a new route.
+- Negative / follow-ups: the model must follow the prompt to emit links; the UI still sanitizes whatever href it produces. No new migration or env var.
