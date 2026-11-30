@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { SettingsNav } from '@/components/settings/SettingsNav';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function SettingsLayout({
     children,
@@ -10,12 +11,7 @@ export default function SettingsLayout({
 
     return (
         <div className="space-y-6 pb-16 p-4 rounded-lg glass bg-white-50 border border-muted/50">
-            <div className="space-y-0.5">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('settings.title')}</h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                    {t('manageAccountSettings')}
-                </p>
-            </div>
+            <PageHeader title={t('settings.title')} description={t('manageAccountSettings')} />
             <div className="border-t my-6" />
             <div className="flex flex-col space-y-8 lg:flex-row lg:space-x-12 lg:space-y-0">
                 <aside className="lg:w-1/5">

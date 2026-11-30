@@ -11,6 +11,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { EntitlementGate } from '@/components/EntitlementGate';
 import { Download, Mail } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { PageHeader } from '@/components/ui/page-header';
 
 type ByStatus = {
   pending: number;
@@ -89,18 +90,18 @@ export default function ReportsPage() {
   return (
     <EntitlementGate resource="report" action="view">
     <div className="space-y-6" data-testid="admin-reports">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          {t('reports')}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('reportsDescription')}</p>
-        <Button variant="outline" size="sm" asChild className="mt-3" data-testid="report-delivery-log-link">
-          <Link href="/reports/deliveries">
-            <Mail className="mr-2 h-4 w-4" />
-            {t('reportDeliveries_viewLog')}
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={t('reports')}
+        description={t('reportsDescription')}
+        actions={
+          <Button variant="outline" size="sm" asChild data-testid="report-delivery-log-link">
+            <Link href="/reports/deliveries">
+              <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+              {t('reportDeliveries_viewLog')}
+            </Link>
+          </Button>
+        }
+      />
 
       {/* Date range filter */}
       <Card>

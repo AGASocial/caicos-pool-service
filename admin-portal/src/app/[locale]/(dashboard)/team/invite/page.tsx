@@ -19,6 +19,7 @@ import {
 import { queryKeys } from '@/lib/query-keys';
 import { EntitlementGate } from '@/components/EntitlementGate';
 import { useIsReadOnly } from '@/lib/company-access-queries';
+import { PageHeader } from '@/components/ui/page-header';
 
 type CreatedInvite = { code: string; role: string; expires_at: string };
 type InviteRole = 'technician' | 'admin' | 'operations';
@@ -101,16 +102,13 @@ export default function InviteTeamMemberPage() {
   return (
     <EntitlementGate resource="team" action="create">
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/team">
-            <ArrowLeft className="h-4 w-4" />
+          <Link href="/team" aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('inviteTeamMember')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('teamDescription')}</p>
-        </div>
+        <PageHeader className="min-w-0 flex-1" title={t('inviteTeamMember')} description={t('teamDescription')} />
       </div>
 
       {!created ? (

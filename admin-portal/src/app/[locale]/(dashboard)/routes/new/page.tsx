@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Link } from '@/i18n/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { useTeam } from '@/lib/team';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function NewRoutePage() {
   const t = useTranslations();
@@ -54,16 +55,13 @@ export default function NewRoutePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/routes">
-            <ArrowLeft className="h-4 w-4" />
+          <Link href="/routes" aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('createRoute')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('routesDescription')}</p>
-        </div>
+        <PageHeader className="min-w-0 flex-1" title={t('createRoute')} description={t('routesDescription')} />
       </div>
 
       <Card className="max-w-md">

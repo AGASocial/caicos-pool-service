@@ -16,6 +16,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { EntitlementGate } from '@/components/EntitlementGate';
 import { hasEntitlement } from '@/lib/entitlements';
 import { useIsReadOnly } from '@/lib/company-access-queries';
+import { PageHeader } from '@/components/ui/page-header';
 
 /** Roles that can appear as team cards. Matches invite/API roles. */
 type RoleKey = 'technician' | 'admin' | 'operations';
@@ -150,20 +151,20 @@ export default function TeamPage() {
   return (
     <EntitlementGate resource="team" action="view">
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('team')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('teamDescription')}</p>
-        </div>
-        {canInvite && (
-          <Button asChild className="w-fit shrink-0">
-            <Link href="/team/invite">
-              <UserPlus className="mr-2 h-4 w-4" />
-              {t('inviteTeamMember')}
-            </Link>
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title={t('team')}
+        description={t('teamDescription')}
+        actions={
+          canInvite ? (
+            <Button asChild className="w-fit shrink-0">
+              <Link href="/team/invite">
+                <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t('inviteTeamMember')}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {seats?.isOverLimit && !seats.isFree && (
         <div

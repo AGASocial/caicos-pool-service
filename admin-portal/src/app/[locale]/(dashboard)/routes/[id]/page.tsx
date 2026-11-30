@@ -21,6 +21,8 @@ import { ArrowLeft, Trash2, Plus, Calendar, MapPin } from 'lucide-react';
 import { formatLocalYmd } from '@/lib/date-week';
 import { unwrapPaginated } from '@/lib/pagination';
 import { LoadingState } from '@/components/ui/loading-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type Property = { id: string; customer_name: string; address?: string };
 type ScheduleSeg = {
@@ -62,6 +64,7 @@ export default function RouteDetailPage() {
   const [route, setRoute] = useState<RouteDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [generateDate, setGenerateDate] = useState('');
   const [generating, setGenerating] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
@@ -271,7 +274,7 @@ export default function RouteDetailPage() {
   }
 
   async function deleteRoute() {
-    if (!id || !confirm(t('confirmDeleteRoute'))) return;
+    if (!id) return;
     setError(null);
     try {
       const res = await fetch(`/api/routes/${id}`, { method: 'DELETE' });
@@ -327,26 +330,39 @@ export default function RouteDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/routes">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{route.name}</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+      <div className="flex items-start gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/routes" aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+        <PageHeader
+          className="min-w-0 flex-1"
+          title={route.name}
+          description={
+            <>
               {route.technician?.full_name ?? '—'} · {route.stops?.length ?? 0} {t('routeStops')} ·{' '}
               {t('routeStopScheduleHint')}
-            </p>
-          </div>
-        </div>
-        <Button variant="destructive" size="sm" onClick={deleteRoute}>
-          <Trash2 className="mr-2 h-4 w-4" />
-          {t('deleteRoute')}
-        </Button>
+            </>
+          }
+          actions={
+            <Button variant="destructive" size="sm" onClick={() => setDeleteDialogOpen(true)}>
+              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+              {t('deleteRoute')}
+            </Button>
+          }
+        />
       </div>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={t('confirmDeleteRouteTitle')}
+        description={t('confirmDeleteRoute')}
+        confirmLabel={t('deleteRoute')}
+        cancelLabel={t('cancel')}
+        onConfirm={deleteRoute}
+      />
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 

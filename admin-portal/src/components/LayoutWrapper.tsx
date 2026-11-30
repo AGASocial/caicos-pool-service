@@ -60,7 +60,8 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const locale = useLocale();
   const { user } = useAuth();
   const firstName = getFirstName(user);
-  const isAdmin = user?.profile?.role === 'admin';
+  // KAN-212 / ADR-003: Plan & subscription is for owner and admin (not operations or technicians).
+  const canManagePlan = user?.profile?.role === 'owner' || user?.profile?.role === 'admin';
 
   const handleSignOut = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -172,10 +173,10 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
                     <span>{t('profileSettings')}</span>
                   </Link>
                 </DropdownMenuItem>
-                {isAdmin && (
+                {canManagePlan && (
                   <DropdownMenuItem asChild><Link href="/billing" className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
                     <CreditCard className="h-4 w-4 shrink-0 opacity-70" />
-                    <span>{t('billing')}</span>
+                    <span>{t('planAndSubscription')}</span>
                   </Link></DropdownMenuItem>
                 )}
                 <DropdownMenuSub>
@@ -260,6 +261,14 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
                       <span>{t('profileSettings')}</span>
                     </Link>
                   </DropdownMenuItem>
+                  {canManagePlan && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/billing" onClick={() => setSidebarOpen(false)} className="cursor-pointer flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                        <CreditCard className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
+                        <span>{t('planAndSubscription')}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm font-medium transition-colors focus:bg-accent focus:text-accent-foreground">
                       <Languages className="h-4 w-4 shrink-0 opacity-70" />
@@ -293,7 +302,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       {/* Main Content */}
       <main className={cn(
         "flex-1 flex flex-col transition-all duration-300 min-w-0",
-        sidebarCollapsed ? "md:pl-20" : "md:pl-72"
+        sidebarCollapsed ? "md:pl-20" : "md:pl-60"
       )}>
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
         <FreePlanExpiredBanner />

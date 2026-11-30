@@ -13,6 +13,7 @@ import { LatestDeliveryIndicator } from '@/components/reports/LatestDeliveryIndi
 import { PropertyPricing } from '@/components/properties/PropertyPricing';
 import { useAuth } from '@/lib/auth';
 import { isOfficeRole } from '@/lib/entitlements';
+import { PageHeader } from '@/components/ui/page-header';
 
 type Property = {
   id: string;
@@ -80,19 +81,18 @@ export default function PropertyDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/properties">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              {property.customer_name}
-            </h1>
-            {property.address && (
-              <p className="text-sm text-muted-foreground">
+      <div className="flex items-start gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/properties" aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+        <PageHeader
+          className="min-w-0 flex-1"
+          title={property.customer_name}
+          description={
+            property.address ? (
+              <>
                 {property.address}
                 {property.city || property.state || property.zip ? (
                   <>
@@ -100,16 +100,18 @@ export default function PropertyDetailPage() {
                     {[property.city, property.state, property.zip].filter(Boolean).join(', ')}
                   </>
                 ) : null}
-              </p>
-            )}
-          </div>
-        </div>
-        <Button asChild>
-          <Link href={`/properties/${id}/edit`}>
-            <Pencil className="mr-2 h-4 w-4" />
-            {t('edit')}
-          </Link>
-        </Button>
+              </>
+            ) : undefined
+          }
+          actions={
+            <Button asChild>
+              <Link href={`/properties/${id}/edit`}>
+                <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t('edit')}
+              </Link>
+            </Button>
+          }
+        />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

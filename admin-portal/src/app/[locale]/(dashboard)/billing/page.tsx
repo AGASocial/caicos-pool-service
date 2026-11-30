@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { useTeam } from '@/lib/team';
 import { LoadingState } from '@/components/ui/loading-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 const PaymentMethodsList = dynamic(() => import('@/components/billing/PaymentMethodsList'), {
   ssr: false,
@@ -82,6 +84,7 @@ export default function BillingPage() {
   const [freePlanOverride, setFreePlanOverride] = useState<Subscription['plan'] | null>(null);
   const [loading, setLoading] = useState(true);
   const [canceling, setCanceling] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [openingPortal, setOpeningPortal] = useState(false);
   const [provider, setProvider] = useState<string | null>(null);
   const { data: teamMembers = [] } = useTeam();
@@ -139,8 +142,6 @@ export default function BillingPage() {
 
   const handleCancelSubscription = async () => {
     if (!subscription) return;
-
-    if (!confirm(t('confirmCancelSubscription'))) return;
 
     setCanceling(true);
     try {
@@ -269,10 +270,7 @@ export default function BillingPage() {
 
   return (
     <div className="container mx-auto py-10 space-y-8 px-2">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('billingDashboard')}</h1>
-        <p className="text-muted-foreground">{t('manageBilling')}</p>
-      </div>
+      <PageHeader title={t('planAndSubscription')} description={t('manageBilling')} />
 
       {showGraceBanner && graceEndsAt && (
         <div
@@ -424,7 +422,7 @@ export default function BillingPage() {
                 )}
                 <Button
                   variant="destructive"
-                  onClick={handleCancelSubscription}
+                  onClick={() => setCancelDialogOpen(true)}
                   disabled={canceling}
                 >
                   {canceling ? t('loading') : t('cancelSubscription')}
@@ -591,6 +589,15 @@ export default function BillingPage() {
           )}
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={cancelDialogOpen}
+        onOpenChange={setCancelDialogOpen}
+        title={t('confirmCancelSubscriptionTitle')}
+        description={t('confirmCancelSubscription')}
+        confirmLabel={t('cancelSubscription')}
+        cancelLabel={t('keepSubscription')}
+        onConfirm={handleCancelSubscription}
+      />
     </div>
   );
 }

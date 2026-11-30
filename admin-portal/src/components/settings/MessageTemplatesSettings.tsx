@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { LoadingState } from '@/components/ui/loading-state';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
 import type { MessageTemplate, MessageChannel } from '@/lib/message-templates';
 import { DEFAULT_TEMPLATE_LOCALE, TEMPLATE_TAGS } from '@/lib/message-templates';
@@ -49,6 +50,7 @@ export function MessageTemplatesSettings() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const loadTemplates = useCallback(async () => {
     setLoading(true);
@@ -150,7 +152,6 @@ export function MessageTemplatesSettings() {
   }
 
   async function handleDelete(id: string) {
-    if (!window.confirm(t('settings.templateDeleteConfirm'))) return;
     setDeletingId(id);
     try {
       const res = await fetch(`/api/message-templates/${id}`, { method: 'DELETE' });
@@ -239,16 +240,17 @@ export function MessageTemplatesSettings() {
                     </div>
                   </div>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => openEdit(tpl)}>
-                      <Pencil className="h-4 w-4" />
+                    <Button variant="ghost" size="icon" onClick={() => openEdit(tpl)} aria-label={t('edit')}>
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       disabled={deletingId === tpl.id}
-                      onClick={() => void handleDelete(tpl.id)}
+                      onClick={() => setPendingDeleteId(tpl.id)}
+                      aria-label={t('delete')}
                     >
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                      <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
                     </Button>
                   </div>
                 </CardHeader>
@@ -357,6 +359,20 @@ export function MessageTemplatesSettings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteId(null);
+        }}
+        title={t('settings.templateDeleteTitle')}
+        description={t('settings.templateDeleteConfirm')}
+        confirmLabel={t('delete')}
+        cancelLabel={t('cancel')}
+        onConfirm={() => {
+          if (pendingDeleteId) return handleDelete(pendingDeleteId);
+        }}
+      />
     </div>
   );
 }

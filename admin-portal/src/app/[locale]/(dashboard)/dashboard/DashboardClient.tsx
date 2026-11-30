@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 import { Briefcase, MapPin, Users, Building2, ChevronRight, Route as RouteIcon, AlertTriangle } from "lucide-react";
 import { Link } from '@/i18n/navigation';
 import type { DashboardIssueJob, DashboardJob } from '@/lib/server-data';
@@ -134,49 +135,48 @@ export default function DashboardClient({
   const t = useTranslations();
 
   const statCards = [
-    { label: t('jobs'), icon: Briefcase, value: stats.totalJobs, sub: t('totalJobsLabel'), chip: 'icon-bg-primary' },
-    { label: t('routes'), icon: MapPin, value: stats.totalRoutes, sub: t('totalRoutesLabel'), chip: 'icon-bg-success' },
+    { key: 'jobs', href: '/jobs', label: t('jobs'), icon: Briefcase, value: stats.totalJobs, sub: t('totalJobsLabel'), chip: 'icon-bg-primary' },
+    { key: 'routes', href: '/routes', label: t('routes'), icon: MapPin, value: stats.totalRoutes, sub: t('totalRoutesLabel'), chip: 'icon-bg-success' },
     ...(isTechnicianView
       ? []
-      : [{ label: t('team'), icon: Users, value: stats.totalTeamMembers, sub: t('totalTeamMembersLabel'), chip: 'icon-bg-accent' }]),
-    { label: t('properties'), icon: Building2, value: stats.totalProperties, sub: t('totalPropertiesLabel'), chip: 'icon-bg-info' },
+      : [{ key: 'team', href: '/team', label: t('team'), icon: Users, value: stats.totalTeamMembers, sub: t('totalTeamMembersLabel'), chip: 'icon-bg-accent' }]),
+    { key: 'properties', href: '/properties', label: t('properties'), icon: Building2, value: stats.totalProperties, sub: t('totalPropertiesLabel'), chip: 'icon-bg-info' },
   ];
 
   if (noAssignedRoute) {
     return (
-      <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('dashboard')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('dashboardOverview')}</p>
-        </div>
+      <div className="flex-1 space-y-8">
+        <PageHeader title={t('dashboard')} description={t('dashboardOverview')} />
         <NoAssignedRoute />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('dashboard')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('dashboardOverview')}</p>
-        </div>
-      </div>
+    <div className="flex-1 space-y-8">
+      <PageHeader title={t('dashboard')} description={t('dashboardOverview')} />
 
       <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
         {statCards.map((item, i) => (
-          <Card key={item.label} className={`hover-lift animate-fade-in-up delay-${(i + 1) * 100}`}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-foreground">{item.label}</CardTitle>
-              <div className={`icon-chip ${item.chip}`}>
-                <item.icon className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-foreground tracking-tight">{item.value}</div>
-              <p className="text-xs text-muted-foreground mt-1 font-medium">{item.sub}</p>
-            </CardContent>
-          </Card>
+          <Link
+            key={item.key}
+            href={item.href}
+            data-testid={`stat-card-link-${item.key}`}
+            className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <Card className={`hover-lift animate-fade-in-up delay-${(i + 1) * 100} h-full`}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-foreground">{item.label}</CardTitle>
+                <div className={`icon-chip ${item.chip}`}>
+                  <item.icon className="h-4 w-4" aria-hidden="true" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-foreground tracking-tight">{item.value}</div>
+                <p className="text-xs text-muted-foreground mt-1 font-medium">{item.sub}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 
@@ -197,9 +197,9 @@ export default function DashboardClient({
               </CardTitle>
               <CardDescription>{t('jobsWithIssuesDescription')}</CardDescription>
             </div>
-            <Link href="/jobs?needs_follow_up=1">
-              <Button variant="ghost" size="sm">{t('viewAll')}</Button>
-            </Link>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/open-issues" data-testid="dashboard-issues-view-all" aria-label={`${t('viewAll')}: ${t('jobsWithIssues')}`}>{t('viewAll')}</Link>
+            </Button>
           </CardHeader>
           <CardContent>
             {issuesSchemaPending && (
@@ -226,9 +226,9 @@ export default function DashboardClient({
               </CardTitle>
               <CardDescription>{t('status_pending')} · {t('today')}</CardDescription>
             </div>
-            <Link href="/jobs?status=pending">
-              <Button variant="ghost" size="sm">{t('viewAll')}</Button>
-            </Link>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/jobs?status=pending" aria-label={`${t('viewAll')}: ${t('pendingJobsToday')}`}>{t('viewAll')}</Link>
+            </Button>
           </CardHeader>
           <CardContent>
             {pendingJobsToday.length === 0 ? (

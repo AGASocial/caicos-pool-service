@@ -19,6 +19,7 @@ import type {
 } from '@/lib/customer-reports/delivery-log-query';
 import { DeliveryStatusBadge } from './DeliveryStatusBadge';
 import { translateDeliveryReason } from './delivery-reason';
+import { PageHeader } from '@/components/ui/page-header';
 
 const TABS: Array<{ group: StatusGroup; labelKey: string }> = [
   { group: 'unsent', labelKey: 'reportDeliveries_tabUnsent' },
@@ -137,12 +138,7 @@ export function ReportDeliveryLog() {
 
   return (
     <div className="space-y-6" data-testid="report-delivery-log">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          {t('reportDeliveries_title')}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('reportDeliveries_description')}</p>
-      </div>
+      <PageHeader title={t('reportDeliveries_title')} description={t('reportDeliveries_description')} />
 
       <div role="tablist" className="flex flex-wrap gap-2" data-testid="delivery-tabs">
         {TABS.map((tab) => {

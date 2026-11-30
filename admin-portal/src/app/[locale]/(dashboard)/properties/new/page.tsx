@@ -5,22 +5,20 @@ import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { PropertyForm } from '@/components/properties/PropertyForm';
 import { ArrowLeft } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function NewPropertyPage() {
   const t = useTranslations();
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/properties">
-            <ArrowLeft className="h-4 w-4" />
+          <Link href="/properties" aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('createProperty')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('propertiesDescription')}</p>
-        </div>
+        <PageHeader className="min-w-0 flex-1" title={t('createProperty')} description={t('propertiesDescription')} />
       </div>
       <PropertyForm
         title={t('createProperty')}
