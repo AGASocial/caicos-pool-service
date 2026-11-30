@@ -270,7 +270,14 @@ Default model: `anthropic/claude-haiku-5.5` (confirmed in the live Gateway catal
 
 ### Bugfix (2026-11-30): formatted Markdown, Cadenza Sheet title, issue links
 
-Requested by Gabriel after testing in production (the model already answered; OIDC and the Gateway were fine). Assistant replies now render as safe Markdown (bold, lists, sanitized links; no raw HTML). The Sheet title is **Ask Cadenza** / **Preguntar a Cadenza**. Open-issue rows include `href` to `/jobs/<id>` and are written as internal Markdown links. PRs and the production deploy for this follow-up will be added when it ships (see also `decisions.md` ADR-007).
+Requested by Gabriel after testing in production (the model already answered; OIDC and the Gateway were fine). Assistant replies now render as safe Markdown (bold, lists, sanitized links; no raw HTML). The Sheet title is **Ask Cadenza** / **Preguntar a Cadenza**. Open-issue rows include `href` to `/jobs/<id>` and are written as internal Markdown links. See `decisions.md` ADR-007.
+
+- **PR:** [#81](https://github.com/AGASocial/caicos-pool-service/pull/81) → `develop` (`e9a7a44`); [#82](https://github.com/AGASocial/caicos-pool-service/pull/82) → `main` (`6382122`).
+- **Production:** Vercel deploy `dpl_FXFaqpNeayvgBzq2XCszFoiLXgin` READY on `admin.cadenzaops.com`. Inspector: https://vercel.com/agasocial/cadenza.app/FXFaqpNeayvgBzq2XCszFoiLXgin
+- **Smoke (2026-11-30, America/Chicago):** `GET /login` → 307 then 200 (HTML login at `/es/auth/login`); `GET /api/billing/plans` → 200 (6 plans); unauthenticated `POST /api/ops-agent/chat` → 401 (`UNAUTHORIZED`).
+- **E2E:** Local Playwright `e2e/ops-agent.spec.ts` 9/9 against Development. Panel screenshot, MP4, and GIF: https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-202-markdown-panel.png — https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-202-markdown.mp4
+- **CI:** Core checks on #81 were green (Admin Portal CI, unit tests, lint). Preview E2E failed only on the known flakes: `billing-dunning` (Standard active timeout) and `billing-stripe` Free→Standard upgrade via webhook. `full-flow` including the live status board passed.
+- No migrations and no env changes in this follow-up.
 
 ### Early work (before this approval hold)
 
