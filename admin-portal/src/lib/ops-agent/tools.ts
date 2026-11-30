@@ -207,6 +207,7 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
             issues: rows.map((issue) => ({
               source: issue.source,
               job_id: issue.job_id,
+              href: `/jobs/${issue.job_id}`,
               days_open: issue.days_open,
               urgency: issue.urgency,
               categories: issue.issue_categories,

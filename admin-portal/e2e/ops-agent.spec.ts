@@ -383,7 +383,7 @@ test('AC-UX-1..4: header button only, click and Cmd/Ctrl-K, Sheet layout, empty/
   const urlBefore = page.url();
   await button.click();
   await expect(sheet(page)).toBeVisible();
-  await expect(sheet(page)).toContainText('Operations assistant');
+  await expect(sheet(page)).toContainText('Ask Cadenza');
   await expect(page.getByTestId('ops-agent-empty')).toContainText("Ask about today's work");
   await expect(page.getByTestId('ops-agent-empty')).toContainText('cannot change jobs or assignments');
   await expect(composer(page)).toBeFocused();
@@ -415,6 +415,9 @@ test('AC-UX-1..4: header button only, click and Cmd/Ctrl-K, Sheet layout, empty/
   await expect(answer).toContainText("Today's jobs (3 total)", { timeout: 30_000 });
   await expect(answer).toContainText(ALPHA);
   await expect(answer).not.toContainText(BRAVO);
+  await expect(answer.locator('strong').first()).toBeVisible();
+  await expect(answer.locator('li').first()).toBeVisible();
+  await sheet(page).screenshot({ path: 'test-results/kan-202-markdown-panel.png' });
   await expect(page.getByTestId('ops-agent-pending')).toHaveCount(0);
   await page.waitForTimeout(1500);
 
@@ -506,6 +509,9 @@ test('AC-4 / AC-7: answers come from the read-only tools and each call is logged
     expect(text, question).toMatch(expected);
     expect(text, question).not.toContain(BRAVO);
     expect(text, question).not.toContain(BRAVO_EMAIL);
+    if (question === 'List the open issues') {
+      expect(text, question).toMatch(/\]\(\/jobs\/[0-9a-f-]+\)/i);
+    }
   }
 
   const { data: tools } = await admin!
@@ -764,7 +770,7 @@ test('AC-UX-5: Spanish copy follows the locale', async ({ browser }) => {
   await expect(button).toContainText('Preguntar a Cadenza');
   await expect(button).toContainText('⌘K');
   await button.click();
-  await expect(sheet(page)).toContainText('Asistente de operaciones');
+  await expect(sheet(page)).toContainText('Preguntar a Cadenza');
   await expect(page.getByTestId('ops-agent-empty')).toContainText('Pregunta por el trabajo de hoy');
   await expect(composer(page)).toHaveAttribute('placeholder', 'Escribe una pregunta…');
   await expect(page.getByTestId('ops-agent-send')).toContainText('Enviar');

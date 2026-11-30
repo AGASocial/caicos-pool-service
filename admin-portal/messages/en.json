@@ -705,7 +705,7 @@
   "opsAgent_button": "Ask Cadenza",
   "opsAgent_buttonAria": "Open the Cadenza assistant (Control or Command K)",
   "opsAgent_shortcutHint": "⌘K",
-  "opsAgent_title": "Operations assistant",
+  "opsAgent_title": "Ask Cadenza",
   "opsAgent_close": "Close",
   "opsAgent_emptyTitle": "Ask about today's work",
   "opsAgent_emptyBody": "Ask about today's jobs, incomplete visits, open issues, report deliveries, or the dashboard summary. The assistant can only read this information. It cannot change jobs or assignments.",

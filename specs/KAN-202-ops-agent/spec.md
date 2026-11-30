@@ -267,6 +267,11 @@ Default model: `anthropic/claude-haiku-5.5` (confirmed in the live Gateway catal
   - Preview E2E on #77 failed only on the known flakes: `billing-dunning` (Standard active timeout) and `billing-stripe` Free→Standard upgrade via webhook. `full-flow` including the live status board passed. Those are not KAN-202 regressions.
   - The log-tables migration `20261129220000_ops_agent_logs` was applied to the shared Development database before approval (rollback present); this release did not apply a new migration.
 
+
+### Bugfix (2026-11-30): formatted Markdown, Cadenza Sheet title, issue links
+
+Requested by Gabriel after testing in production (the model already answered; OIDC and the Gateway were fine). Assistant replies now render as safe Markdown (bold, lists, sanitized links; no raw HTML). The Sheet title is **Ask Cadenza** / **Preguntar a Cadenza**. Open-issue rows include `href` to `/jobs/<id>` and are written as internal Markdown links. PRs and the production deploy for this follow-up will be added when it ships (see also `decisions.md` ADR-007).
+
 ### Early work (before this approval hold)
 
 These steps happened before the rule “spec must be approved by Gabriel before coding” was received. Approval was given on 2026-11-29 and implementation resumed.

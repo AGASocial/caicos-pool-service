@@ -42,21 +42,26 @@ function describe(tool: ToolKey, result: Result): string {
       const jobs = (result.jobs as Array<Result>) ?? [];
       return lines(
         `Today's jobs (${String(result.total)} total):`,
-        jobs.map((j) => `${String(j.property ?? 'Unknown property')} [${String(j.status)}]`),
+        jobs.map((j) => `**${String(j.property ?? 'Unknown property')}** [${String(j.status)}]`),
       );
     }
     case 'get_incomplete_visits': {
       const visits = (result.visits as Array<Result>) ?? [];
       return lines(
         `Incomplete visits (${String(result.total)}):`,
-        visits.map((v) => `${String(v.property ?? 'Unknown property')} [${String(v.status)}]`),
+        visits.map((v) => `**${String(v.property ?? 'Unknown property')}** [${String(v.status)}]`),
       );
     }
     case 'get_open_issues': {
       const issues = (result.issues as Array<Result>) ?? [];
       return lines(
         `Open issues (${String(result.total)}):`,
-        issues.map((i) => `${String(i.property ?? 'Unknown property')} (${String(i.days_open)} days)`),
+        issues.map((i) => {
+          const name = String(i.property ?? 'Unknown property');
+          const days = `${String(i.days_open)} days`;
+          const href = typeof i.href === 'string' && i.href.startsWith('/') ? i.href : null;
+          return href ? `[**${name}**](${href}) (**${days}**)` : `**${name}** (**${days}**)`;
+        }),
       );
     }
     case 'get_report_deliveries': {

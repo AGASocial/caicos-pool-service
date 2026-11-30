@@ -58,9 +58,9 @@ describe('ops-agent copy (AC-UX-5)', () => {
     expect(es.opsAgent_button).not.toMatch(/operaciones/i);
   });
 
-  it('keeps the approved Operations assistant copy for the sheet, as specified', () => {
-    expect(en.opsAgent_title).toBe('Operations assistant');
-    expect(es.opsAgent_title).toBe('Asistente de operaciones');
+  it('uses the approved Cadenza title on the Sheet as well as the button', () => {
+    expect(en.opsAgent_title).toBe('Ask Cadenza');
+    expect(es.opsAgent_title).toBe('Preguntar a Cadenza');
     expect(en.opsAgent_send).toBe('Send');
     expect(es.opsAgent_send).toBe('Enviar');
     expect(en.opsAgent_error).toMatch(/Nothing in your data was changed/);

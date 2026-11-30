@@ -94,9 +94,18 @@ describe('ops-agent tools', () => {
     const { tools } = setup();
     const result = await run(tools.get_open_issues);
     expect(result.total).toBe(3);
-    const issues = result.issues as Array<{ days_open: number; property: string | null }>;
+    const issues = result.issues as Array<{
+      days_open: number;
+      property: string | null;
+      job_id: string;
+      href: string;
+    }>;
     expect(issues.map((i) => i.days_open)).toEqual([20, 10, 5]);
     expect(issues[0].property).toBe('QA Billing Property 1');
+    for (const issue of issues) {
+      expect(issue.job_id).toMatch(/\S/);
+      expect(issue.href).toBe(`/jobs/${issue.job_id}`);
+    }
     expect(JSON.stringify(result)).not.toContain('Other company');
   });
 
