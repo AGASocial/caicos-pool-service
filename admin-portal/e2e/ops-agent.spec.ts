@@ -101,8 +101,8 @@ async function fillSecret(locator: Locator, value: string) {
 async function newPage(browser: Browser, record = false): Promise<Page> {
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 800 },
-    ...(record && process.env.RECORD_VIDEO
-      ? { recordVideo: { dir: 'test-results/kan202-video', size: { width: 1280, height: 800 } } }
+    ...(record && (process.env.RECORD_VIDEO || process.env.PLAYWRIGHT_VIDEO === 'on')
+      ? { recordVideo: { dir: 'test-results/kan217-video', size: { width: 1280, height: 800 } } }
       : {}),
   });
   openContexts.push(ctx);
@@ -890,6 +890,10 @@ test('KAN-217 AC-1 / AC-3 / AC-4 / AC-UX-1: @ opens the list, keyboard picks wit
   await composer(page).pressSequentially('hola @');
   const listbox = page.getByRole('listbox');
   await expect(listbox).toBeVisible();
+  await page.screenshot({
+    path: 'test-results/kan-217-mentions-1280.png',
+    animations: 'disabled',
+  });
   await expect(composer(page)).toHaveAttribute('role', 'combobox');
   await expect(page.locator('aside')).not.toContainText(/mention|teammates/i);
   const listBox = (await listbox.boundingBox())!;
@@ -934,7 +938,7 @@ test('KAN-217 AC-UX-3: at 375 px the listbox sits above the composer, scrolls, a
 }) => {
   test.setTimeout(120_000);
   await ensureMentionPeople();
-  const page = await newPage(browser);
+  const page = await newPage(browser, true);
   await page.setViewportSize({ width: 375, height: 700 });
   await uiLogin(page, OWNER_A_EMAIL);
   await page.goto(`${BASE_URL}/en/dashboard`, { waitUntil: 'networkidle' });
@@ -945,6 +949,10 @@ test('KAN-217 AC-UX-3: at 375 px the listbox sits above the composer, scrolls, a
   await composer(page).pressSequentially('@');
   const listbox = page.getByRole('listbox');
   await expect(listbox).toBeVisible();
+  await page.screenshot({
+    path: 'test-results/kan-217-mentions-375.png',
+    animations: 'disabled',
+  });
   const popup = page.getByTestId('mention-popup');
   const popupBox = (await popup.boundingBox())!;
   const composerBox = (await composer(page).boundingBox())!;
@@ -957,7 +965,7 @@ test('KAN-217 AC-UX-3: at 375 px the listbox sits above the composer, scrolls, a
 test('KAN-217 AC-11: Spanish listbox labels', async ({ browser }) => {
   test.setTimeout(120_000);
   await ensureMentionPeople();
-  const page = await newPage(browser);
+  const page = await newPage(browser, true);
   await uiLogin(page, OWNER_A_EMAIL);
   await page.goto(`${BASE_URL}/es/dashboard`, { waitUntil: 'networkidle' });
   await assistantButton(page, BUTTON_ARIA_ES).click();
