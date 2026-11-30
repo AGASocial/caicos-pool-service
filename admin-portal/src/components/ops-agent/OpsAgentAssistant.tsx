@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { useTranslations } from 'next-intl';
@@ -10,11 +10,32 @@ import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { OpsAgentMarkdown } from '@/components/ops-agent/OpsAgentMarkdown';
+import { MentionChip, MentionText } from '@/components/ops-agent/MentionChip';
+import {
+  MentionListbox,
+  mentionOptionId,
+  type MentionLookupStatus,
+} from '@/components/ops-agent/MentionListbox';
+import {
+  findMentionTrigger,
+  insertMention,
+  parseMentionOptions,
+  reconcileMentions,
+  removeMentionAt,
+  serializeComposer,
+  type ComposerMention,
+  type MentionOption,
+  type SentMention,
+} from '@/components/ops-agent/mention-composer';
 import {
   classifyOpsAgentError,
   OPS_AGENT_ERROR_MESSAGE_KEY,
 } from '@/components/ops-agent/ops-agent-errors';
 
+/** Debounce for the mentions search (spec: ~150-200 ms). */
+const MENTION_SEARCH_DEBOUNCE_MS = 175;
+
+type MentionLookup = { query: string; status: 'ready' | 'error'; options: MentionOption[] };
 
 /** Local calendar date (YYYY-MM-DD), so "today" is the user's day, not the server's. */
 function localDate(): string {
@@ -46,7 +67,17 @@ export default function OpsAgentAssistant({
   const [open, setOpen] = useState(false);
   const [topOffset, setTopOffset] = useState(0);
   const [input, setInput] = useState('');
+  const [mentions, setMentions] = useState<ComposerMention[]>([]);
+  const [caret, setCaret] = useState(0);
+  // Start index of a `@query` the user dismissed with Escape; the list stays closed for it.
+  const [dismissedStart, setDismissedStart] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [lookup, setLookup] = useState<MentionLookup | null>(null);
   const [conversationId] = useState(newConversationId);
+  const listboxId = useId();
+  const pendingCaretRef = useRef<number | null>(null);
+  // Mentions picked for the message being sent; read by the transport at request time.
+  const sentMentionsRef = useRef<SentMention[]>([]);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -56,7 +87,7 @@ export default function OpsAgentAssistant({
       new DefaultChatTransport({
         api: '/api/ops-agent/chat',
         prepareSendMessagesRequest: ({ messages }) => ({
-          body: { messages, conversationId, localDate: localDate() },
+          body: { messages, conversationId, localDate: localDate(), mentions: sentMentionsRef.current },
         }),
       }),
     [conversationId],
@@ -70,6 +101,51 @@ export default function OpsAgentAssistant({
   const canSend = !inFlight && !isCapReached && input.trim().length > 0;
 
   const banner = isCapReached ? 'capReached' : errorKind;
+
+  // Mention combobox state. Never opens while the composer is disabled (cap reached).
+  const trigger = useMemo(
+    () => (isCapReached ? null : findMentionTrigger(input, caret, mentions)),
+    [isCapReached, input, caret, mentions],
+  );
+  const listOpen = trigger !== null && dismissedStart !== trigger.start;
+  const mentionQuery = listOpen ? trigger.query : null;
+  const freshLookup = lookup && lookup.query === mentionQuery ? lookup : null;
+  const mentionOptions = freshLookup?.status === 'ready' ? freshLookup.options : [];
+  const lookupStatus: MentionLookupStatus = freshLookup ? freshLookup.status : 'loading';
+  const highlighted = Math.min(activeIndex, Math.max(mentionOptions.length - 1, 0));
+  const hasOptions = mentionOptions.length > 0;
+  const listOpenRef = useRef(false);
+  useEffect(() => {
+    listOpenRef.current = listOpen;
+  }, [listOpen]);
+
+  useEffect(() => {
+    if (mentionQuery === null) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/ops-agent/mentions?q=${encodeURIComponent(mentionQuery)}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        const options = parseMentionOptions(await response.json());
+        if (!controller.signal.aborted) setLookup({ query: mentionQuery, status: 'ready', options });
+      } catch {
+        if (!controller.signal.aborted) setLookup({ query: mentionQuery, status: 'error', options: [] });
+      }
+    }, MENTION_SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mentionQuery]);
+
+  useEffect(() => {
+    const position = pendingCaretRef.current;
+    if (position === null) return;
+    pendingCaretRef.current = null;
+    composerRef.current?.setSelectionRange(position, position);
+  }, [input]);
 
   const lastMessage = messages[messages.length - 1];
   const assistantHasText =
@@ -111,11 +187,99 @@ export default function OpsAgentAssistant({
   }, [messages, status, error]);
 
   const submit = useCallback(() => {
-    const text = input.trim();
-    if (!text || inFlight || isCapReached) return;
+    if (!input.trim() || inFlight || isCapReached) return;
+    // Tokens go in place in the text; the structured array rides along on the request body.
+    const { text, mentions: picked } = serializeComposer(input, mentions);
+    if (!text) return;
+    sentMentionsRef.current = picked;
     setInput('');
+    setMentions([]);
+    setCaret(0);
+    setDismissedStart(null);
+    setActiveIndex(0);
     void sendMessage({ text });
-  }, [input, inFlight, isCapReached, sendMessage]);
+  }, [input, mentions, inFlight, isCapReached, sendMessage]);
+
+  const selectMention = useCallback(
+    (option: MentionOption) => {
+      if (!trigger) return;
+      const result = insertMention(input, trigger, caret, option, mentions);
+      pendingCaretRef.current = result.caret;
+      setInput(result.text);
+      setMentions(result.mentions);
+      setCaret(result.caret);
+      setDismissedStart(null);
+      setActiveIndex(0);
+      composerRef.current?.focus();
+    },
+    [trigger, input, caret, mentions],
+  );
+
+  const onComposerChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const next = event.target.value;
+    const nextCaret = event.target.selectionStart ?? next.length;
+    const nextMentions = reconcileMentions(input, next, mentions);
+    setInput(next);
+    setMentions(nextMentions);
+    setCaret(nextCaret);
+    setActiveIndex(0);
+    if (!findMentionTrigger(next, nextCaret, nextMentions)) setDismissedStart(null);
+  };
+
+  const onComposerKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const composing = event.nativeEvent.isComposing;
+
+    if (listOpen && !composing) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (hasOptions) {
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          setActiveIndex((highlighted + step + mentionOptions.length) % mentionOptions.length);
+        }
+        return;
+      }
+      if (event.key === 'Escape') {
+        // The Sheet's own Escape handling is suppressed while the list is open (see onEscapeKeyDown).
+        event.preventDefault();
+        setDismissedStart(trigger.start);
+        return;
+      }
+      if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
+        if (hasOptions) {
+          event.preventDefault();
+          selectMention(mentionOptions[highlighted]);
+          return;
+        }
+        // Nothing to pick yet: never send a half-written request with the list open, but let
+        // Tab move focus on (no keyboard trap).
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          return;
+        }
+      }
+    }
+
+    if ((event.key === 'Backspace' || event.key === 'Delete') && !composing) {
+      const target = event.currentTarget;
+      if (target.selectionStart === target.selectionEnd) {
+        const removed = removeMentionAt(input, mentions, target.selectionStart ?? 0, event.key);
+        if (removed) {
+          event.preventDefault();
+          pendingCaretRef.current = removed.caret;
+          setInput(removed.text);
+          setMentions(removed.mentions);
+          setCaret(removed.caret);
+          setDismissedStart(null);
+          return;
+        }
+      }
+    }
+
+    if (event.key === 'Enter' && !event.shiftKey && !composing) {
+      event.preventDefault();
+      submit();
+    }
+  };
 
   const empty = messages.length === 0 && !error;
 
@@ -160,6 +324,10 @@ export default function OpsAgentAssistant({
           // The page behind stays usable; the Sheet closes only via X, Escape, the header
           // button, or the shortcut.
           onInteractOutside={(event) => event.preventDefault()}
+          // First Escape closes the mention list only; a second one closes the Sheet.
+          onEscapeKeyDown={(event) => {
+            if (listOpenRef.current) event.preventDefault();
+          }}
         >
           <SheetHeader className="flex-row items-center justify-between gap-2 border-b border-border px-4 py-3">
             <SheetTitle className="text-base">{t('opsAgent_title')}</SheetTitle>
@@ -204,7 +372,7 @@ export default function OpsAgentAssistant({
                         : 'bg-muted text-foreground',
                     )}
                   >
-                    {isUser ? text : <OpsAgentMarkdown text={text} />}
+                    {isUser ? <MentionText text={text} /> : <OpsAgentMarkdown text={text} />}
                   </div>
                 </div>
               );
@@ -238,35 +406,64 @@ export default function OpsAgentAssistant({
           </div>
 
           <form
-            className="flex items-end gap-2 border-t border-border bg-background p-3"
+            className="relative border-t border-border bg-background p-3"
             onSubmit={(event) => {
               event.preventDefault();
               submit();
             }}
           >
-            <Textarea
-              ref={composerRef}
-              data-testid="ops-agent-composer"
-              rows={2}
-              value={input}
-              disabled={isCapReached}
-              name="ops-agent-question"
-              autoComplete="off"
-              placeholder={t('opsAgent_placeholder')}
-              aria-label={t('opsAgent_placeholder')}
-              className="min-h-[44px] flex-1 resize-none"
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  submit();
-                }
-              }}
-            />
-            <Button type="submit" disabled={!canSend} data-testid="ops-agent-send">
-              <Send className="size-4" aria-hidden="true" />
-              <span>{t('opsAgent_send')}</span>
-            </Button>
+            {listOpen && (
+              <MentionListbox
+                id={listboxId}
+                options={mentionOptions}
+                status={lookupStatus}
+                activeIndex={highlighted}
+                t={t}
+                onSelect={selectMention}
+                onHover={setActiveIndex}
+              />
+            )}
+            {mentions.length > 0 && (
+              <div data-testid="ops-agent-composer-chips" className="mb-2 flex flex-wrap gap-1">
+                {mentions.map((mention) => (
+                  <MentionChip key={`${mention.userId}-${mention.start}`} displayName={mention.displayName} userId={mention.userId} />
+                ))}
+              </div>
+            )}
+            <div className="flex items-end gap-2">
+              <Textarea
+                ref={composerRef}
+                data-testid="ops-agent-composer"
+                rows={2}
+                value={input}
+                disabled={isCapReached}
+                name="ops-agent-question"
+                autoComplete="off"
+                placeholder={t('opsAgent_placeholder')}
+                aria-label={t('opsAgent_placeholder')}
+                {...(listOpen
+                  ? {
+                      role: 'combobox',
+                      'aria-autocomplete': 'list' as const,
+                      'aria-haspopup': 'listbox' as const,
+                      'aria-expanded': true,
+                      'aria-controls': listboxId,
+                      'aria-activedescendant': hasOptions ? mentionOptionId(listboxId, highlighted) : undefined,
+                    }
+                  : {})}
+                className="min-h-[44px] flex-1 resize-none"
+                onChange={onComposerChange}
+                onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
+                onBlur={() => {
+                  if (trigger) setDismissedStart(trigger.start);
+                }}
+                onKeyDown={onComposerKeyDown}
+              />
+              <Button type="submit" disabled={!canSend} data-testid="ops-agent-send">
+                <Send className="size-4" aria-hidden="true" />
+                <span>{t('opsAgent_send')}</span>
+              </Button>
+            </div>
           </form>
         </SheetContent>
       </Sheet>

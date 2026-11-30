@@ -1,13 +1,16 @@
 /**
  * @jest-environment node
  *
- * AC-1, AC-2, AC-3, AC-6, AC-7, AC-8, AC-11 for POST /api/ops-agent/chat.
+ * AC-1, AC-2, AC-3, AC-6, AC-7, AC-8, AC-11 for POST /api/ops-agent/chat, plus the KAN-217 mention
+ * ACs (AC-2, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10 of specs/KAN-217-ops-agent-mentions/spec.md).
  * The real Gateway is never called: `ai` is mocked and asserted not to be reached.
  */
 import { NextRequest } from 'next/server';
 import { POST } from '../route';
 import {
   IDS,
+  makeMentionDb,
+  MENTION_IDS,
   makeOpsAgentDb,
   OPS_LOG_TABLES,
   snapshotBusinessData,
@@ -367,6 +370,184 @@ describe('POST /api/ops-agent/chat', () => {
       } finally {
         env.NODE_ENV = originalNodeEnv;
       }
+    });
+  });
+
+  describe('KAN-217 mentions', () => {
+    const token = (name: string, id: string) => `@[${name}](user:${id})`;
+    const J = MENTION_IDS;
+
+    beforeEach(() => {
+      process.env.OPS_AGENT_ENABLED = 'true';
+    });
+
+    const userRow = (db: ReturnType<typeof makeMentionDb>) =>
+      db.cadenza_ops_agent_messages.find((m) => m.role === 'user')!;
+    const instructions = () => mockStreamText.mock.calls[0][0].instructions as string;
+
+    it('AC-5: a valid token is persisted on the user message (database name, role, is_active) and injected into the instructions', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      const text = `reassign tomorrow's visits to ${token('Client Typed Name', J.juanTech)}`;
+      expect((await call({ messages: [userMessage(text)] })).status).toBe(200);
+
+      expect(userRow(db).mentions).toEqual([
+        { user_id: J.juanTech, display_name: 'QA Juan Tech', role: 'technician', is_active: true },
+      ]);
+      // The logged text is normalised to the database name, never the client's.
+      expect(userRow(db).content).toBe(`reassign tomorrow's visits to ${token('QA Juan Tech', J.juanTech)}`);
+      expect(instructions()).toContain(
+        `Verified mentions in the user's latest message (same company only): QA Juan Tech, role=technician, user_id=${J.juanTech}, is_active=true.`,
+      );
+      expect(instructions()).toContain('You still cannot make changes in Phase A.');
+      expect(instructions()).not.toContain('Client Typed Name');
+    });
+
+    it('AC-5: the structured mentions array alone is validated and used; client displayName / role are ignored', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      await call({
+        messages: [userMessage('who is this person?')],
+        mentions: [{ userId: J.leavingSoon, displayName: 'Spoofed Name', role: 'owner' }],
+      });
+      expect(userRow(db).mentions).toEqual([
+        { user_id: J.leavingSoon, display_name: 'QA Leaving Soon', role: 'technician', is_active: true },
+      ]);
+      expect(instructions()).toContain('QA Leaving Soon, role=technician');
+      expect(instructions()).not.toContain('Spoofed Name');
+    });
+
+    it('AC-5 / AC-6: a token and the array for the same person count once; an inactive person keeps is_active=false', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      await call({
+        messages: [userMessage(`status of ${token('x', J.inactiveTech)}?`)],
+        mentions: [{ userId: J.inactiveTech }],
+      });
+      expect(userRow(db).mentions).toEqual([
+        { user_id: J.inactiveTech, display_name: 'QA Aaron Inactive', role: 'technician', is_active: false },
+      ]);
+      expect(instructions()).toContain('is_active=false');
+    });
+
+    it('AC-7: two people with the same name keep their own ids, in message order', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      await call({
+        messages: [userMessage(`compare ${token('QA Duplicate Name', J.dupOps)} with ${token('QA Duplicate Name', J.dupTech)}`)],
+      });
+      expect((userRow(db).mentions as Array<{ user_id: string; role: string }>).map((m) => [m.user_id, m.role])).toEqual([
+        [J.dupOps, 'operations'],
+        [J.dupTech, 'technician'],
+      ]);
+    });
+
+    it('AC-2: a forged foreign-company id (token and array) is dropped and never forwarded to the model', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      await call({
+        messages: [userMessage(`reassign to ${token('QA Juan Foreign', J.foreign)}`)],
+        mentions: [{ userId: J.foreign, displayName: 'QA Juan Foreign', role: 'technician' }],
+      });
+      expect(userRow(db).mentions == null).toBe(true);
+      expect(JSON.stringify(db.cadenza_ops_agent_messages)).not.toContain(J.foreign);
+      expect(instructions()).not.toContain('Verified mentions');
+      expect(instructions()).not.toContain(J.foreign);
+      // The model-bound history has the forged token turned into plain text.
+      expect(JSON.stringify(mockConvert.mock.calls[0][0])).not.toContain(J.foreign);
+      expect(JSON.stringify(mockConvert.mock.calls[0][0])).toContain('@QA Juan Foreign');
+    });
+
+    it('AC-2: forged ids in earlier history messages are neutralised too', async () => {
+      signIn(IDS.officeA, makeMentionDb());
+      await call({
+        messages: [
+          { id: 'u0', role: 'user', parts: [{ type: 'text', text: `earlier ${token('QA Juan Foreign', J.foreign)}` }] },
+          { id: 'a0', role: 'assistant', parts: [{ type: 'text', text: `echo ${token('QA Juan Foreign', J.foreign)}` }] },
+          userMessage('and now?'),
+        ],
+      });
+      expect(JSON.stringify(mockConvert.mock.calls[0][0])).not.toContain(J.foreign);
+    });
+
+    it('AC-5: mixed valid and invalid ids keep the valid ones and drop the rest (no 400)', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      const res = await call({
+        messages: [userMessage(`ask ${token('QA Juan Tech', J.juanTech)} and ${token('Ghost', '00000000-0000-4000-8000-000000000000')}`)],
+        mentions: [{ userId: 'not-a-uuid' }, { userId: J.foreign }, { userId: J.juanTech }, 'garbage', null],
+      });
+      expect(res.status).toBe(200);
+      expect((userRow(db).mentions as Array<{ user_id: string }>).map((m) => m.user_id)).toEqual([J.juanTech]);
+      expect(instructions()).not.toContain('Ghost');
+    });
+
+    it('AC-5: only-invalid mentions drop-and-continue (200) with nothing stored', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      const res = await call({
+        messages: [userMessage('hello')],
+        mentions: [{ userId: J.foreign }, { userId: 'nope' }],
+      });
+      expect(res.status).toBe(200);
+      expect(userRow(db).mentions == null).toBe(true);
+      expect(instructions()).not.toContain('Verified mentions');
+    });
+
+    it('AC-8: a bare typed @Name is never resolved: no mentions stored, no context block, no profile lookup', async () => {
+      const db = makeMentionDb();
+      const { client } = trackWrites(db);
+      const from = jest.spyOn(client, 'from');
+      mockAuth.mockResolvedValue({ supabase: client, user: { id: IDS.officeA } });
+      await call({ messages: [userMessage('reasigna las visitas de mañana a @QA Juan Tech')] });
+      expect(userRow(db).mentions == null).toBe(true);
+      expect(instructions()).not.toContain('Verified mentions');
+      expect(instructions()).not.toContain(J.juanTech);
+      const profileReads = from.mock.calls.filter(([table]) => table === 'cadenza_profiles').length;
+      // Only the access gate reads the caller's own profile.
+      expect(profileReads).toBe(1);
+    });
+
+    it('AC-8: a mention array with no valid ids and a bare @Name stores an empty result', async () => {
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      await call({ messages: [userMessage('ask @QA Juan Tech')], mentions: [] });
+      expect(userRow(db).mentions == null).toBe(true);
+    });
+
+    it('AC-9 / Phase A: mentioning someone writes only the ops-agent log tables and changes no business data', async () => {
+      const db = makeMentionDb();
+      const { writes } = signIn(IDS.officeA, db);
+      const before = snapshotBusinessData(db);
+      await call({ messages: [userMessage(`move jobs to ${token('QA Juan Tech', J.juanTech)}`)], mentions: [{ userId: J.juanTech }] });
+      expect(snapshotBusinessData(db)).toBe(before);
+      for (const write of writes) expect(OPS_LOG_TABLES).toContain(write.table);
+      expect(Object.keys(mockStreamText.mock.calls[0][0].tools).sort()).toEqual([
+        'get_dashboard_summary',
+        'get_incomplete_visits',
+        'get_open_issues',
+        'get_report_deliveries',
+        'get_todays_jobs',
+      ]);
+    });
+
+    it('still gates mentions: flag off, technician and cap reached never reach the model', async () => {
+      const body = {
+        messages: [userMessage(`hi ${token('QA Juan Tech', J.juanTech)}`)],
+        mentions: [{ userId: J.juanTech }],
+      };
+      delete process.env.OPS_AGENT_ENABLED;
+      signIn(IDS.officeA, makeMentionDb());
+      expect((await call(body)).status).toBe(403);
+      process.env.OPS_AGENT_ENABLED = 'true';
+      signIn(IDS.techLate, makeMentionDb());
+      expect((await call(body)).status).toBe(403);
+
+      const db = makeMentionDb();
+      db.cadenza_ops_agent_messages.push({ id: 'spent', company_id: 'co-a', cost_usd: 5, created_at: new Date().toISOString() });
+      signIn(IDS.officeA, db);
+      const capped = await call(body);
+      expect(capped.status).toBe(429);
+      expect(mockStreamText).not.toHaveBeenCalled();
+    });
+
+    it('the fake provider path validates mentions too', async () => {
+      process.env.OPS_AGENT_FAKE_PROVIDER = '1';
+      const { db } = signIn(IDS.officeA, makeMentionDb());
+      await call({ messages: [userMessage(`jobs for ${token('QA Juan Tech', J.juanTech)}`)] });
+      expect(userRow(db).mentions).toHaveLength(1);
     });
   });
 });

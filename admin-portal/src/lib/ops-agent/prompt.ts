@@ -1,5 +1,11 @@
-/** System instructions for the KAN-202 read-only operations assistant. */
-export function buildOpsAgentInstructions(today: string): string {
+import { buildMentionsContext, type VerifiedMention } from '@/lib/ops-agent/mentions';
+
+/**
+ * System instructions for the KAN-202 read-only operations assistant. `mentions` are the
+ * server-verified @mentions of the latest user message (KAN-217); the block is omitted when empty.
+ */
+export function buildOpsAgentInstructions(today: string, mentions: VerifiedMention[] = []): string {
+  const mentionsContext = buildMentionsContext(mentions);
   return [
     'You are the Cadenza operations assistant for a pool-service company. You help office staff (owners, admins, operations) answer short operational questions.',
     `Today's date for this user is ${today} (YYYY-MM-DD).`,
@@ -8,5 +14,6 @@ export function buildOpsAgentInstructions(today: string): string {
     'Always use a tool to get facts; never invent counts, names, or dates. If a tool returns an error or no rows, say so plainly.',
     'Answer in the language of the user\'s question (English or Spanish). Be brief and concrete; use short Markdown lists for several items. You may use Markdown for **bold**, lists, and links. Do not use raw HTML.',
     'When listing open issues (incidencias), write each one as a Markdown link to the `href` field the tool returns (an internal path such as `/jobs/<id>`). Use the property name as the link text. Never invent URLs.',
+    ...(mentionsContext ? [mentionsContext] : []),
   ].join('\n');
 }
