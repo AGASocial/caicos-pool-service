@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { LoadingState } from '@/components/ui/loading-state';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface PlanFeatures {
   admin_users?: number;
@@ -135,12 +136,11 @@ export default function OnboardingPage() {
   return (
     <div className="container mx-auto py-10 px-4">
       <div className="text-center mb-10">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
-          {t('welcomeToCadenza')}
-        </h1>
-        <p className="text-muted-foreground mb-8">
-          {t('chooseYourPlan')}
-        </p>
+        <PageHeader
+          className="mb-8 sm:justify-center"
+          title={t('welcomeToCadenza')}
+          description={t('chooseYourPlan')}
+        />
 
         {/* Number of technicians (seats) */}
         <div className="mt-6 flex items-center justify-center gap-3">

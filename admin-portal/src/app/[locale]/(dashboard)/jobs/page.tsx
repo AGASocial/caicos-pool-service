@@ -20,6 +20,7 @@ import { useAuth } from '@/lib/auth';
 import { hasEntitlement, isOfficeRole } from '@/lib/entitlements';
 import { NoAssignedRoute } from '@/components/NoAssignedRoute';
 import { useIsReadOnly } from '@/lib/company-access-queries';
+import { PageHeader } from '@/components/ui/page-header';
 
 type PropertyRef = { id: string; customer_name: string; address?: string };
 type TechnicianRef = { id: string; full_name: string };
@@ -182,10 +183,7 @@ export default function JobsPage() {
   if (noAssignedRoute) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('jobs')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('jobsDescription')}</p>
-        </div>
+        <PageHeader title={t('jobs')} description={t('jobsDescription')} />
         <NoAssignedRoute />
       </div>
     );
@@ -193,30 +191,30 @@ export default function JobsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('jobs')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('jobsDescription')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasEntitlement(user?.profile?.role, 'follow_up', 'view') && (
-            <Button asChild variant="outline" className="w-fit shrink-0" data-testid="open-issues-link">
-              <Link href="/open-issues">
-                <AlertTriangle className="mr-2 h-4 w-4" />
-                {t('openIssues_viewAll')}
-              </Link>
-            </Button>
-          )}
-          {canCreateJob && (
-            <Button asChild className="w-fit shrink-0">
-              <Link href="/jobs/new?mode=dispatch">
-                <Radio className="mr-2 h-4 w-4" />
-                {t('adHocDispatch')}
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t('jobs')}
+        description={t('jobsDescription')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {hasEntitlement(user?.profile?.role, 'follow_up', 'view') && (
+              <Button asChild variant="outline" className="w-fit shrink-0" data-testid="open-issues-link">
+                <Link href="/open-issues">
+                  <AlertTriangle className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t('openIssues_viewAll')}
+                </Link>
+              </Button>
+            )}
+            {canCreateJob && (
+              <Button asChild className="w-fit shrink-0">
+                <Link href="/jobs/new?mode=dispatch">
+                  <Radio className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t('adHocDispatch')}
+                </Link>
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       <Card>
         <CardContent className="space-y-3">

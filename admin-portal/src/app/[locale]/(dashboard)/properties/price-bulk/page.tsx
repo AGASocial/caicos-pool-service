@@ -21,6 +21,7 @@ import {
   type PriceAmount,
   type PriceField,
 } from '@/lib/property-pricing';
+import { PageHeader } from '@/components/ui/page-header';
 
 type PreviewItem = {
   id: string;
@@ -168,16 +169,13 @@ export default function PriceBulkPage() {
   }
 
   const header = (
-    <div className="flex items-center gap-4">
+    <div className="flex items-start gap-4">
       <Button variant="ghost" size="icon" asChild>
-        <Link href="/properties">
-          <ArrowLeft className="h-4 w-4" />
+        <Link href="/properties" aria-label={t('back')}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Link>
       </Button>
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('pricing_bulk_title')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('pricing_bulk_description')}</p>
-      </div>
+      <PageHeader className="min-w-0 flex-1" title={t('pricing_bulk_title')} description={t('pricing_bulk_description')} />
     </div>
   );
 

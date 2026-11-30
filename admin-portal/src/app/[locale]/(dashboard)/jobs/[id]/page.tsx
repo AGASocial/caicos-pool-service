@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -208,16 +209,17 @@ export default function JobDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/jobs">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('jobDetails')}</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+      <div className="flex items-start gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/jobs" aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+        <PageHeader
+          className="min-w-0 flex-1"
+          title={t('jobDetails')}
+          description={
+            <>
               {job.property?.customer_name ?? job.property_id} · {job.scheduled_date}
               {job.job_source === 'ad_hoc' && (
                 <> · {t('jobSource_ad_hoc')}</>
@@ -227,33 +229,35 @@ export default function JobDetailPage() {
               )}
               {job.route?.name && <> · {job.route.name}</>}
               {job.visit_kind?.label && <> · {job.visit_kind.label}</>}
-            </p>
-          </div>
-        </div>
-        {canDeleteJob ? (
-        <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <DialogTrigger asChild>
-            <Button variant="destructive" size="sm">
-              <Trash2 className="mr-2 h-4 w-4" />
-              {t('deleteJob')}
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('deleteJob')}</DialogTitle>
-              <DialogDescription>{t('confirmDeleteJob')}</DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>
-                {t('cancel')}
-              </Button>
-              <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-                {deleting ? t('loading', { defaultValue: 'Loading…' }) : t('delete')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        ) : null}
+            </>
+          }
+          actions={
+            canDeleteJob ? (
+              <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="destructive" size="sm">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    {t('deleteJob')}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{t('deleteJob')}</DialogTitle>
+                    <DialogDescription>{t('confirmDeleteJob')}</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>
+                      {t('cancel')}
+                    </Button>
+                    <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+                      {deleting ? t('loading', { defaultValue: 'Loading…' }) : t('delete')}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            ) : undefined
+          }
+        />
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}

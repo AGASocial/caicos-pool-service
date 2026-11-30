@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from '@/i18n/navigation';
 import { toast } from 'sonner';
@@ -57,9 +58,7 @@ export default function WizardPage() {
       case 'welcome':
         return (
           <div className="text-center px-4 sm:px-0">
-            <h1 className="text-xl sm:text-2xl font-bold mb-4 text-foreground">
-              {t('wizard-welcome-title', { name: user?.user_metadata?.full_name || user?.email || 'User' })}
-            </h1>
+            <PageHeader className="mb-4 sm:justify-center" title={t('wizard-welcome-title', { name: user?.user_metadata?.full_name || user?.email || 'User' })} />
             <p className="text-sm sm:text-base text-muted-foreground mb-6">
               {t('wizard-cadenza-welcome-description')}
             </p>
@@ -72,9 +71,7 @@ export default function WizardPage() {
       case 'overview':
         return (
           <div className="px-4 sm:px-0">
-            <h1 className="text-xl sm:text-2xl font-bold mb-4 text-foreground">
-              {t('wizard-cadenza-overview-title')}
-            </h1>
+            <PageHeader className="mb-4" title={t('wizard-cadenza-overview-title')} />
             <p className="text-sm sm:text-base text-muted-foreground mb-6">
               {t('wizard-cadenza-overview-description')}
             </p>
@@ -115,9 +112,7 @@ export default function WizardPage() {
       case 'final':
         return (
           <div className="text-center px-4 sm:px-0 text-foreground">
-            <h1 className="text-xl sm:text-2xl font-bold mb-4 text-foreground">
-              {t('wizard-cadenza-final-title')}
-            </h1>
+            <PageHeader className="mb-4 sm:justify-center" title={t('wizard-cadenza-final-title')} />
             <p className="text-sm sm:text-base text-muted-foreground mb-6">
               {t('wizard-cadenza-final-description')}
             </p>

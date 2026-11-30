@@ -511,7 +511,7 @@ test('AC-9: log is reachable from Reports and navigation', async ({ browser }) =
   await page.goto(`${BASE_URL}/en/reports`, { waitUntil: 'networkidle' });
   await page.getByTestId('report-delivery-log-link').click();
   await page.waitForURL(/\/reports\/deliveries/);
-  await expect(page.getByRole('heading', { name: /report delivery log/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /sent reports/i })).toBeVisible();
 
   await page.goto(`${BASE_URL}/en/dashboard`, { waitUntil: 'networkidle' });
   await page.getByRole('link', { name: /report delivery/i }).first().click();
@@ -524,7 +524,7 @@ test('AC-9: Spanish messages', async ({ browser }) => {
   await uiLogin(page);
   await openLog(page, '', 'es');
 
-  await expect(page.getByRole('heading', { name: /registro de envío de reportes/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /reportes enviados/i })).toBeVisible();
   await expect(page.getByTestId('delivery-tab-unsent')).toContainText(/sin enviar/i);
   await expect(page.getByTestId('delivery-tab-all')).toContainText(/todos/i);
   await expect(page.getByTestId('delivery-tab-sent')).toContainText(/enviados/i);

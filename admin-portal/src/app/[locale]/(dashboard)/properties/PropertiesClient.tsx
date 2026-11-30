@@ -10,6 +10,7 @@ import { hasEntitlement, isOfficeRole } from '@/lib/entitlements';
 import { formatUsd } from '@/lib/property-pricing';
 import { useAuth } from '@/lib/auth';
 import { useIsReadOnly } from '@/lib/company-access-queries';
+import { PageHeader } from '@/components/ui/page-header';
 
 type Property = {
   id: string;
@@ -40,10 +41,7 @@ export default function PropertiesClient({
   if (noAssignedRoute) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('properties')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('propertiesDescription')}</p>
-        </div>
+        <PageHeader title={t('properties')} description={t('propertiesDescription')} />
         <NoAssignedRoute />
       </div>
     );
@@ -51,30 +49,32 @@ export default function PropertiesClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t('properties')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{t('propertiesDescription')}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canBulkPrice && (
-            <Button asChild variant="outline" className="w-fit shrink-0">
-              <Link href="/properties/price-bulk" data-testid="bulk-price-link">
-                <DollarSign className="mr-2 h-4 w-4" />
-                {t('pricing_bulkButton')}
-              </Link>
-            </Button>
-          )}
-          {canCreateProperty && (
-            <Button asChild className="w-fit shrink-0">
-              <Link href="/properties/new">
-                <Plus className="mr-2 h-4 w-4" />
-                {t('createProperty')}
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t('properties')}
+        description={t('propertiesDescription')}
+        actions={
+          canBulkPrice || canCreateProperty ? (
+            <div className="flex flex-wrap gap-2">
+              {canBulkPrice && (
+                <Button asChild variant="outline" className="w-fit shrink-0">
+                  <Link href="/properties/price-bulk" data-testid="bulk-price-link">
+                    <DollarSign className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t('pricing_bulkButton')}
+                  </Link>
+                </Button>
+              )}
+              {canCreateProperty && (
+                <Button asChild className="w-fit shrink-0">
+                  <Link href="/properties/new">
+                    <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t('createProperty')}
+                  </Link>
+                </Button>
+              )}
+            </div>
+          ) : undefined
+        }
+      />
 
       <Card>
         <CardHeader>
