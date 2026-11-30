@@ -6,7 +6,7 @@ ADR-style entries. Chronological.
 
 ## ADR-001: Mentions live in the existing Preguntar a Cadenza Sheet; no menu item
 
-**Status:** Proposed (pending Gabriel's approval of this spec)
+**Status:** Accepted (Gabriel approved this spec, 30 Nov 2026, 4:08 PM CT)
 
 ### Context
 
@@ -30,7 +30,7 @@ Option 2. `Navigation.tsx` does not change. Mentions use an inline combobox on t
 
 ## ADR-002: Dedicated mentions endpoint; rely on existing RLS, not a new RPC
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -55,7 +55,7 @@ Option 3. No new RPC or view in v1. Email is not on `cadenza_profiles` and is no
 
 ## ADR-003: Structured mentions array plus an in-text token; server re-validates
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -80,7 +80,7 @@ Option 3. Persist the validated array on the proposed `mentions jsonb` column. C
 
 ## ADR-004: Enter / Tab select a mention; a mention does not notify
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -104,7 +104,7 @@ Option 2. Notifications (email, push, SMS, in-app) are out of scope. If they are
 
 ## ADR-005: No new feature flag; inactive people stay visible
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -117,7 +117,7 @@ Phase A already has `OPS_AGENT_ENABLED`. Mentions do not write operational data.
 
 ### Decision
 
-Option 2, pending Gabriel (open question 2 and 5). Treat `scheduled_deactivation_at` in the future as still active.
+Option 2 (Gabriel approved questions 2 and 5). Treat `scheduled_deactivation_at` in the future as still active.
 
 ### Consequences
 

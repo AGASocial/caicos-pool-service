@@ -8,11 +8,11 @@ Jira: https://agasocial.atlassian.net/browse/KAN-217
 - [x] Technical plan (`plan.md`)
 - [x] Decision log (`decisions.md`)
 - [x] Tasks linked to Jira (`tasks.md`)
-- [ ] Spec approved by Gabriel (via Cadenza) — **required before any product code or migration**
+- [x] Spec approved by Gabriel (via Cadenza, 30 Nov 2026, 4:08 PM CT) — all eight recommendations accepted
 
-## Implementation (only after approval)
+## Implementation (after approval)
 
-- [ ] Proposed migration written under `supabase/migrations/` with a rollback file; applied only after approval
+- [ ] Migration written under `supabase/migrations/` with a rollback file; applied to the shared DB after approval
 - [ ] `GET /api/ops-agent/mentions` (access gate, RLS + explicit `company_id`, search, limit, no secrets in logs)
 - [ ] Chat route: validate `mentions`, inject context, persist validated array, keep Phase A read-only
 - [ ] Composer combobox + chips + keyboard / ARIA

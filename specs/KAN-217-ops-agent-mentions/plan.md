@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-217 |
-| **Status** | Draft — waiting for Gabriel's approval. **No application code and no migration applied until then.** |
+| **Status** | Approved — Gabriel approved all eight recommendations (30 Nov 2026, 4:08 PM CT). |
 
 ## Approach
 
@@ -50,4 +50,4 @@ Do not wait on KAN-214 or KAN-216 to ship mentions: the combobox can be built wi
 - No new env var and no new feature flag (recommendation). Mentions appear for office roles when `OPS_AGENT_ENABLED` is already on.
 - Migration (after approval) is additive and backward compatible: existing message rows have `mentions` null.
 - Implementation PR goes to `develop`, then a merge commit to `main`, with Vercel READY and the usual smoke tests.
-- This docs branch is **not** opened as a PR and is **not** merged until product work is approved (or a later docs-only PR is explicitly requested).
+- Product work proceeds on `feat/kan-217-ops-agent-mentions` (this folder included). Open a PR to `develop` when implementation and E2E are ready.

@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-217 |
 | **Epic** | [KAN-201](https://agasocial.atlassian.net/browse/KAN-201) (Relates to [KAN-28](https://agasocial.atlassian.net/browse/KAN-28)) |
 | **Related** | [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) (Phase A, shipped); [KAN-216](https://agasocial.atlassian.net/browse/KAN-216) (Phase B actions, draft, not approved) |
-| **Status** | Draft — waiting for Gabriel's approval. **No application code and no migration applied until then.** |
-| **PR** | _(docs-only branch; no PR opened)_ |
+| **Status** | Approved — Gabriel approved all eight recommendations (relayed by Cadenza, 30 Nov 2026, 4:08 PM CT). Implementation may start. |
+| **PR** | _(product-code PR to be opened against `develop`)_ |
 
 > Privacy: no customer data in this file. Details in Jira.
 >
@@ -311,21 +311,23 @@ When Phase B tools land, they should accept an explicit technician/user id and, 
 
 ## Preguntas abiertas para Gabriel
 
-1. **¿Quién se puede mencionar?** ¿Solo técnicos y el rol operations, o también owner y admin de la misma empresa? **Recomendación:** todos los perfiles de la empresa (`owner`, `admin`, `operations`, `technician`). El chat es de oficina y a veces se menciona a un admin. Las tools de KAN-216 que asignan visitas o rutas deben seguir aceptando solo técnicos (o el rol que ya permita esa API) y rechazar al resto.
+**Resolved.** Gabriel approved all eight recommendations (relayed by Cadenza, 30 Nov 2026, 4:08 PM CT). The answers below are now binding for implementation.
 
-2. **¿Los técnicos inactivos aparecen en la lista?** **Recomendación:** sí, al final, atenuados y con la etiqueta “Inactivo”. Se pueden mencionar (sirve para preguntar por el historial). KAN-216 ya rechaza asignarles trabajo.
+1. **¿Quién se puede mencionar?** **Approved:** todos los perfiles de la misma empresa (`owner`, `admin`, `operations`, `technician`). Las tools de KAN-216 que asignan visitas o rutas seguirán aceptando solo técnicos (o el rol que ya permita esa API) y rechazarán al resto.
 
-3. **¿Una mención sola debe notificar al mencionado?** **Recomendación:** no en esta fase. Cero correos, push, SMS o avisos in-app. La mención es solo una referencia inequívoca para el agente. Si más adelante se quiere avisar, que sea otro ticket y, si implica correo, con un flag apagado por defecto.
+2. **¿Los técnicos inactivos aparecen en la lista?** **Approved:** sí, al final, atenuados y con la etiqueta “Inactivo” / “Inactive”. Se pueden mencionar. KAN-216 rechazará asignarles trabajo.
 
-4. **¿Cómo se distinguen dos personas con el mismo nombre?** **Recomendación:** rol + avatar (o iniciales) y, si aplica, la etiqueta de inactivo. No mostrar el email: no está en `cadenza_profiles` (solo `email_confirmed_at`) y haría falta una migración o un RPC sobre `auth.users`.
+3. **¿Una mención sola debe notificar al mencionado?** **Approved:** no en esta fase. Cero correos, push, SMS o avisos in-app. Si más adelante se quiere avisar, será otro ticket y, si implica correo, con un flag apagado por defecto.
 
-5. **¿Hace falta un flag nuevo (`OPS_AGENT_MENTIONS_ENABLED`)?** **Recomendación:** no. Las menciones viven en el Sheet que ya está detrás de `OPS_AGENT_ENABLED`, no escriben datos operativos y no envían correo.
+4. **¿Cómo se distinguen dos personas con el mismo nombre?** **Approved:** rol + avatar (o iniciales) y, si aplica, la etiqueta de inactivo. No mostrar el email.
 
-6. **¿Un `@Nombre` escrito a mano, sin elegir de la lista, debe resolverse a un `user_id`?** **Recomendación:** no. Queda texto plano. Solo un chip elegido (o un token ya válido y revalidado en el servidor) entra al array estructurado.
+5. **¿Hace falta un flag nuevo (`OPS_AGENT_MENTIONS_ENABLED`)?** **Approved:** no. Las menciones viven en el Sheet que ya está detrás de `OPS_AGENT_ENABLED`.
 
-7. **¿Reutilizamos `GET /api/team` o un endpoint nuevo?** **Recomendación:** `GET /api/ops-agent/mentions?q=` dedicado, con el mismo gate que el chat, búsqueda, límite y `avatar_url`. No ampliar `/api/team`.
+6. **¿Un `@Nombre` escrito a mano, sin elegir de la lista, debe resolverse a un `user_id`?** **Approved:** no. Queda texto plano. Solo un chip elegido (o un token ya válido y revalidado en el servidor) entra al array estructurado.
 
-8. **¿Aplicamos alguna migración?** **Recomendación:** solo la columna aditiva opcional `mentions jsonb` en `cadenza_ops_agent_messages`, con rollback, y **solo después** de que apruebes este spec. No hace falta un RPC ni una vista nueva: el RLS de `cadenza_profiles` ya filtra por `company_id`.
+7. **¿Reutilizamos `GET /api/team` o un endpoint nuevo?** **Approved:** `GET /api/ops-agent/mentions?q=` dedicado, con el mismo gate que el chat, búsqueda, límite y `avatar_url`. No ampliar `/api/team`.
+
+8. **¿Aplicamos alguna migración?** **Approved:** solo la columna aditiva `mentions jsonb` en `cadenza_ops_agent_messages`, con rollback en `supabase/migrations/rollback/20261130220000_ops_agent_message_mentions_rollback.sql`. No hace falta un RPC ni una vista nueva. The migration may be applied now that the spec is approved.
 
 ## AC → test traceability
 
