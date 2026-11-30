@@ -5,12 +5,13 @@
  * separate: turning the flag on never relaxes the non-production QA recipient guard.
  */
 
+import { isEnvFlagEnabled } from '@/lib/env-flag';
+
 export const DIGEST_TIME_ZONE = 'America/New_York';
 
 /** Only `1`, `true` and `yes` (any case) enable the digest; unset or anything else is off. */
 export function isMondayDigestEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const raw = env.MONDAY_DIGEST_ENABLED?.trim().toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes';
+  return isEnvFlagEnabled(env.MONDAY_DIGEST_ENABLED);
 }
 
 const QA_RECIPIENT_RE = /^qa-billing-[a-z0-9-]+@cadenzaops\.com$/i;
