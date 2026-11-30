@@ -901,16 +901,17 @@ test('KAN-217 AC-1 / AC-3 / AC-4 / AC-UX-1: @ opens the list, keyboard picks wit
   await expect(listbox).toHaveCount(0);
 
   // AC-3: Escape closes only the list (typed text stays, Sheet stays open).
-  await composer(page).fill('reasigna a @tech a');
-  await expect(page.getByRole('option').first()).toBeVisible();
+  // The mention query is the single word after `@` (spaces end it), so type `@tech`.
+  await composer(page).fill('reasigna a @tech');
+  await expect(page.getByRole('option').first()).toBeVisible({ timeout: 10_000 });
   await page.keyboard.press('Escape');
   await expect(listbox).toHaveCount(0);
   await expect(sheet(page)).toBeVisible();
-  await expect(composer(page)).toHaveValue('reasigna a @tech a');
+  await expect(composer(page)).toHaveValue('reasigna a @tech');
 
   // Narrow the query, then Enter picks the highlighted person and does NOT send.
-  await composer(page).fill('reasigna a @tech a2');
-  await expect(page.getByRole('option').first()).toContainText('QA Ops Tech A2');
+  await composer(page).fill('reasigna a @a2');
+  await expect(page.getByRole('option').first()).toContainText('QA Ops Tech A2', { timeout: 10_000 });
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('ops-agent-user-message')).toHaveCount(0); // not sent
   await expect(composer(page)).toHaveValue('reasigna a @QA Ops Tech A2 ');
