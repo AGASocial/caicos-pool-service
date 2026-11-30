@@ -19,7 +19,8 @@
  * logged with zero tokens), AC-7 (log rows), AC-10 (two companies never see each other's data,
  * in answers or logs), AC-11 (a reassignment prompt changes no jobs, routes or assignments),
  * AC-UX-1..5 (header button only, click + Cmd/Ctrl-K, layout, empty/loading/error/cap states,
- * en + es copy). Flag-off behaviour (403 OPS_AGENT_DISABLED, model and tools never reached) is
+ * en + es copy). KAN-217 @mentions (listbox, keyboard, chips, company isolation, 375 px) are the
+ * `KAN-217` tests at the end of this file. Flag-off behaviour (403 OPS_AGENT_DISABLED, model and tools never reached) is
  * covered by the route unit tests; here the hidden-button/inert-shortcut path is covered by
  * answering the status call as disabled.
  */
@@ -772,9 +773,197 @@ test('AC-UX-5: Spanish copy follows the locale', async ({ browser }) => {
   await button.click();
   await expect(sheet(page)).toContainText('Preguntar a Cadenza');
   await expect(page.getByTestId('ops-agent-empty')).toContainText('Pregunta por el trabajo de hoy');
-  await expect(composer(page)).toHaveAttribute('placeholder', 'Escribe una pregunta…');
+  await expect(composer(page)).toHaveAttribute('placeholder', 'Escribe una pregunta, o @ para mencionar a alguien…');
   await expect(page.getByTestId('ops-agent-send')).toContainText('Enviar');
   await expect(page.getByRole('button', { name: 'Cerrar', exact: true })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
   await expect(sheet(page)).toHaveCount(0);
 });
+
+// ---------------------------------------------------------------------------------------------
+// KAN-217: @mentions in Preguntar a Cadenza. Same QA-tenant pattern; nothing is notified.
+// ---------------------------------------------------------------------------------------------
+
+const GONE_EMAIL = `qa-billing-${RUN_ID}-gone@cadenzaops.com`;
+const DUP_EMAIL_1 = `qa-billing-${RUN_ID}-dup1@cadenzaops.com`;
+const DUP_EMAIL_2 = `qa-billing-${RUN_ID}-dup2@cadenzaops.com`;
+const DUP_NAME = 'QA Ops Dup Person';
+let mentionPeopleReady = false;
+let goneId = '';
+let dup1Id = '';
+let dup2Id = '';
+
+async function ensureMentionPeople() {
+  if (mentionPeopleReady) return;
+  goneId = await createMember(GONE_EMAIL, 'QA Ops Zed Inactive', companyAId, 'technician');
+  const { error } = await admin!.from('cadenza_profiles').update({ is_active: false }).eq('id', goneId);
+  expect(error, error?.message).toBeNull();
+  dup1Id = await createMember(DUP_EMAIL_1, DUP_NAME, companyAId, 'technician');
+  dup2Id = await createMember(DUP_EMAIL_2, DUP_NAME, companyAId, 'operations');
+  mentionPeopleReady = true;
+}
+
+type MentionRow = { userId: string; displayName: string; role: string; isActive: boolean };
+
+async function listMentions(api: APIRequestContext, q = ''): Promise<MentionRow[]> {
+  const res = await api.get(`/api/ops-agent/mentions?q=${encodeURIComponent(q)}`);
+  expect(res.status()).toBe(200);
+  return (await res.json()).data as MentionRow[];
+}
+
+test('KAN-217 AC-2 / AC-6 / AC-7 / AC-10: mentions API gate, company isolation, inactive last, duplicate names', async () => {
+  await ensureMentionPeople();
+
+  expect((await anonApi.get('/api/ops-agent/mentions')).status()).toBe(401);
+  const tech = await techApi.get('/api/ops-agent/mentions');
+  expect(tech.status()).toBe(403);
+  expect((await tech.json()).code).toBe('FORBIDDEN');
+
+  const all = await listMentions(ownerApi, 'QA Ops');
+  const ids = all.map((r) => r.userId);
+  expect(ids).toEqual(expect.arrayContaining([ownerAId, opsAId, techAId, dup1Id, dup2Id, goneId]));
+  expect(ids).not.toContain(ownerBId); // company B never appears
+  expect(all.find((r) => r.userId === goneId)?.isActive).toBe(false);
+  const firstInactive = all.findIndex((r) => !r.isActive);
+  expect(all.slice(firstInactive).every((r) => !r.isActive)).toBe(true);
+
+  const dups = (await listMentions(ownerApi, 'dup person')).filter((r) => r.displayName === DUP_NAME);
+  expect(dups.map((r) => r.userId).sort()).toEqual([dup1Id, dup2Id].sort());
+  expect(dups.map((r) => r.role).sort()).toEqual(['operations', 'technician']);
+
+  // Company B sees only itself, never company A's people.
+  const bList = await listMentions(ownerBApi, 'QA Ops');
+  expect(bList.map((r) => r.userId)).toEqual([ownerBId]);
+
+  const raw = JSON.stringify(all);
+  expect(raw).not.toMatch(/@cadenzaops\.com|phone|email/i);
+});
+
+test('KAN-217 AC-2 / AC-5 / AC-8: chat validates mentions; a forged foreign id is dropped; a bare @Name stores nothing', async () => {
+  await ensureMentionPeople();
+  const forged = `@[QA Ops Owner B](user:${ownerBId})`;
+  const res = await ownerApi.post('/api/ops-agent/chat', {
+    data: chatBody(`reassign to ${forged}`, { mentions: [{ userId: ownerBId, displayName: 'QA Ops Owner B' }] }),
+  });
+  expect(res.status()).toBe(200);
+  await res.text();
+
+  const valid = await ownerApi.post('/api/ops-agent/chat', {
+    data: chatBody(`status of @[Spoofed](user:${techAId})`, { mentions: [{ userId: techAId, displayName: 'Spoofed' }] }),
+  });
+  expect(valid.status()).toBe(200);
+  await valid.text();
+
+  const bare = await ownerApi.post('/api/ops-agent/chat', { data: chatBody('status of @QA Ops Tech A') });
+  expect(bare.status()).toBe(200);
+  await bare.text();
+
+  const { data: rows } = await admin!
+    .from('cadenza_ops_agent_messages')
+    .select('content, mentions')
+    .eq('company_id', companyAId)
+    .eq('role', 'user')
+    .order('created_at', { ascending: false })
+    .limit(3);
+  const [bareRow, validRow, forgedRow] = rows ?? [];
+  expect(forgedRow.mentions).toBeNull();
+  expect(String(forgedRow.content)).not.toContain(ownerBId);
+  expect(validRow.mentions).toEqual([
+    { user_id: techAId, display_name: 'QA Ops Tech A', role: 'technician', is_active: true },
+  ]);
+  expect(bareRow.mentions).toBeNull();
+});
+
+test('KAN-217 AC-1 / AC-3 / AC-4 / AC-UX-1: @ opens the list, keyboard picks without sending, chip survives in the transcript', async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  await ensureMentionPeople();
+  const page = await newPage(browser, true);
+  await uiLogin(page, OWNER_A_EMAIL);
+  await page.goto(`${BASE_URL}/en/dashboard`, { waitUntil: 'networkidle' });
+  await assistantButton(page).click();
+  await expect(composer(page)).toBeFocused();
+  await page.waitForTimeout(800);
+
+  // AC-1: @ opens an inline listbox above the composer; no new menu item.
+  await composer(page).pressSequentially('hola @');
+  const listbox = page.getByRole('listbox');
+  await expect(listbox).toBeVisible();
+  await expect(composer(page)).toHaveAttribute('role', 'combobox');
+  await expect(page.locator('aside')).not.toContainText(/mention|teammates/i);
+  const listBox = (await listbox.boundingBox())!;
+  const composerBox = (await composer(page).boundingBox())!;
+  expect(listBox.y + listBox.height).toBeLessThanOrEqual(composerBox.y + 1);
+
+  // An email address does not open the list.
+  await composer(page).fill('write me@example.com');
+  await expect(listbox).toHaveCount(0);
+
+  // AC-3: Escape closes only the list (typed text stays, Sheet stays open).
+  await composer(page).fill('reasigna a @tech a');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(listbox).toHaveCount(0);
+  await expect(sheet(page)).toBeVisible();
+  await expect(composer(page)).toHaveValue('reasigna a @tech a');
+
+  // Narrow the query, then Enter picks the highlighted person and does NOT send.
+  await composer(page).fill('reasigna a @tech a2');
+  await expect(page.getByRole('option').first()).toContainText('QA Ops Tech A2');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('ops-agent-user-message')).toHaveCount(0); // not sent
+  await expect(composer(page)).toHaveValue('reasigna a @QA Ops Tech A2 ');
+  await expect(page.getByTestId('ops-agent-composer-chips').getByTestId('mention-chip')).toContainText('@QA Ops Tech A2');
+
+  // Enter with the list closed sends; AC-4: the bubble shows a chip, not the raw token.
+  await page.keyboard.type('mañana');
+  await page.keyboard.press('Enter');
+  const bubble = page.getByTestId('ops-agent-user-message').last();
+  await expect(bubble.getByTestId('mention-chip')).toContainText('@QA Ops Tech A2');
+  await expect(bubble).not.toContainText('user:');
+  await expect(bubble).not.toContainText(techA2Id);
+  await expect(page.getByTestId('ops-agent-assistant-message').last()).toBeVisible({ timeout: 30_000 });
+});
+
+test('KAN-217 AC-UX-3: at 375 px the listbox sits above the composer, scrolls, and does not cover the close control', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  await ensureMentionPeople();
+  const page = await newPage(browser);
+  await page.setViewportSize({ width: 375, height: 700 });
+  await uiLogin(page, OWNER_A_EMAIL);
+  await page.goto(`${BASE_URL}/en/dashboard`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  await assistantButton(page).click();
+  await expect(composer(page)).toBeFocused();
+  await page.waitForTimeout(800);
+  await composer(page).pressSequentially('@');
+  const listbox = page.getByRole('listbox');
+  await expect(listbox).toBeVisible();
+  const popup = page.getByTestId('mention-popup');
+  const popupBox = (await popup.boundingBox())!;
+  const composerBox = (await composer(page).boundingBox())!;
+  const closeBox = (await page.getByRole('button', { name: 'Close', exact: true }).boundingBox())!;
+  expect(popupBox.y + popupBox.height).toBeLessThanOrEqual(composerBox.y + 1);
+  expect(popupBox.y).toBeGreaterThanOrEqual(closeBox.y + closeBox.height);
+  expect(popupBox.height).toBeLessThanOrEqual(700 * 0.4 + 2);
+});
+
+test('KAN-217 AC-11: Spanish listbox labels', async ({ browser }) => {
+  test.setTimeout(120_000);
+  await ensureMentionPeople();
+  const page = await newPage(browser);
+  await uiLogin(page, OWNER_A_EMAIL);
+  await page.goto(`${BASE_URL}/es/dashboard`, { waitUntil: 'networkidle' });
+  await assistantButton(page, BUTTON_ARIA_ES).click();
+  await expect(composer(page)).toBeFocused();
+  await page.waitForTimeout(800);
+  await composer(page).pressSequentially('@zed');
+  const option = page.getByRole('option').first();
+  await expect(option).toContainText('QA Ops Zed Inactive');
+  await expect(option).toContainText('Técnico');
+  await expect(option).toContainText('Inactivo');
+});
+

@@ -709,12 +709,21 @@
   "opsAgent_close": "Cerrar",
   "opsAgent_emptyTitle": "Pregunta por el trabajo de hoy",
   "opsAgent_emptyBody": "Pregunta por los trabajos de hoy, las visitas incompletas, las incidencias abiertas, las entregas de reportes o el resumen del dashboard. El asistente solo puede leer esta información. No puede cambiar trabajos ni asignaciones.",
-  "opsAgent_placeholder": "Escribe una pregunta…",
+  "opsAgent_placeholder": "Escribe una pregunta, o @ para mencionar a alguien…",
   "opsAgent_send": "Enviar",
   "opsAgent_loading": "Consultando…",
   "opsAgent_error": "El asistente no pudo responder esa pregunta. Puedes intentarlo de nuevo. No se cambió nada en tus datos.",
   "opsAgent_capReached": "El asistente de operaciones alcanzó el límite de costo mensual de esta empresa. Volverá a estar disponible el mes que viene, o un propietario puede subir el tope.",
   "opsAgent_disabled": "El asistente de operaciones está desactivado.",
   "opsAgent_forbidden": "No tienes acceso al asistente de operaciones.",
-  "opsAgent_signedOut": "Vuelve a iniciar sesión para usar el asistente de operaciones."
+  "opsAgent_signedOut": "Vuelve a iniciar sesión para usar el asistente de operaciones.",
+  "opsAgentMention_listLabel": "Compañeros",
+  "opsAgentMention_loading": "Buscando compañeros…",
+  "opsAgentMention_empty": "Nadie coincide.",
+  "opsAgentMention_error": "No se pudieron cargar los compañeros. Inténtalo de nuevo.",
+  "opsAgentMention_inactive": "Inactivo",
+  "opsAgentMention_role_owner": "Propietario",
+  "opsAgentMention_role_admin": "Admin",
+  "opsAgentMention_role_operations": "Operaciones",
+  "opsAgentMention_role_technician": "Técnico"
 }

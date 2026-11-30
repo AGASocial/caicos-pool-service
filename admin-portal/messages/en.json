@@ -709,12 +709,21 @@
   "opsAgent_close": "Close",
   "opsAgent_emptyTitle": "Ask about today's work",
   "opsAgent_emptyBody": "Ask about today's jobs, incomplete visits, open issues, report deliveries, or the dashboard summary. The assistant can only read this information. It cannot change jobs or assignments.",
-  "opsAgent_placeholder": "Type a question…",
+  "opsAgent_placeholder": "Type a question, or @ to mention someone…",
   "opsAgent_send": "Send",
   "opsAgent_loading": "Looking that up…",
   "opsAgent_error": "The assistant could not answer that question. You can try again. Nothing in your data was changed.",
   "opsAgent_capReached": "The operations assistant has reached this company's monthly cost limit. It will be available again next month, or an owner can raise the cap.",
   "opsAgent_disabled": "The operations assistant is turned off.",
   "opsAgent_forbidden": "You do not have access to the operations assistant.",
-  "opsAgent_signedOut": "Sign in again to use the operations assistant."
+  "opsAgent_signedOut": "Sign in again to use the operations assistant.",
+  "opsAgentMention_listLabel": "Teammates",
+  "opsAgentMention_loading": "Looking up teammates…",
+  "opsAgentMention_empty": "No teammates match.",
+  "opsAgentMention_error": "Couldn't load teammates. Try again.",
+  "opsAgentMention_inactive": "Inactive",
+  "opsAgentMention_role_owner": "Owner",
+  "opsAgentMention_role_admin": "Admin",
+  "opsAgentMention_role_operations": "Operations",
+  "opsAgentMention_role_technician": "Technician"
 }

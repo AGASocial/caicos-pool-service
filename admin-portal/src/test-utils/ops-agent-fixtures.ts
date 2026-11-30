@@ -122,3 +122,41 @@ export function snapshotBusinessData(db: FakeDb): string {
   }
   return JSON.stringify(copy);
 }
+
+/** KAN-217: mentionable profiles (UUID ids, generic QA names; one foreign company). */
+export const MENTION_IDS = {
+  juanTech: '11111111-1111-4111-8111-111111111111',
+  dupTech: '22222222-2222-4222-8222-222222222222',
+  dupOps: '33333333-3333-4333-8333-333333333333',
+  inactiveTech: '44444444-4444-4444-8444-444444444444',
+  leavingSoon: '55555555-5555-4555-8555-555555555555',
+  foreign: '99999999-9999-4999-8999-999999999999',
+} as const;
+
+const FUTURE = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+
+/** Ops-agent db plus mentionable profiles for company A and one in company B. */
+export function makeMentionDb(): FakeDb {
+  const db = makeOpsAgentDb();
+  for (const existing of db.cadenza_profiles) existing.is_active = true;
+  const profile = (id: string, company: string, role: string, name: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    company_id: company,
+    role,
+    full_name: name,
+    is_active: true,
+    avatar_url: null,
+    scheduled_deactivation_at: null,
+    phone: '+1 555 0100',
+    ...extra,
+  });
+  db.cadenza_profiles.push(
+    profile(MENTION_IDS.juanTech, 'co-a', 'technician', 'QA Juan Tech', { avatar_url: 'https://example.test/a.jpg' }),
+    profile(MENTION_IDS.dupTech, 'co-a', 'technician', 'QA Duplicate Name'),
+    profile(MENTION_IDS.dupOps, 'co-a', 'operations', 'QA Duplicate Name'),
+    profile(MENTION_IDS.inactiveTech, 'co-a', 'technician', 'QA Aaron Inactive', { is_active: false }),
+    profile(MENTION_IDS.leavingSoon, 'co-a', 'technician', 'QA Leaving Soon', { scheduled_deactivation_at: FUTURE }),
+    profile(MENTION_IDS.foreign, 'co-b', 'technician', 'QA Juan Foreign'),
+  );
+  return db;
+}

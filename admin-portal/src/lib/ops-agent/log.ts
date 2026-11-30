@@ -5,6 +5,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isOpsAgentSchemaPending, OpsAgentSchemaPendingError } from '@/lib/ops-agent/cap';
+import type { LoggedMention } from '@/lib/ops-agent/mentions';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -68,6 +69,8 @@ export type MessageLogInput = {
   inputTokens?: number | null;
   outputTokens?: number | null;
   costUsd?: number | null;
+  /** KAN-217: server-validated mentions of a user message (never client-supplied). */
+  mentions?: LoggedMention[] | null;
 };
 
 /** Insert one message; returns its id. */
@@ -88,6 +91,8 @@ export async function logMessage(
       input_tokens: input.inputTokens ?? null,
       output_tokens: input.outputTokens ?? null,
       cost_usd: input.costUsd ?? null,
+      // Only sent when there is something to store, so rows without mentions stay NULL.
+      ...(input.mentions && input.mentions.length > 0 ? { mentions: input.mentions } : {}),
     })
     .select('id')
     .single();
