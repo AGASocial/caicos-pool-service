@@ -247,13 +247,25 @@ Default model: `anthropic/claude-haiku-5.5` (confirmed in the live Gateway catal
 
 ## As built
 
-<!-- Fill on close, after Gabriel approves this spec and implementation ships. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Phase A of the read-only operations assistant in the admin portal. Office roles (owner, admin, operations) open it from a header button (**Ask Cadenza ⌘K** / **Preguntar a Cadenza ⌘K**) or Cmd/Ctrl-K into a non-modal right-hand Sheet titled “Operations assistant” / “Asistente de operaciones”. It is not a menu item (`Navigation.tsx` unchanged). The feature is off by default (`OPS_AGENT_ENABLED` accepted only as `1` / `true` / `yes` via the shared `isEnvFlagEnabled()` helper from KAN-203). Usage is capped at $5/month per company. Five read-only tools (today’s jobs, incomplete visits, open issues, report deliveries, dashboard summary) run with the user’s JWT + RLS, never the service role. Model calls go through the Vercel AI Gateway + OIDC only (default `anthropic/claude-haiku-5.5`, overridable with `OPS_AGENT_MODEL`). Conversations, messages, and tool calls are logged. No production env vars were changed in this ticket; the assistant stays off until Gabriel sets `OPS_AGENT_ENABLED`.
+- **PR:** [#77](https://github.com/AGASocial/caicos-pool-service/pull/77) → `develop` (`5bcfb2b`); [#78](https://github.com/AGASocial/caicos-pool-service/pull/78) → `main` (`b2a9cec`).
+- **Production:** Vercel deploy `dpl_2Zzxy8m9BkaVHp4kWqmxrmBczDHb` READY on `admin.cadenzaops.com`. Inspector: https://vercel.com/agasocial/cadenza.app/2Zzxy8m9BkaVHp4kWqmxrmBczDHb
+- **Smoke (2026-11-30, America/Chicago):** `GET /login` → 307 then 200 (HTML login at `/es/auth/login`); `GET /api/billing/plans` → 200 (6 plans); unauthenticated `POST /api/ops-agent/chat` → 401 (`UNAUTHORIZED`); unauthenticated `GET /api/ops-agent/status` → 401.
+- **E2E:** Local Playwright `e2e/ops-agent.spec.ts` 9/9 against Development (headless_shell, QA/qa-billing tenants only; no customer email; no real charges). Video: https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-202-ops-agent.mp4 — GIF on `e2e-media`. The suite is skipped in CI because the flag is off on preview/prod.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-202
-- **Notes / deltas from this spec:** …
-- **Env vars Gabriel must set to turn it on in production:** see plan.md Rollout. This ticket does not set them.
+- **Env vars Gabriel must set to turn it on in production:** this ticket does not set them.
+  - `OPS_AGENT_ENABLED=true` (or `1` / `yes`) to turn the assistant on; leave unset to keep it off
+  - `OPS_AGENT_MODEL` — optional; default `anthropic/claude-haiku-5.5`
+  - `OPS_AGENT_MONTHLY_CAP_USD` — optional override of the $5 company cap
+  - OIDC / `VERCEL_OIDC_TOKEN` for the AI Gateway. Do not add `GROQ_API_KEY`. `AI_GATEWAY_API_KEY` is not required on Vercel if OIDC works.
+- **Notes / deltas from this spec:**
+  - The approved header label is Ask Cadenza / Preguntar a Cadenza (ADR-006); the Sheet title stayed Operations assistant / Asistente de operaciones.
+  - After KAN-203 landed, the flag uses `isEnvFlagEnabled()` rather than a one-off parser.
+  - The non-modal Sheet has no dimming overlay so the header button stays reachable; slide and spinner honor `prefers-reduced-motion`.
+  - Adding `@ai-sdk/react` initially dropped `next-intl`’s nested `@swc/helpers@0.5.24` and broke CI `npm ci`; the nested entry was restored (same break as KAN-203 / KAN-212).
+  - Unit-test fixture `TODAY` is `formatLocalYmd(new Date())`, matching the chat route when the client omits `localDate` (a hardcoded `2026-11-29` failed in CI on the 30th).
+  - Preview E2E on #77 failed only on the known flakes: `billing-dunning` (Standard active timeout) and `billing-stripe` Free→Standard upgrade via webhook. `full-flow` including the live status board passed. Those are not KAN-202 regressions.
+  - The log-tables migration `20261129220000_ops_agent_logs` was applied to the shared Development database before approval (rollback present); this release did not apply a new migration.
 
 ### Early work (before this approval hold)
 

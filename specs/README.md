@@ -48,7 +48,7 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-154](https://agasocial.atlassian.net/browse/KAN-154) | [`KAN-154-monday-digest/`](./KAN-154-monday-digest/) | Monday digest of open issues | Built |
 | [KAN-155](https://agasocial.atlassian.net/browse/KAN-155) | [`KAN-155-shared-properties/`](./KAN-155-shared-properties/) | Shared properties and last-service summary | Built |
 | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) | [`KAN-156-pricing-model/`](./KAN-156-pricing-model/) | Property pricing model (customer price + technician pay) | Built |
-| [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) | [`KAN-202-ops-agent/`](./KAN-202-ops-agent/) | Ops-agent Phase A: read-only operations copilot | Approved |
+| [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) | [`KAN-202-ops-agent/`](./KAN-202-ops-agent/) | Ops-agent Phase A: read-only operations copilot | Built |
 | [KAN-203](https://agasocial.atlassian.net/browse/KAN-203) | [`KAN-203-ai-gateway/`](./KAN-203-ai-gateway/) | Migrate voice-notes AI to Vercel AI Gateway | Built |
 | [KAN-212](https://agasocial.atlassian.net/browse/KAN-212) | [`KAN-212-admin-portal-ux/`](./KAN-212-admin-portal-ux/) | Admin portal UX quick fixes and UX tooling | Built |
 | [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) | [`KAN-213-navigation/`](./KAN-213-navigation/) | Admin portal navigation and information architecture | Approved |
