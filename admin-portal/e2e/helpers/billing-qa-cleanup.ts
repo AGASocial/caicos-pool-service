@@ -60,6 +60,11 @@ export async function cleanupBillingQaUsers(
   await del('cadenza_billing_subscriptions', 'user_id', ids);
   await del('cadenza_invite_codes', 'company_id', safeCompanies);
 
+  // KAN-202 ops-agent log (append-only for the app; FKs to profiles block user deletion)
+  await del('cadenza_ops_agent_tool_calls', 'company_id', safeCompanies);
+  await del('cadenza_ops_agent_messages', 'company_id', safeCompanies);
+  await del('cadenza_ops_agent_conversations', 'company_id', safeCompanies);
+
   // KAN-151 customer auto-reports (and domain rows that FK to profiles)
   await del('customer_report_deliveries', 'company_id', safeCompanies);
   await del('cadenza_job_voice_notes', 'company_id', safeCompanies); // KAN-165
