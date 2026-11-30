@@ -1,9 +1,11 @@
 /** Shared fixtures for KAN-202 ops-agent tests (generic QA labels only). */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { formatLocalYmd } from '@/lib/date-week';
 import { createFakeSupabase, type FakeDb } from './fake-supabase';
 import { IDS, makeOpenIssueDb } from './open-issues-fixtures';
 
-export const TODAY = '2026-11-29';
+/** Local calendar date, matching the chat route's "today" when the client omits localDate. */
+export const TODAY = formatLocalYmd(new Date());
 export { IDS };
 
 export function makeOpsAgentDb(): FakeDb {
