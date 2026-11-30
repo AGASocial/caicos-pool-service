@@ -69,7 +69,7 @@ AI Gateway bills at provider list price with no Vercel markup (https://vercel.co
 3. Do **not** change production env vars. Give Gabriel this checklist:
    - Confirm AI Gateway is enabled for the team.
    - Confirm OIDC is enabled for project `cadenza.app` (so deploys get `VERCEL_OIDC_TOKEN`).
-   - Leave `VOICE_NOTES_AI_ENABLED` as it is (still default off).
-   - After the deploy is verified, remove `GROQ_API_KEY` from Production, Preview, and Development.
+   - `VOICE_NOTES_AI_ENABLED` is on for `1` / `true` / `yes` (trimmed, case-insensitive); unset or any other value is off.
+   - `GROQ_API_KEY` never existed in the project, so there is nothing to remove.
    - `AI_GATEWAY_API_KEY` is not required on Vercel if OIDC works. It is only needed for CI or local scripts without `vercel env pull`.
    - Optional overrides: `VOICE_NOTES_TRANSCRIPTION_MODEL=openai/gpt-transcribe`, `VOICE_NOTES_CLASSIFIER_MODEL=openai/gpt-oss-20b`.

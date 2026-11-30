@@ -107,7 +107,7 @@ Voice notes                          [ Search transcripts… ] [Search]
 - [x] **AC-1:** Voice-notes transcription calls AI SDK `transcribe` with a Gateway model id (default `openai/gpt-transcribe`), not `@ai-sdk/groq`. _(testable)_
 - [x] **AC-2:** Voice-notes classification calls AI SDK `generateText` with a Gateway model id (default `openai/gpt-oss-20b`), not `@ai-sdk/groq`. _(testable)_
 - [x] **AC-3:** The voice-notes path does not read `GROQ_API_KEY`. `@ai-sdk/groq` is removed from that path (and from `admin-portal` dependencies if unused). _(testable)_
-- [x] **AC-4:** If `VOICE_NOTES_AI_ENABLED` is not `'true'` (and the non-production fake provider is off), the processor does not call the Gateway. _(testable)_
+- [x] **AC-4:** If `VOICE_NOTES_AI_ENABLED` is not a truthy value (`1` / `true` / `yes`, case-insensitive, trimmed) and the non-production fake provider is off, the processor does not call the Gateway. _(testable)_
 - [x] **AC-5:** The $5/month per-company cap still marks notes `skipped_cap` without calling the Gateway. _(testable)_
 - [x] **AC-6:** Cost estimates use Gateway pricing: `openai/gpt-transcribe` at $0.000075/s with no 10 s minimum; `openai/gpt-oss-20b` at $0.03 / $0.14 per 1M tokens. A 30 s note is about $0.00225 plus a negligible classification cost. _(testable)_
 - [x] **AC-7:** When neither `VERCEL_OIDC_TOKEN` nor `AI_GATEWAY_API_KEY` is set, and the fake provider is off, the code throws a clear error that does not include secret values. _(testable)_
@@ -148,4 +148,7 @@ No schema or API contract changes. Existing cron, status machine (`uploaded` →
 - **Notes / deltas from this spec:**
   - `groq/whisper-large-v3-turbo` is not in the Gateway catalog (confirmed 2026-11-29); shipped default STT is `openai/gpt-transcribe` per ADR-002.
   - A first lockfile edit dropped `next-intl`'s nested `@swc/helpers@0.5.24` and broke CI `npm ci` on Node 20; that entry was restored.
-  - Production environment variables were not changed. After verification, Gabriel can remove `GROQ_API_KEY` from Production, Preview, and Development. Confirm AI Gateway is enabled for the team and OIDC is on for project `cadenza.app`. Leave `VOICE_NOTES_AI_ENABLED` as it is (still default off). `AI_GATEWAY_API_KEY` is not required on Vercel if OIDC works. Optional overrides: `VOICE_NOTES_TRANSCRIPTION_MODEL`, `VOICE_NOTES_CLASSIFIER_MODEL`.
+  - The original ship (#65/#66, deploy `dpl_3CZX9cTRdAwgFjsYsngPJvRMczbu`) did not change Production env vars. Cadenza later set Production `VOICE_NOTES_AI_ENABLED=true` plus the two model overrides and redeployed `dpl_GvP1MzF9eD2jmfZamjNwRRVuy7d6` (READY). `GROQ_API_KEY` never existed in the project, so the earlier instruction to remove it was incorrect and should be ignored.
+  - Follow-up: `VOICE_NOTES_AI_ENABLED` is parsed by the shared helper `isEnvFlagEnabled` and is on for `1` / `true` / `yes` (case-insensitive, trimmed). KAN-154 `MONDAY_DIGEST_ENABLED` already accepted those values and now uses the same helper. `OPS_AGENT_ENABLED` (KAN-202) is not on develop/main yet; when it lands it should use `isEnvFlagEnabled`. No Vercel env changes and no migrations in this follow-up.
+  - Confirm AI Gateway is enabled for the team and OIDC is on for project `cadenza.app`. `AI_GATEWAY_API_KEY` is not required on Vercel if OIDC works. Optional overrides: `VOICE_NOTES_TRANSCRIPTION_MODEL`, `VOICE_NOTES_CLASSIFIER_MODEL`.
+- **Follow-up (flag parser):** PR `FOLLOW-UP-PR`, SHA `FOLLOW-UP-SHA`, deploy `FOLLOW-UP-DEPLOY` (fill in after merge).

@@ -158,7 +158,8 @@ export async function processVoiceNote(
 
 /**
  * Pick pending notes and process a batch.
- * Does nothing to providers unless VOICE_NOTES_AI_ENABLED === 'true'
+ * Does nothing to providers unless VOICE_NOTES_AI_ENABLED is on
+ * (`1` / `true` / `yes`, case-insensitive, trimmed)
  * (except the fake provider path when VOICE_NOTES_FAKE_PROVIDER=1 in non-production).
  */
 export async function processPendingVoiceNotes(

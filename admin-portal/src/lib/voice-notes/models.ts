@@ -4,6 +4,8 @@
  * ids are overridable by env.
  */
 
+import { isEnvFlagEnabled } from '@/lib/env-flag';
+
 export const DEFAULT_TRANSCRIPTION_MODEL = 'openai/gpt-transcribe';
 export const DEFAULT_CLASSIFIER_MODEL = 'openai/gpt-oss-20b';
 
@@ -47,7 +49,7 @@ export function assertVoiceNotesGatewayAuth(): void {
 }
 
 export function isVoiceNotesAiEnabled(): boolean {
-  return process.env.VOICE_NOTES_AI_ENABLED?.trim().toLowerCase() === 'true';
+  return isEnvFlagEnabled(process.env.VOICE_NOTES_AI_ENABLED);
 }
 
 /** Stub provider for E2E / unit tests — never in production. */
