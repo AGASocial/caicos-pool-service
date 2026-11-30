@@ -8,6 +8,7 @@
  *
  * QA tenants only (qa-billing-*@cadenzaops.com); never run against production.
  * Skips cleanly when SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are missing.
+ * Set RECORD_VIDEO=1 to save videos under test-results/kan212-video.
  */
 import { test, expect, request as pwRequest, type Browser, type BrowserContext } from '@playwright/test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -46,7 +47,14 @@ async function newSession(
   expect(login.status()).toBe(200);
   const storageState = await api.storageState();
   await api.dispose();
-  return browser.newContext({ storageState, extraHTTPHeaders: bypassHeaders, viewport });
+  return browser.newContext({
+    storageState,
+    extraHTTPHeaders: bypassHeaders,
+    viewport,
+    ...(process.env.RECORD_VIDEO
+      ? { recordVideo: { dir: 'test-results/kan212-video', size: viewport } }
+      : {}),
+  });
 }
 
 async function openMobileUserMenu(page: import('@playwright/test').Page) {
