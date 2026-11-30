@@ -701,5 +701,20 @@
   "pricing_bulk_applying": "Aplicando...",
   "pricing_bulk_appliedTitle": "Actualización aplicada",
   "pricing_bulk_applied": "{count, plural, one {# propiedad actualizada} other {# propiedades actualizadas}}.",
-  "pricing_bulk_stale": "Las propiedades coincidentes cambiaron desde la vista previa. No se guardó nada. Vuelve a generar la vista previa para revisar la nueva lista."
+  "pricing_bulk_stale": "Las propiedades coincidentes cambiaron desde la vista previa. No se guardó nada. Vuelve a generar la vista previa para revisar la nueva lista.",
+  "opsAgent_button": "Preguntar a Cadenza",
+  "opsAgent_buttonAria": "Abrir el asistente de Cadenza (Control o Comando K)",
+  "opsAgent_shortcutHint": "⌘K",
+  "opsAgent_title": "Asistente de operaciones",
+  "opsAgent_close": "Cerrar",
+  "opsAgent_emptyTitle": "Pregunta por el trabajo de hoy",
+  "opsAgent_emptyBody": "Pregunta por los trabajos de hoy, las visitas incompletas, las incidencias abiertas, las entregas de reportes o el resumen del dashboard. El asistente solo puede leer esta información. No puede cambiar trabajos ni asignaciones.",
+  "opsAgent_placeholder": "Escribe una pregunta…",
+  "opsAgent_send": "Enviar",
+  "opsAgent_loading": "Consultando…",
+  "opsAgent_error": "El asistente no pudo responder esa pregunta. Puedes intentarlo de nuevo. No se cambió nada en tus datos.",
+  "opsAgent_capReached": "El asistente de operaciones alcanzó el límite de costo mensual de esta empresa. Volverá a estar disponible el mes que viene, o un propietario puede subir el tope.",
+  "opsAgent_disabled": "El asistente de operaciones está desactivado.",
+  "opsAgent_forbidden": "No tienes acceso al asistente de operaciones.",
+  "opsAgent_signedOut": "Vuelve a iniciar sesión para usar el asistente de operaciones."
 }

@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Menu } from "lucide-react";
+import OpsAgentLauncher from "@/components/ops-agent/OpsAgentLauncher";
 
 export default function Navbar({ onMenuClick }: { onMenuClick?: () => void }) {
 
   return (
-    <div className="sticky top-0 z-40 w-full border-b border-border bg-background/70 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 transition-all">
+    <div data-app-header="" className="sticky top-0 z-40 w-full border-b border-border bg-background/70 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 transition-all">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-4">
           {onMenuClick && (
@@ -33,6 +34,11 @@ export default function Navbar({ onMenuClick }: { onMenuClick?: () => void }) {
               />
             </div>
           </Link>
+        </div>
+
+        {/* KAN-202: Ask Cadenza (renders nothing unless the assistant is enabled for this user) */}
+        <div className="ml-auto flex items-center">
+          <OpsAgentLauncher />
         </div>
       </div>
     </div>
