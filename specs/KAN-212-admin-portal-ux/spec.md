@@ -103,17 +103,17 @@ payment method, delete message template.
 
 ## Acceptance criteria
 
-- [ ] **AC-1:** Listed labels are renamed in en and es at user-visible call sites; routes are unchanged.
-- [ ] **AC-2:** `Navigation.tsx` shows section headers and no new items; collapsed sidebar does not clip or overflow header text.
-- [ ] **AC-3:** Issues card "View all" goes to `/open-issues`; Hoy stat cards link to the matching list pages.
-- [ ] **AC-4:** No 48 px gap between sidebar and content; dashboard is not double-padded.
-- [ ] **AC-5:** Owner and admin see Plan y suscripción on desktop and mobile; other roles do not.
-- [ ] **AC-6:** The four admin-portal native confirms are AlertDialogs; cancel does nothing.
-- [ ] **AC-7:** Dashboard pages use `PageHeader`.
-- [ ] **AC-8:** Both skills exist in `.cursor/skills/`; vendor skill keeps license/attribution; template has Análisis UX previo.
-- [ ] **AC-9:** `lint`, `tsc --noEmit`, and unit tests pass in `admin-portal` (update tests that break on string changes).
-- [ ] **AC-10:** Local Playwright against Development, QA tenants only, screenshots at 375 and 1280, MP4 on `e2e-media` embedded in the PR. Vercel production is READY; `/login` and `/api/billing/plans` return 200.
-- [ ] **AC-UX-1 … AC-UX-5:** see Análisis UX previo
+- [x] **AC-1:** Listed labels are renamed in en and es at user-visible call sites; routes are unchanged.
+- [x] **AC-2:** `Navigation.tsx` shows section headers and no new items; collapsed sidebar does not clip or overflow header text.
+- [x] **AC-3:** Issues card "View all" goes to `/open-issues`; Hoy stat cards link to the matching list pages.
+- [x] **AC-4:** No 48 px gap between sidebar and content; dashboard is not double-padded.
+- [x] **AC-5:** Owner and admin see Plan y suscripción on desktop and mobile; other roles do not.
+- [x] **AC-6:** The four admin-portal native confirms are AlertDialogs; cancel does nothing.
+- [x] **AC-7:** Dashboard pages use `PageHeader`.
+- [x] **AC-8:** Both skills exist in `.cursor/skills/`; vendor skill keeps license/attribution; template has Análisis UX previo.
+- [x] **AC-9:** `lint`, `tsc --noEmit`, and unit tests pass in `admin-portal` (update tests that break on string changes).
+- [x] **AC-10:** Local Playwright against Development, QA tenants only, screenshots at 375 and 1280, MP4 on `e2e-media` embedded in the PR. Vercel production is READY; `/login` and `/api/billing/plans` return 200.
+- [x] **AC-UX-1 … AC-UX-5:** see Análisis UX previo
 
 ## Data model & API
 
@@ -144,9 +144,18 @@ No schema or API changes. Billing entitlements already distinguish owner/admin; 
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Admin portal UX quick fixes and UX tooling: Today/Hoy and the other approved en/es glossary labels; nav section headers (Hoy, Operación, Clientes, Equipo y nómina, Reportes) with no new menu items; sidebar offset `md:pl-60` / `md:pl-20` and dashboard double-padding removed; Plan y suscripción visible to owner and admin on desktop and mobile; clickable Hoy stat cards; shadcn AlertDialog replacing the four native confirms; PageHeader on dashboard pages; vendor `web-design-guidelines` skill (MIT, with attribution) and `cadenza-ux` skill; mandatory Análisis UX previo in `specs/_template/spec.md`. Also filled the KAN-203 flag-parser follow-up As built links (#71, `f7e05cf`, `dpl_7MP2g3uYU2heq9UfUB2sWyH4baRn`). No database migration. No new menu item. No Vercel production env var changes.
+- **PR:** [#73](https://github.com/AGASocial/caicos-pool-service/pull/73) → `develop` (`d4b764a`); [#74](https://github.com/AGASocial/caicos-pool-service/pull/74) → `main` (`3a289c4`).
+- **Production:** Vercel deploy `dpl_f1xm8f978zs3QWRxev6pXB3Avdyr` READY on `admin.cadenzaops.com`. Inspector: https://vercel.com/agasocial/cadenza.app/f1xm8f978zs3QWRxev6pXB3Avdyr
+- **Smoke (2026-11-30, America/Chicago):** `GET /login` → 200 (HTML login); `GET /api/billing/plans` → 200 (6 plans).
+- **E2E:** Local Playwright `e2e/kan-212-ux-quick-fixes.spec.ts` 5/5 against Development (QA tenants only). Video: https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-212-ux-quick-fixes.mp4 — screenshots `kan-212-375.png` and `kan-212-1280.png` on `e2e-media`.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-212
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:**
+  - Routes were kept (not renamed).
+  - AlertDialog was added by hand (`@radix-ui/react-alert-dialog`) rather than `shadcn add`, to avoid rewriting the lockfile and `button.tsx`.
+  - Adding that dependency initially dropped `next-intl`'s nested `@swc/helpers@0.5.24` and broke CI `npm ci` on Node 20; the nested entry was restored (same break as KAN-203).
+  - Pre-existing `transition-all` on `LayoutWrapper` was left in place (noted in PR #73).
+  - Preview E2E on #73 failed only on the known flakes: `billing-dunning` grace banner, `billing-stripe` Free→Standard upgrade, and `full-flow` live status board. Those are not KAN-212 regressions.
+  - `playwright.chrome.config.ts` (system Chrome) was used locally and was not committed.
+  - The ops agent remains a header button + Cmd/Ctrl-K side panel, not a menu item.
+  - Item 2 of the UX plan (full approved menu and component kit) stays out of scope and is documented as the target in `cadenza-ux`.

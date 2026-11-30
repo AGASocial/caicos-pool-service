@@ -14,7 +14,7 @@ Jira: https://agasocial.atlassian.net/browse/KAN-212
 - [x] `specs/_template/spec.md` Análisis UX previo
 - [x] Unit tests mapped to ACs; lint + tsc
 - [x] Run web-design-guidelines on changed UI and fix findings
-- [ ] E2E + 375/1280 screenshots + e2e-media MP4
-- [ ] PR to develop, then main; Vercel READY; smoke `/login` and `/api/billing/plans`
-- [ ] As-built section + PR/Jira links updated
-- [ ] Status → Built; Jira → Done
+- [x] E2E + 375/1280 screenshots + e2e-media MP4
+- [x] PR to develop, then main; Vercel READY; smoke `/login` and `/api/billing/plans`
+- [x] As-built section + PR/Jira links updated
+- [x] Status → Built; Jira → Done
