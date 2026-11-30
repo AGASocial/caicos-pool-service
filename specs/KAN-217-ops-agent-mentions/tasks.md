@@ -12,14 +12,14 @@ Jira: https://agasocial.atlassian.net/browse/KAN-217
 
 ## Implementation (after approval)
 
-- [ ] Migration written under `supabase/migrations/` with a rollback file; applied to the shared DB after approval
-- [ ] `GET /api/ops-agent/mentions` (access gate, RLS + explicit `company_id`, search, limit, no secrets in logs)
-- [ ] Chat route: validate `mentions`, inject context, persist validated array, keep Phase A read-only
-- [ ] Composer combobox + chips + keyboard / ARIA
-- [ ] Transcript + `OpsAgentMarkdown` chip rendering (`user:` is not a href)
-- [ ] en/es copy keys; placeholder update; title stays Preguntar a Cadenza / Ask Cadenza
-- [ ] Unit tests mapped to AC-1..11 and AC-UX-1..5
-- [ ] E2E local against Development, QA tenants only, including cross-company isolation; MP4 on `e2e-media` embedded in the product-code PR
-- [ ] PR to `develop`, then release to `main`; Vercel READY; smoke `/login`, `/api/billing/plans`, mentions 401 / flag-off 403
-- [ ] As-built section + PR/Jira links updated
-- [ ] Status → Built; Jira → Done
+- [x] Migration written under `supabase/migrations/` with a rollback file; applied to the shared DB after approval
+- [x] `GET /api/ops-agent/mentions` (access gate, RLS + explicit `company_id`, search, limit, no secrets in logs)
+- [x] Chat route: validate `mentions`, inject context, persist validated array, keep Phase A read-only
+- [x] Composer combobox + chips + keyboard / ARIA
+- [x] Transcript + `OpsAgentMarkdown` chip rendering (`user:` is not a href)
+- [x] en/es copy keys; placeholder update; title stays Preguntar a Cadenza / Ask Cadenza
+- [x] Unit tests mapped to AC-1..11 and AC-UX-1..5
+- [x] E2E local against Development, QA tenants only, including cross-company isolation; MP4 on `e2e-media` embedded in the product-code PR
+- [x] PR to `develop`, then release to `main`; Vercel READY; smoke `/login`, `/api/billing/plans`, mentions 401 / flag-off 403
+- [x] As-built section + PR/Jira links updated
+- [x] Status → Built; Jira → Done

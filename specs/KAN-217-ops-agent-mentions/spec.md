@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-217 |
 | **Epic** | [KAN-201](https://agasocial.atlassian.net/browse/KAN-201) (Relates to [KAN-28](https://agasocial.atlassian.net/browse/KAN-28)) |
 | **Related** | [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) (Phase A, shipped); [KAN-216](https://agasocial.atlassian.net/browse/KAN-216) (Phase B actions, draft, not approved) |
-| **Status** | Approved — Gabriel approved all eight recommendations (relayed by Cadenza, 30 Nov 2026, 4:08 PM CT). Implementation may start. |
-| **PR** | _(product-code PR to be opened against `develop`)_ |
+| **Status** | Built — shipped to production 30 Nov 2026. |
+| **PR** | [#85](https://github.com/AGASocial/caicos-pool-service/pull/85) → `develop` (`9a67a48`); [#86](https://github.com/AGASocial/caicos-pool-service/pull/86) → `main` (`ceda350`). |
 
 > Privacy: no customer data in this file. Details in Jira.
 >
@@ -348,9 +348,18 @@ When Phase B tools land, they should accept an explicit technician/user id and, 
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** _(pending approval and implementation)_
-- **PR:** …
+- **What shipped:** @mentions in the existing Ask Cadenza / Preguntar a Cadenza Sheet. Office users type `@` in the composer and pick any person in their company from an inline autocomplete combobox (name, role, avatar/initials). Picks become chips in a row above the composer and in the transcript. Inactive people are last, dimmed, and labeled Inactive / Inactivo, and they remain mentionable. Duplicate names are disambiguated by role and avatar (no email). There are no notifications in this phase. `GET /api/ops-agent/mentions?q=` uses the same access gate as chat (`resolveOpsAgentAccess`); the monthly cap does not block lookup. Search is scoped with an explicit `company_id` filter plus RLS. Chat accepts a structured `mentions` array plus `@[Name](user:<uuid>)` tokens; the server revalidates every id, drops forged foreign ids, and stores nothing for a bare `@Name`. Verified mentions are persisted on `cadenza_ops_agent_messages.mentions` (jsonb) and injected into the model instructions. `OpsAgentMarkdown` renders mention tokens as non-clickable chips; `sanitizeHref` still rejects the `user:` scheme. No new feature flag and no env changes; mentions ship behind the existing `OPS_AGENT_ENABLED`. `Navigation.tsx` is unchanged.
+- **PR:** [#85](https://github.com/AGASocial/caicos-pool-service/pull/85) → `develop` (`9a67a48`); [#86](https://github.com/AGASocial/caicos-pool-service/pull/86) → `main` (`ceda350`).
+- **Production:** Vercel deploy `dpl_CEzxAUodS6KbLkf8H9W3CskiUX3o` READY on `admin.cadenzaops.com` (cadenza.app, 30 Nov 2026, 5:09 PM CT). Inspector: https://vercel.com/agasocial/cadenza.app/CEzxAUodS6KbLkf8H9W3CskiUX3o. Marketing site `cadenza.web` `dpl_A5PYa1L9L4go1vXrQrPDSGVpZLyb` also READY.
+- **Smoke (2026-11-30, 5:11 PM CT, America/Chicago):** `GET /login` → 307 then 200 (HTML login at `/es/auth/login`); `GET /api/billing/plans` → 200 (6 plans); unauthenticated `POST /api/ops-agent/chat` → 401 (`UNAUTHORIZED`); unauthenticated `GET /api/ops-agent/mentions` and `GET /api/ops-agent/mentions?q=a` → 401 (`UNAUTHORIZED`).
+- **Migration:** Additive `mentions jsonb` on `public.cadenza_ops_agent_messages` applied to the shared Development DB `ejhrfnauifgvopshnnuv` after Gabriel approved the spec (not from CI). Recorded as `schema_migrations` version `20261130220959`, name `ops_agent_message_mentions`. Forward: `supabase/migrations/20261130220000_ops_agent_message_mentions.sql`. Rollback (written first, not applied): `supabase/migrations/rollback/20261130220000_ops_agent_message_mentions_rollback.sql`.
+- **E2E:** Local Playwright `e2e/ops-agent.spec.ts` 14/14 against Development (`OPS_AGENT_E2E=1`, fake provider, port 3017; QA/qa-billing tenants only; no customer email; no real charges). Login is trimmed out of the public video. MP4: https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-217-ops-agent-mentions.mp4 — GIF: https://raw.githubusercontent.com/AGASocial/caicos-pool-service/e2e-media/kan-217-ops-agent-mentions.gif — 1280 px listbox: https://raw.githubusercontent.com/AGASocial/caicos-pool-service/e2e-media/kan-217-mentions-1280.png — 375 px listbox: https://raw.githubusercontent.com/AGASocial/caicos-pool-service/e2e-media/kan-217-mentions-375.png. The ops-agent suite is skipped in CI because the flag is off on preview/prod.
+- **CI:** Core checks on #85 were green (Admin Portal CI, unit tests, lint, Technician App CI, Vercel preview). Preview E2E failed only on the known flakes: `billing-dunning` (Standard active timeout) and `billing-stripe` Free→Standard upgrade via webhook. `full-flow` including the live status board passed. Those are not KAN-217 regressions. Squash-merged with `--admin`.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-217
-- **Notes / deltas from this spec:** …
+- **Env vars:** none. Do not change Vercel production or preview env for this ticket.
+- **Notes / deltas from this spec:**
+  - Composer chips sit in a row above the textarea (a truly inline chip would need a contenteditable composer). Editing text inside a picked `@Name` turns that mention back into plain text so no stale id is sent.
+  - Only http(s) `avatar_url` values render as images; storage-path avatars fall back to initials (no signed-URL helper in the portal yet).
+  - Forged `user:` tokens in prior chat history are rewritten to plain `@Name` before the model sees them.
+  - Escape dismisses the list for that `@` trigger until the trigger is gone; a new `@` after clearing the field reopens it.
+  - web-design-guidelines / cadenza-ux: combobox ARIA, `overscroll-contain`, `prefers-reduced-motion` on the spinner, `…` in placeholders and loading, composer `name` + `autocomplete="off"`, decorative avatar `alt=""`, `truncate` + `min-w-0`, `min-h-11` rows. Accepted: session-only Sheet (not synced to the URL, same as KAN-202); list capped at 8 so it is not virtualized; options are `role="option"` on `<li>`.
