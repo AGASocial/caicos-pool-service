@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { OpsAgentMarkdown } from '@/components/ops-agent/OpsAgentMarkdown';
 import {
   classifyOpsAgentError,
   OPS_AGENT_ERROR_MESSAGE_KEY,
@@ -197,11 +198,13 @@ export default function OpsAgentAssistant({
                 >
                   <div
                     className={cn(
-                      'max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm',
-                      isUser ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+                      'max-w-[85%] break-words rounded-lg px-3 py-2 text-sm',
+                      isUser
+                        ? 'whitespace-pre-wrap bg-primary text-primary-foreground'
+                        : 'bg-muted text-foreground',
                     )}
                   >
-                    {text}
+                    {isUser ? text : <OpsAgentMarkdown text={text} />}
                   </div>
                 </div>
               );
