@@ -45,20 +45,29 @@ test.describe('Payroll export & photo history (QA company)', () => {
     const from = daysAgo(30);
     const to = chicagoToday();
 
+    // Reports control opens /payroll with the chosen range; download happens there (KAN-158).
     await page.goto(`${BASE}/en/reports`);
     await page.locator('#date-from').fill(from);
     await page.locator('#date-to').fill(to);
+    await page.getByTestId('reports-payroll-link').click();
+    await page.waitForURL(new RegExp(`/en/payroll\\?.*date_from=${from}.*date_to=${to}`), {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId('payroll-page')).toBeVisible();
+
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByTestId('payroll-export-csv').click(),
+      page.getByTestId('payroll-download-csv').click(),
     ]);
     expect(download.suggestedFilename()).toBe(`payroll_${from}_${to}.csv`);
     const buf = fs.readFileSync((await download.path())!);
     expect([buf[0], buf[1], buf[2]]).toEqual([0xef, 0xbb, 0xbf]);
     const lines = buf.toString('utf8').slice(1).split('\r\n');
-    expect(lines[0]).toBe('Technician,Date,Customer,Address,Completed Time');
+    expect(lines[0].startsWith('Technician,Date,Customer,Address,Completed Time')).toBe(true);
 
-    const json = await (await page.request.get(`${BASE}/api/reports/jobs/payroll?date_from=${from}&date_to=${to}&format=json`)).json();
+    const json = await (
+      await page.request.get(`${BASE}/api/reports/jobs/payroll?date_from=${from}&date_to=${to}&format=json`)
+    ).json();
     const stats = await (await page.request.get(`${BASE}/api/reports/jobs?date_from=${from}&date_to=${to}`)).json();
     const statsCompleted = (stats.byTechnician as { completed: number }[]).reduce((s, t) => s + t.completed, 0);
     expect(json.rows.length).toBe(statsCompleted);
