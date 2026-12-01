@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-158 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) (property customer price / technician pay and price history, shipped); [KAN-157](https://agasocial.atlassian.net/browse/KAN-157) (priced extras on jobs, spec approved, **not merged**, not built by this ticket); [KAN-159](https://agasocial.atlassian.net/browse/KAN-159) (billing exceptions, later, out of scope); [KAN-205](https://agasocial.atlassian.net/browse/KAN-205) (customer invoicing, later); [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) (navigation, approved, not yet built); [KAN-214](https://agasocial.atlassian.net/browse/KAN-214) / [KAN-215](https://agasocial.atlassian.net/browse/KAN-215) (component kit and preview/confirm flow, awaiting approval, **not hard blockers**) |
-| **Status** | Approved — 1 Dec 2026, 1:25 PM CT (Gabriel, via Cadenza). Product code in progress. |
-| **PR** | Docs branch `docs/kan-158-payroll-export` only (this folder). No product-code PR yet. |
+| **Status** | Built — 1 Dec 2026, 2:44 PM CT |
+| **PR** | [#89](https://github.com/AGASocial/caicos-pool-service/pull/89) → `develop` (`1c256b6`); [#90](https://github.com/AGASocial/caicos-pool-service/pull/90) → `main` (`487494d`). |
 
 > Privacy: no customer data in this file. Details in Jira.
 >
@@ -526,9 +526,18 @@ Paths are planned and are written at implementation time.
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Payroll preview and export for completed jobs: `/payroll` behind `EntitlementGate` (`report.view`) with URL filters and a default previous Mon–Sun Chicago range; summary cards, per-technician totals, and a jobs table (cards at 375 px); CSV (UTF-8 BOM + CRLF) and two-sheet Excel via `exceljs` ^4.4.0 (server-only). The existing `GET /api/reports/jobs/payroll` gained optional `technician_id` / `route_id` (400 / company-scoped 404), `format=xlsx`, rate-as-of-scheduled-date from `cadenza_property_price_history`, integer-cent totals, and graceful extras (`42703` retry, `warnings: ['extras_unavailable']`). Unset technician pay is included with blank source cells, `$0.00` totals, and a “pay not set” count. Entry points: Payroll action on `/team`, and the Reports control now links to `/payroll` with the current range. No new sidebar item (KAN-213 had not landed). No migration. KAN-157 extras columns were not added or edited. No Vercel production env changes. No customer emails or real charges.
+- **PR:** [#89](https://github.com/AGASocial/caicos-pool-service/pull/89) → `develop` (`1c256b6`); [#90](https://github.com/AGASocial/caicos-pool-service/pull/90) → `main` (`487494d`).
+- **Production:** Vercel deploy `dpl_DuFfG9VhYywjtW6sPyAa5y4cLrjB` READY on `admin.cadenzaops.com`. Inspector: https://vercel.com/agasocial/cadenza.app/DuFfG9VhYywjtW6sPyAa5y4cLrjB
+- **Smoke (2026-12-01, America/Chicago):** `GET /login` → 307 to `/es/auth/login` (follow → 200 HTML login); `GET /api/billing/plans` → 200 (6 plans); unauthenticated `GET /api/reports/jobs/payroll` → 401.
+- **E2E:** Local Playwright `e2e/payroll-export.spec.ts` 3/3 against Development (QA / qa-billing tenants only, bundled Chromium). Video: https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-158-payroll-export.mp4 — screenshots `kan-158-375.png` and `kan-158-1280.png` on `e2e-media` (also copied to `/workspace/kan-158/` on the box). Login is trimmed from the public video.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-158
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:**
+  - Spreadsheet library is `exceljs` ^4.4.0, imported only from server modules. The 50 000-row cap is enforced in the API (422 `PAYROLL_TOO_LARGE`); coverage is the route unit test, not a live 50 000-row timing measurement.
+  - `next-intl`'s nested `@swc/helpers@0.5.24` was kept in the lockfile when adding exceljs.
+  - Page unit tests live under `admin-portal/src/app/[locale]/(dashboard)/payroll/__tests__/`.
+  - Filter apply copy reuses the existing `applyFilters` key (“Apply” / “Aplicar”) rather than a longer “Apply filters” string.
+  - Pagination aria-labels and the date column header are localized (`payroll_prevPage`, `payroll_nextPage`, `payroll_col_date`).
+  - `Navigation.tsx` was not changed; `Navigation.test.tsx` asserts there is no `/payroll` sidebar link.
+  - Preview CI on #89 did not run `payroll-export.spec.ts` (that job covers full-flow / billing only). Local payroll E2E was 3/3. Preview E2E failures were only the known flakes: `billing-dunning` and `billing-stripe` Free→Standard (webhook). `full-flow` including the live status board passed.
+  - The product PR also un-expired a date-hardcoded `seat-management` unit fixture (`currentPeriodEnd` 2026-12-01T00:00Z, which stopped counting as a paid period on 1 Dec 2026) and taught the billing QA cleanup helper to soft-delete jobs, reports, and routes before hard-delete. Some leftover `qa-billing-*` auth users still fail `deleteUser` because triggers reject hard deletes; that is a pre-existing cleanup gap, not a payroll regression.
