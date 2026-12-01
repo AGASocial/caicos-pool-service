@@ -29,4 +29,8 @@ export const queryKeys = {
   dashboard: {
     stats: ['dashboard', 'stats'] as const,
   },
+  payroll: {
+    preview: (filters: Record<string, string | undefined>) =>
+      ['payroll', 'preview', filters] as const,
+  },
 } as const;

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
-import { UserPlus, Users, Copy, Check, Link2, AlertTriangle } from 'lucide-react';
+import { UserPlus, Users, Copy, Check, Link2, AlertTriangle, Wallet } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { useTeam, useSetTeamMemberActive, useSeats, type TeamMember } from '@/lib/team';
 import { usePendingInvites, buildInviteRegisterUrl, type InviteCode } from '@/lib/invite-codes';
@@ -155,14 +155,22 @@ export default function TeamPage() {
         title={t('team')}
         description={t('teamDescription')}
         actions={
-          canInvite ? (
-            <Button asChild className="w-fit shrink-0">
-              <Link href="/team/invite">
-                <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
-                {t('inviteTeamMember')}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" className="w-fit shrink-0" data-testid="team-payroll-link">
+              <Link href="/payroll">
+                <Wallet className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t('payroll_openPayroll')}
               </Link>
             </Button>
-          ) : undefined
+            {canInvite ? (
+              <Button asChild className="w-fit shrink-0">
+                <Link href="/team/invite">
+                  <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t('inviteTeamMember')}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

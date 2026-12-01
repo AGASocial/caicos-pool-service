@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { lastNDaysRange } from '@/lib/date-week';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadingState } from '@/components/ui/loading-state';
 import { EntitlementGate } from '@/components/EntitlementGate';
-import { Download, Mail } from 'lucide-react';
+import { Mail, Wallet } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { PageHeader } from '@/components/ui/page-header';
 
@@ -38,7 +38,6 @@ type ReportsStats = {
 export default function ReportsPage() {
   const t = useTranslations();
 
-  const locale = useLocale();
   // Default: last 7 days (local dates, not UTC).
   const [defaultRange] = useState(() => lastNDaysRange(7));
 
@@ -131,20 +130,16 @@ export default function ReportsPage() {
             <Button onClick={handleApply} disabled={loading}>
               {loading ? t('loading') : t('applyFilters')}
             </Button>
-            <Button variant="outline" asChild data-testid="payroll-export-csv">
-              <a
-                href={`/api/reports/jobs/payroll?${new URLSearchParams({
+            <Button variant="outline" asChild data-testid="reports-payroll-link">
+              <Link
+                href={`/payroll?${new URLSearchParams({
                   date_from: dateFrom,
                   date_to: dateTo,
-                  format: 'csv',
-                  locale,
-                  tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago',
                 }).toString()}`}
-                download
               >
-                <Download className="mr-2 h-4 w-4" />
-                {t('payrollExportCsv')}
-              </a>
+                <Wallet className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t('payroll_openPayroll')}
+              </Link>
             </Button>
           </div>
           {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
