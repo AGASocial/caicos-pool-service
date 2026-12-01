@@ -405,7 +405,7 @@ export default function PayrollPage() {
                     <thead>
                       <tr className="border-b text-left">
                         <th className="pb-2 pr-3 font-medium text-muted-foreground">{t('payroll_technician')}</th>
-                        <th className="pb-2 pr-3 font-medium text-muted-foreground">{t('dateFrom')}</th>
+                        <th className="pb-2 pr-3 font-medium text-muted-foreground">{t('payroll_col_date')}</th>
                         <th className="pb-2 pr-3 font-medium text-muted-foreground">{t('customer')}</th>
                         <th className="pb-2 pr-3 font-medium text-muted-foreground">{t('payroll_route')}</th>
                         <th className="pb-2 pr-3 font-medium text-muted-foreground text-right">{t('payroll_col_customerPrice')}</th>
@@ -494,7 +494,7 @@ export default function PayrollPage() {
                         type="button"
                         variant="outline"
                         className="min-h-11"
-                        aria-label="Previous page"
+                        aria-label={t('payroll_prevPage')}
                         disabled={page <= 1}
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
                       >
@@ -504,7 +504,7 @@ export default function PayrollPage() {
                         type="button"
                         variant="outline"
                         className="min-h-11"
-                        aria-label="Next page"
+                        aria-label={t('payroll_nextPage')}
                         disabled={page >= pageCount}
                         onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
                       >

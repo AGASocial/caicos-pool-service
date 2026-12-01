@@ -762,5 +762,8 @@
   "opsAgentMention_role_owner": "Owner",
   "opsAgentMention_role_admin": "Admin",
   "opsAgentMention_role_operations": "Operations",
-  "opsAgentMention_role_technician": "Technician"
+  "opsAgentMention_role_technician": "Technician",
+  "payroll_col_date": "Date",
+  "payroll_prevPage": "Previous page",
+  "payroll_nextPage": "Next page"
 }
