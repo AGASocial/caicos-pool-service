@@ -55,6 +55,17 @@ export async function cleanupBillingQaUsers(
     if (error) console.warn(`cleanup ${table}: ${error.message}`);
   };
 
+  const softDelByCompany = async (table: string) => {
+    if (!safeCompanies.length) return;
+    const { error } = await admin.from(table).update({ is_deleted: true }).in('company_id', safeCompanies);
+    if (error) console.warn(`soft-delete ${table}: ${error.message}`);
+  };
+  // Triggers reject hard deletes on jobs, properties, and routes.
+  await softDelByCompany('cadenza_service_reports');
+  await softDelByCompany('cadenza_service_jobs');
+  await softDelByCompany('cadenza_properties');
+  await softDelByCompany('cadenza_routes');
+
   await del('cadenza_billing_invoices', 'user_id', ids);
   await del('cadenza_billing_payment_methods', 'user_id', ids);
   await del('cadenza_billing_subscriptions', 'user_id', ids);
@@ -71,6 +82,7 @@ export async function cleanupBillingQaUsers(
   await del('cadenza_service_reports', 'company_id', safeCompanies);
   await del('cadenza_service_jobs', 'company_id', safeCompanies);
   await del('cadenza_properties', 'company_id', safeCompanies);
+  await del('cadenza_routes', 'company_id', safeCompanies);
   await del('cadenza_customer_report_settings', 'company_id', safeCompanies);
 
   for (const u of users) {

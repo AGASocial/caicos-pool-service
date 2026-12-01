@@ -51,6 +51,12 @@ const bypassHeaders: Record<string, string> = process.env.VERCEL_AUTOMATION_BYPA
     }
   : {};
 
+async function hold(ms: number) {
+  if (process.env.PLAYWRIGHT_VIDEO === 'on' || process.env.RECORD_VIDEO) {
+    await new Promise((r) => setTimeout(r, ms));
+  }
+}
+
 async function fillSecret(locator: Locator, value: string) {
   await locator.evaluate((el, v) => {
     const input = el as HTMLInputElement;
@@ -206,14 +212,30 @@ test.afterAll(async () => {
 });
 
 test('office happy path: default range, preview, pay-not-set, CSV and xlsx', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const recordVideo =
+    process.env.PLAYWRIGHT_VIDEO === 'on' || Boolean(process.env.RECORD_VIDEO);
+  // Login in an unrecorded context so the public MP4 never includes the login form.
+  const loginCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const loginPage = await loginCtx.newPage();
+  await uiLogin(loginPage, OWNER_EMAIL);
+  const storageState = await loginCtx.storageState();
+  await loginCtx.close();
+
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    storageState,
+    ...(recordVideo
+      ? { recordVideo: { dir: 'test-results/kan158-video', size: { width: 1280, height: 800 } } }
+      : {}),
+  });
   openContexts.push(ctx);
   const page = await ctx.newPage();
-  await uiLogin(page, OWNER_EMAIL);
 
   await page.goto(`${BASE_URL}/en/payroll`);
   await expect(page.getByTestId('payroll-page')).toBeVisible({ timeout: 30_000 });
   await page.waitForURL(/date_from=/, { timeout: 15_000 });
+  await expect(page.getByTestId('payroll-summary-cards')).toBeVisible({ timeout: 30_000 });
+  await hold(1500);
 
   const today = chicagoYmd();
   const from = addDaysYmd(today, -7);
@@ -222,6 +244,7 @@ test('office happy path: default range, preview, pay-not-set, CSV and xlsx', asy
   await page.getByTestId('payroll-apply').click();
   await expect(page.getByTestId('payroll-summary-cards')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('payroll-card-missing-pay')).toContainText('1');
+  await hold(2000);
 
   const [csvDownload] = await Promise.all([
     page.waitForEvent('download'),
@@ -238,12 +261,19 @@ test('office happy path: default range, preview, pay-not-set, CSV and xlsx', asy
     page.getByTestId('payroll-download-xlsx').click(),
   ]);
   expect(xlsxDownload.suggestedFilename()).toMatch(/\.xlsx$/);
+  await hold(1000);
 
   fs.mkdirSync('test-results', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: path.join('test-results', 'kan-158-1280.png'), fullPage: true });
+  await hold(1500);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.screenshot({ path: path.join('test-results', 'kan-158-375.png'), fullPage: true });
+  await hold(2000);
+  // Restore desktop size, then close so the recording is flushed to disk.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await hold(800);
+  await ctx.close();
 });
 
 test('entry points from /team and /reports; no sidebar /payroll item', async ({ browser }) => {
