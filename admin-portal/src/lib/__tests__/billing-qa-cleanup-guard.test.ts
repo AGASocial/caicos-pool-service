@@ -15,6 +15,7 @@ function mockAdmin(profiles: { id: string; company_id: string }[]) {
       }),
     }),
     delete: () => ({ in: (_c: string, vals: string[]) => { deletes.push({ table, vals }); return Promise.resolve({ error: null }); } }),
+    update: () => ({ in: (_c: string, vals: string[]) => { deletes.push({ table: `${table}:soft`, vals }); return Promise.resolve({ error: null }); } }),
   });
   const admin = {
     from,
