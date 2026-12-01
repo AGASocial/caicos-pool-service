@@ -374,7 +374,7 @@ describe('seat-management', () => {
         status: 'active',
         quantity: 2,
         providerSubscriptionId: 'sub_stripe_1',
-        currentPeriodEnd: new Date('2026-12-01T00:00:00.000Z'),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       });
       getPlan.mockResolvedValue({
         id: 'plan_standard_month',
@@ -382,11 +382,12 @@ describe('seat-management', () => {
         features: {},
       });
 
+      const periodEndIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       const pending = [
         {
           id: 'tech-1',
           full_name: 'Ana',
-          scheduled_deactivation_at: '2026-12-01T00:00:00.000Z',
+          scheduled_deactivation_at: periodEndIso,
         },
       ];
       const supabase = mockSupabase({ activeCount: 3, pending });

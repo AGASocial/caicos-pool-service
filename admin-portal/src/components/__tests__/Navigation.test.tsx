@@ -43,6 +43,8 @@ describe('Navigation (KAN-212 section headers)', () => {
     expect(hrefsIn('Clients')).toEqual(['/properties']);
     expect(hrefsIn('Team & payroll')).toEqual(['/team']);
     expect(hrefsIn('Reports')).toEqual(['/reports', '/reports/deliveries']);
+    expect(screen.queryByRole('link', { name: /payroll|nómina/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === '/payroll')).toBe(false);
     expect(screen.getAllByRole('link')).toHaveLength(8);
     expect(screen.queryByRole('link', { name: /plan & subscription/i })).not.toBeInTheDocument();
   });
