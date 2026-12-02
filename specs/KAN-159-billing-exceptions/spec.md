@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-159 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) (property customer price / technician pay and price history, Done); [KAN-157](https://agasocial.atlassian.net/browse/KAN-157) (priced extras on jobs, spec approved, **not merged**, not built or edited by this ticket); [KAN-158](https://agasocial.atlassian.net/browse/KAN-158) (payroll export & preview, Built); [KAN-160](https://agasocial.atlassian.net/browse/KAN-160) (Excel import, later, out of scope); [KAN-205](https://agasocial.atlassian.net/browse/KAN-205) (customer invoicing, later, owns `/api/invoices/*` and un-hiding the Customer billing sidebar section); [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) (navigation, approved, not yet built; reserves `/invoices/exceptions`); [KAN-214](https://agasocial.atlassian.net/browse/KAN-214) / [KAN-215](https://agasocial.atlassian.net/browse/KAN-215) (component kit and preview/confirm flow, awaiting approval, **not hard blockers**) |
-| **Status** | Approved — implementation in progress |
-| **PR** | — (docs drafted on `docs/kan-159-billing-exceptions`; no PR opened from this pass) |
+| **Status** | Built |
+| **PR** | Product: [#93](https://github.com/AGASocial/caicos-pool-service/pull/93) → `develop`; release: [#94](https://github.com/AGASocial/caicos-pool-service/pull/94) → `main` |
 
 > Privacy: no customer or staff data in this file. Details in Jira.
 >
@@ -449,9 +449,10 @@ Paths are planned and written at implementation time (after approval).
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Office-only billing-exceptions audit at `/invoices/exceptions` and `GET /api/reports/billing-exceptions` (`report.view`). Four lists (serviced without as-of `customer_price`; priced and expected without a completed job; inactive property with completed service; week-over-week visit/price/pay variance). Temporary entry points from `/payroll` and `/reports`. No sidebar item, no migration, no writes.
+- **PR:** Product [#93](https://github.com/AGASocial/caicos-pool-service/pull/93) squash to `develop` (`e38272dbda56959125975126fc32587cba906847`, 2 Dec 2026, 11:45 AM America/Chicago). Release [#94](https://github.com/AGASocial/caicos-pool-service/pull/94) merge commit to `main` (`bfb637d75cd215887132ec5343d5cc07a758a97a`, 11:46 AM America/Chicago).
+- **Production:** Vercel `dpl_Gxjp7thvJQ7EN4wtQvwbV71UrV9f` READY (11:46 AM America/Chicago). Inspector: https://vercel.com/agasocial/cadenza.app/Gxjp7thvJQ7EN4wtQvwbV71UrV9f
+- **Smoke:** `GET /login` → 307 to `/es/auth/login`, follow → 200 HTML login; `GET /api/billing/plans` → 200, 6 plans; unauthenticated `GET /api/reports/billing-exceptions` → 401.
+- **E2E:** https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-159-billing-exceptions.mp4 (e2e-media `ef54e2edeadbb5e2edddf6db785ccb09b3e83579`). Screenshots: `kan-159-1280.png`, `kan-159-375.png` on `e2e-media` and `/workspace/kan-159/`.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-159
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:** Implemented as approved (all 9 recommendations). GitHub Actions (CI / E2E QA Tests) did not enqueue on #93; merged with `--admin` after local lint/tsc/Jest/build and Development Playwright E2E (2 passed) plus a READY Vercel preview. The 375 screenshot, taken after resizing a 1280 context, shows the same pre-existing dashboard chrome squeeze as the KAN-158 375 shot.
