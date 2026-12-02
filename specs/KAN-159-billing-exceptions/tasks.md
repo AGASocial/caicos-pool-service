@@ -2,7 +2,7 @@
 
 Jira: https://agasocial.atlassian.net/browse/KAN-159
 
-> Status: **Approved — implementation in progress** (Gabriel approved all 9 recommendations on 2 Dec 2026, 11:18 AM CT). No migration is proposed. KAN-157 is not edited or applied from this ticket.
+> Status: **Built** (Gabriel approved all 9 recommendations on 2 Dec 2026, 11:18 AM CT). No migration is proposed. KAN-157 is not edited or applied from this ticket.
 
 ## Docs (this branch: `docs/kan-159-billing-exceptions`)
 
@@ -11,7 +11,7 @@ Jira: https://agasocial.atlassian.net/browse/KAN-159
 - [x] Decision log (`decisions.md`, ADR-001..009, all `Proposed`)
 - [x] Tasks linked to Jira (`tasks.md`)
 - [x] Spec approved by Gabriel (record answers to open questions in `spec.md`; flip ADRs to `Accepted`)
-- [ ] Add KAN-159 row to `specs/README.md` when a docs PR merges (not edited in this draft)
+- [x] Add KAN-159 row to `specs/README.md`
 
 ## Implementation (only after Gabriel's approval)
 
@@ -25,9 +25,9 @@ Jira: https://agasocial.atlassian.net/browse/KAN-159
 - [x] Unit, route, and component tests mapped to AC-1..12 (including `Navigation.test.tsx` asserting no `/invoices/exceptions` sidebar link while 213+205 unshipped, and i18n parity)
 - [x] `web-design-guidelines` and `cadenza-ux` review on new UI files
 - [x] `npm run lint`, `tsc`, `npm test`, `npm run build` in `admin-portal/` (build gate)
-- [ ] Playwright E2E `admin-portal/e2e/billing-exceptions.spec.ts` against Development, QA / `qa-billing` tenants only, known-bad fixtures, no customer email, no real charges; screenshots at 375 and 1280; MP4 on `e2e-media` embedded in the **product** PR (not this docs branch)
-- [ ] Product PR to `develop`, then `develop` → `main`; Vercel production READY; smoke `/login`, `/api/billing/plans`, and unauthenticated `GET /api/reports/billing-exceptions` → 401
-- [ ] Fill **As built** in `spec.md`, update status and Jira
+- [x] Playwright E2E `admin-portal/e2e/billing-exceptions.spec.ts` against Development, QA / `qa-billing` tenants only, known-bad fixtures, no customer email, no real charges; screenshots at 375 and 1280; MP4 on `e2e-media` embedded in the **product** PR (not this docs branch)
+- [x] Product PR to `develop`, then `develop` → `main`; Vercel production READY; smoke `/login`, `/api/billing/plans`, and unauthenticated `GET /api/reports/billing-exceptions` → 401
+- [x] Fill **As built** in `spec.md`, update status and Jira
 
 ## Follow-ups owned by other tickets (not this one)
 
