@@ -16,13 +16,13 @@ Jira: https://agasocial.atlassian.net/browse/KAN-160
 ## Implementation (only after approval)
 
 - [x] Verify existing `cadenza_property_price_history` CHECK constraint names on the shared database; add migration + rollback files under `supabase/migrations/` and apply via the Supabase MCP (`apply_migration`, name `property_spreadsheet_import`, remote version `20261202175613`, 2 Dec 2026, 11:56 AM America/Chicago). Rollback + live constraint backup: `supabase/migrations/rollback/20261202180000_property_spreadsheet_import_rollback.sql`
-- [ ] Pure helpers: `src/lib/property-import.ts` (CSV/XLSX parsing, validation, blank vs `CLEAR`, diffing, `computeImportPreviewToken`) and `src/lib/property-export.ts` (server-only `exceljs` `.xlsx` with `Properties` + `Instructions` sheets, `.csv` with BOM/CRLF/neutralization)
-- [ ] API routes: `GET /api/properties/export`, `POST /api/properties/import/preview`, `POST /api/properties/import/apply` (office-only, user JWT, company-scoped, `Cache-Control: no-store`, read-only handling, `409 STALE_PREVIEW`, `503 SCHEMA_PENDING`)
-- [ ] Admin UI: **Exportar / Export** and **Importar / Import** actions on `/properties` `PageHeader`; new `/properties/import` page (use KAN-215 only if already on `develop`, else mirror `/properties/price-bulk`); `source = 'import'` label in `PropertyPricing.tsx`; `Navigation.tsx` unchanged
-- [ ] i18n en/es keys: `propertyImport_*`, `propertyExport_*`, `pricing_source_import`
-- [ ] Unit, route, component, `Navigation.test.tsx`, and i18n parity tests mapped to AC-1..12 and AC-UX-1..5
-- [ ] Run `web-design-guidelines` and `.cursor/skills/cadenza-ux` on new UI files
-- [ ] `npm run lint`, `tsc`, `npm test`, `npm run build` in `admin-portal/` (build gate)
+- [x] Pure helpers: `src/lib/property-import.ts` (CSV/XLSX parsing, validation, blank vs `CLEAR`, diffing, `computeImportPreviewToken`) and `src/lib/property-export.ts` (server-only `exceljs` `.xlsx` with `Properties` + `Instructions` sheets, `.csv` with BOM/CRLF/neutralization)
+- [x] API routes: `GET /api/properties/export`, `POST /api/properties/import/preview`, `POST /api/properties/import/apply` (office-only, user JWT, company-scoped, `Cache-Control: no-store`, read-only handling, `409 STALE_PREVIEW`, `503 SCHEMA_PENDING`)
+- [x] Admin UI: **Exportar / Export** and **Importar / Import** actions on `/properties` `PageHeader`; new `/properties/import` page (use KAN-215 only if already on `develop`, else mirror `/properties/price-bulk`); `source = 'import'` label in `PropertyPricing.tsx`; `Navigation.tsx` unchanged
+- [x] i18n en/es keys: `propertyImport_*`, `propertyExport_*`, `pricing_source_import`
+- [x] Unit, route, component, `Navigation.test.tsx`, and i18n parity tests mapped to AC-1..12 and AC-UX-1..5
+- [x] Run `web-design-guidelines` and `.cursor/skills/cadenza-ux` on new UI files
+- [x] `npm run lint`, `tsc`, `npm test`, `npm run build` in `admin-portal/` (build gate)
 - [ ] Playwright E2E `admin-portal/e2e/property-import.spec.ts` against Development (QA / `qa-billing` tenants only, known fixtures, no customer email, no real charges); screenshots at 375 and 1280 px; MP4 pushed to `e2e-media` and embedded in the **product** PR
 - [ ] Product PR to `develop`, then `develop` → `main`; confirm Vercel production READY and run smoke checks
 - [ ] Fill **As built** in `spec.md`, update status to Built, move Jira KAN-160 to Done
