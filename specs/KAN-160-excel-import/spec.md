@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-160 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) (per-property customer price / technician pay, price history, and `/properties/price-bulk`, Done); [KAN-158](https://agasocial.atlassian.net/browse/KAN-158) (payroll export; `exceljs` ^4.4.0 already in `admin-portal`, Built); [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) (navigation IA, approved, not yet built — **Importar / Import** is reserved as a `/properties` list action, hidden until this ticket); [KAN-215](https://agasocial.atlassian.net/browse/KAN-215) (shared preview/confirm/result flow, awaiting approval, **not a hard blocker** — use only if already on `develop` at implementation time) |
-| **Status** | Approved — implementation in progress |
-| **PR** | — (docs drafted on `docs/kan-160-excel-import`; no PR opened from this pass) |
+| **Status** | Built |
+| **PR** | Product: [#97](https://github.com/AGASocial/caicos-pool-service/pull/97) → `develop`; release: [#98](https://github.com/AGASocial/caicos-pool-service/pull/98) → `main` |
 
 > Privacy: no customer or staff data in this file. Details in Jira.
 >
@@ -440,9 +440,11 @@ Status: **Approved by Gabriel (2 Dec 2026, 11:18 AM CT) — all 10 recommendatio
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Office-only Excel/CSV export and update-only import at `/properties/import` and `GET /api/properties/export`, `POST /api/properties/import/preview`, `POST /api/properties/import/apply`. Match by `property_id` only; blank leaves a field unchanged; `CLEAR` clears nullable fields; partial apply of valid rows after confirm. Price history uses `source = 'import'` and a shared `batch_id`. Export/Import actions on `/properties` `PageHeader`. No sidebar item. `gate_code` and `is_shared` are excluded.
+- **PR:** Product [#97](https://github.com/AGASocial/caicos-pool-service/pull/97) squash to `develop` (`a54264a15dda522e42ab788e1e780b4747739600`, 2 Dec 2026, 12:12 PM America/Chicago). Release [#98](https://github.com/AGASocial/caicos-pool-service/pull/98) merge commit to `main` (`39c31a7e04e057995315b9dab7607c9c5a9380ae`, 12:12:53 PM America/Chicago).
+- **Production:** Vercel `dpl_Ae76DvpetWpraaYCYhv7bZpieSmN` READY (12:14:03 PM America/Chicago). Inspector: https://vercel.com/agasocial/cadenza.app/Ae76DvpetWpraaYCYhv7bZpieSmN
+- **Smoke:** `GET /login` → 307 to `/es/auth/login`, follow → 200 HTML login; `GET /api/billing/plans` → 200, 6 plans; unauthenticated `GET /api/properties/export`, `POST /api/properties/import/preview`, and `POST /api/properties/import/apply` → 401.
+- **E2E:** https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-160-excel-import.mp4 (e2e-media `7162f247cdd2b59410cbb54a6e3c92668beb30e3`; 8.84s, 1280×800, login not in the recording). Screenshots: `kan-160-1280.png`, `kan-160-375.png` on `e2e-media` and `/workspace/kan-160/`.
+- **Migration:** Local `supabase/migrations/20261202180000_property_spreadsheet_import.sql`. Live CHECKs verified on ejhrfnauifgvopshnnuv before apply: `cadenza_property_price_history_source_check`, `cadenza_property_price_history_batch_chk` (matched the plan). Applied via Supabase `apply_migration`, name `property_spreadsheet_import`, remote version `20261202175613` (11:56 AM America/Chicago). Rollback + constraint backup: `supabase/migrations/rollback/20261202180000_property_spreadsheet_import_rollback.sql`.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-160
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:** Implemented as approved (all 10 recommendations, including the migration). GitHub Actions did not enqueue on #97; merged with `--admin` after local lint/tsc/Jest/build, Development Playwright E2E (4 passed), and a READY Vercel preview. The 375 screenshot, taken after resizing a 1280 context, shows the same pre-existing dashboard chrome squeeze as the KAN-158 and KAN-159 375 shots.
