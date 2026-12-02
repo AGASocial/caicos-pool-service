@@ -48,6 +48,9 @@ describe('Navigation (KAN-212 section headers)', () => {
     expect(
       screen.getAllByRole('link').some((a) => a.getAttribute('href') === '/invoices/exceptions'),
     ).toBe(false);
+    expect(
+      screen.getAllByRole('link').some((a) => a.getAttribute('href') === '/properties/import'),
+    ).toBe(false);
     expect(screen.getAllByRole('link')).toHaveLength(8);
     expect(screen.queryByRole('link', { name: /plan & subscription/i })).not.toBeInTheDocument();
   });

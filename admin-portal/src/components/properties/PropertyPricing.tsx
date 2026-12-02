@@ -10,7 +10,7 @@ type HistoryRow = {
   field: 'customer_price' | 'technician_pay';
   old_value: PriceAmount;
   new_value: PriceAmount;
-  source: 'manual' | 'bulk';
+  source: 'manual' | 'bulk' | 'import';
   batch_id: string | null;
   changed_by_name: string | null;
   created_at: string;
@@ -110,8 +110,14 @@ export function PropertyPricing({
                         {formatUsd(row.old_value, notSet)} → {formatUsd(row.new_value, notSet)}
                       </td>
                       <td className="py-2 pr-4">
-                        {t(row.source === 'bulk' ? 'pricing_source_bulk' : 'pricing_source_manual')}
-                        {row.source === 'bulk' && row.batch_id && (
+                        {t(
+                          row.source === 'bulk'
+                            ? 'pricing_source_bulk'
+                            : row.source === 'import'
+                              ? 'pricing_source_import'
+                              : 'pricing_source_manual',
+                        )}
+                        {(row.source === 'bulk' || row.source === 'import') && row.batch_id && (
                           <span className="block font-mono text-xs text-muted-foreground" title={row.batch_id}>
                             {t('pricing_batch')}: {row.batch_id}
                           </span>
