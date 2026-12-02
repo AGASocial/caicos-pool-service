@@ -154,8 +154,24 @@ export default function PayrollPage() {
     }
   }
 
+  const exceptionsHref = `/invoices/exceptions?${new URLSearchParams({
+    date_from: filters?.dateFrom ?? draftFrom,
+    date_to: filters?.dateTo ?? draftTo,
+  }).toString()}`;
+
   const downloadActions = (
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+      <Button
+        variant="outline"
+        className="w-full min-h-11 sm:w-auto"
+        asChild
+        data-testid="payroll-exceptions-link"
+      >
+        <Link href={exceptionsHref}>
+          <AlertTriangle className="mr-2 h-4 w-4" aria-hidden="true" />
+          {t('billingExceptions_navShort')}
+        </Link>
+      </Button>
       <Button
         type="button"
         variant="outline"
