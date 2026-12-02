@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadingState } from '@/components/ui/loading-state';
 import { EntitlementGate } from '@/components/EntitlementGate';
-import { Mail, Wallet } from 'lucide-react';
+import { AlertTriangle, Mail, Wallet } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { PageHeader } from '@/components/ui/page-header';
 
@@ -139,6 +139,17 @@ export default function ReportsPage() {
               >
                 <Wallet className="mr-2 h-4 w-4" aria-hidden="true" />
                 {t('payroll_openPayroll')}
+              </Link>
+            </Button>
+            <Button variant="outline" asChild data-testid="reports-exceptions-link">
+              <Link
+                href={`/invoices/exceptions?${new URLSearchParams({
+                  date_from: dateFrom,
+                  date_to: dateTo,
+                }).toString()}`}
+              >
+                <AlertTriangle className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t('billingExceptions_openLink')}
               </Link>
             </Button>
           </div>
