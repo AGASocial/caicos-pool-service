@@ -2,7 +2,7 @@
 
 Jira: https://agasocial.atlassian.net/browse/KAN-160
 
-> Status: **Approved — implementation in progress.** Gabriel approved the spec and migration on 2 Dec 2026, 11:18 AM America/Chicago.
+> Status: **Built.**
 
 ## Docs (this branch)
 
@@ -11,7 +11,7 @@ Jira: https://agasocial.atlassian.net/browse/KAN-160
 - [x] Decision log (`decisions.md`: ADR-001..008, all Proposed)
 - [x] Tasks linked to Jira (`tasks.md`)
 - [x] Spec and proposed migration approved by Gabriel (2 Dec 2026, 11:18 AM America/Chicago; ADRs Accepted)
-- [ ] Add KAN-160 row to `specs/README.md` when the docs PR merges (not edited in this draft)
+- [x] Add KAN-160 row to `specs/README.md`
 
 ## Implementation (only after approval)
 
@@ -23,9 +23,9 @@ Jira: https://agasocial.atlassian.net/browse/KAN-160
 - [x] Unit, route, component, `Navigation.test.tsx`, and i18n parity tests mapped to AC-1..12 and AC-UX-1..5
 - [x] Run `web-design-guidelines` and `.cursor/skills/cadenza-ux` on new UI files
 - [x] `npm run lint`, `tsc`, `npm test`, `npm run build` in `admin-portal/` (build gate)
-- [ ] Playwright E2E `admin-portal/e2e/property-import.spec.ts` against Development (QA / `qa-billing` tenants only, known fixtures, no customer email, no real charges); screenshots at 375 and 1280 px; MP4 pushed to `e2e-media` and embedded in the **product** PR
-- [ ] Product PR to `develop`, then `develop` → `main`; confirm Vercel production READY and run smoke checks
-- [ ] Fill **As built** in `spec.md`, update status to Built, move Jira KAN-160 to Done
+- [x] Playwright E2E `admin-portal/e2e/property-import.spec.ts` against Development (QA / `qa-billing` tenants only, known fixtures, no customer email, no real charges); screenshots at 375 and 1280 px; MP4 pushed to `e2e-media` and embedded in the **product** PR
+- [x] Product PR to `develop`, then `develop` → `main`; confirm Vercel production READY and run smoke checks
+- [x] Fill **As built** in `spec.md`, update status to Built, move Jira KAN-160 to Done
 
 ## Follow-ups owned by other tickets (not this one)
 
