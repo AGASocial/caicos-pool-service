@@ -5,7 +5,7 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-160 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) (per-property customer price / technician pay, price history, and `/properties/price-bulk`, Done); [KAN-158](https://agasocial.atlassian.net/browse/KAN-158) (payroll export; `exceljs` ^4.4.0 already in `admin-portal`, Built); [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) (navigation IA, approved, not yet built — **Importar / Import** is reserved as a `/properties` list action, hidden until this ticket); [KAN-215](https://agasocial.atlassian.net/browse/KAN-215) (shared preview/confirm/result flow, awaiting approval, **not a hard blocker** — use only if already on `develop` at implementation time) |
-| **Status** | Drafted — awaiting Gabriel's approval |
+| **Status** | Approved — implementation in progress |
 | **PR** | — (docs drafted on `docs/kan-160-excel-import`; no PR opened from this pass) |
 
 > Privacy: no customer or staff data in this file. Details in Jira.
@@ -433,6 +433,10 @@ Paths are planned and written at implementation time.
 | AC-11 | `apply/__tests__/route.test.ts` — mocked `42883` / `PGRST202` returns `503 SCHEMA_PENDING` |
 | AC-12 | i18n parity test for `propertyImport_*`, `propertyExport_*`, `pricing_source_import` in `en.json` and `es.json` |
 | AC-UX-1…5 | `Navigation.test.tsx` (no `/properties/import` sidebar link), `PropertiesClient.test.tsx`, import page component tests, `e2e/property-import.spec.ts` at 375 and 1280 px, `web-design-guidelines` + `cadenza-ux` |
+
+## Approval
+
+Status: **Approved by Gabriel (2 Dec 2026, 11:18 AM CT) — all 10 recommendations accepted as proposed, including the migration.** Live `cadenza_property_price_history` CHECK names were verified on ejhrfnauifgvopshnnuv before apply (see `plan.md`).
 
 ## As built
 

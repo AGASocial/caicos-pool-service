@@ -1,12 +1,12 @@
 # KAN-160 — Decision log
 
-ADR-style entries. Chronological. Every ADR below is **Proposed** until Gabriel approves `spec.md`.
+ADR-style entries. Chronological. Every ADR below is **Accepted**. Gabriel approved `spec.md` and all 10 recommendations, including the proposed migration, on 2 Dec 2026, 11:18 AM America/Chicago.
 
 ---
 
 ## ADR-001: Update-only import matched strictly by `property_id`
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -31,7 +31,7 @@ Option 1. v1 is update-only and matches strictly by `property_id`. Missing, malf
 
 ## ADR-002: Blank cell leaves value unchanged; explicit `CLEAR` sentinel clears nullable fields
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -55,7 +55,7 @@ Option 2. Blank or omitted cells are no-ops. Typing `CLEAR` (case-insensitive) c
 
 ## ADR-003: Partial apply of valid rows after explicit confirm; no silent skips
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -79,7 +79,7 @@ Option 2. Preview always surfaces every row error. The office can confirm **Appl
 
 ## ADR-004: Supported round-trip column set (excluding `gate_code` and `is_shared`)
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -103,7 +103,7 @@ Option 2. Unknown columns on import produce a file-level warning in preview and 
 
 ## ADR-005: Dedicated `/api/properties/export`, `/import/preview`, and `/import/apply` endpoints
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -127,7 +127,7 @@ Option 2. Export defaults to `format=xlsx` and `active_only=false` (so inactive 
 
 ## ADR-006: Proposed migration for `source = 'import'` and atomic `apply_property_spreadsheet_import` RPC
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -151,7 +151,7 @@ Option 2. Apply + price history happen in one transaction with `FOR UPDATE` row 
 
 ## ADR-007: Accept `.xlsx` and `.csv`; default export `.xlsx` via existing `exceljs`; 2 MB / 5000-row cap
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -175,7 +175,7 @@ Option 2. On `.xlsx` import, read the `Properties` sheet if present, else the fi
 
 ## ADR-008: List actions on `/properties` and `/properties/import` page; no new sidebar item; KAN-215 optional
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 

@@ -41,7 +41,10 @@ Sequence for the product PR (after approval):
 
 > **Shared DB notice:** Production and Development share one Supabase database. Do **not** add any file under `supabase/` and do **not** apply this migration until Gabriel approves `spec.md` and this SQL.
 >
-> **Pre-apply check:** Confirm the exact CHECK constraint names on `public.cadenza_property_price_history` against the live schema (`cadenza_property_price_history_source_check` and `cadenza_property_price_history_batch_chk`) before running.
+> **Pre-apply check (done 2 Dec 2026, 11:55 AM America/Chicago):** Live names on ejhrfnauifgvopshnnuv are `cadenza_property_price_history_source_check` (`CHECK (source = ANY (ARRAY['manual'::text, 'bulk'::text]))`) and `cadenza_property_price_history_batch_chk` (`CHECK ((source = 'bulk'::text) = (batch_id IS NOT NULL))`). They match this plan. History had 0 rows (0 with `source = 'import'`); `apply_property_spreadsheet_import` did not exist. SQL and rollback were left unchanged aside from the live backup header in the rollback file.
+
+**Applied:** Supabase MCP `apply_migration` on ejhrfnauifgvopshnnuv, name `property_spreadsheet_import`, remote version `20261202175613` (2 Dec 2026, 11:56 AM America/Chicago). Local file: `supabase/migrations/20261202180000_property_spreadsheet_import.sql`. Post-apply CHECKs: `source_check` allows `manual|bulk|import`; `batch_chk` requires `batch_id` iff `source IN ('bulk','import')`.
+
 
 ### Forward SQL (proposed)
 

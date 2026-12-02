@@ -2,7 +2,7 @@
 
 Jira: https://agasocial.atlassian.net/browse/KAN-160
 
-> Status: **Drafted — awaiting Gabriel's approval.** No product code or migration is added or applied from this docs branch.
+> Status: **Approved — implementation in progress.** Gabriel approved the spec and migration on 2 Dec 2026, 11:18 AM America/Chicago.
 
 ## Docs (this branch)
 
@@ -10,12 +10,12 @@ Jira: https://agasocial.atlassian.net/browse/KAN-160
 - [x] Technical plan (`plan.md`: architecture, proposed migration SQL + rollback, risks, test plan, rollout)
 - [x] Decision log (`decisions.md`: ADR-001..008, all Proposed)
 - [x] Tasks linked to Jira (`tasks.md`)
-- [ ] Spec and proposed migration approved by Gabriel (record answers in `spec.md`; set ADRs to Accepted)
+- [x] Spec and proposed migration approved by Gabriel (2 Dec 2026, 11:18 AM America/Chicago; ADRs Accepted)
 - [ ] Add KAN-160 row to `specs/README.md` when the docs PR merges (not edited in this draft)
 
 ## Implementation (only after approval)
 
-- [ ] Verify existing `cadenza_property_price_history` CHECK constraint names on the shared database; add migration + rollback files under `supabase/migrations/` and apply via the normal migration process
+- [x] Verify existing `cadenza_property_price_history` CHECK constraint names on the shared database; add migration + rollback files under `supabase/migrations/` and apply via the Supabase MCP (`apply_migration`, name `property_spreadsheet_import`, remote version `20261202175613`, 2 Dec 2026, 11:56 AM America/Chicago). Rollback + live constraint backup: `supabase/migrations/rollback/20261202180000_property_spreadsheet_import_rollback.sql`
 - [ ] Pure helpers: `src/lib/property-import.ts` (CSV/XLSX parsing, validation, blank vs `CLEAR`, diffing, `computeImportPreviewToken`) and `src/lib/property-export.ts` (server-only `exceljs` `.xlsx` with `Properties` + `Instructions` sheets, `.csv` with BOM/CRLF/neutralization)
 - [ ] API routes: `GET /api/properties/export`, `POST /api/properties/import/preview`, `POST /api/properties/import/apply` (office-only, user JWT, company-scoped, `Cache-Control: no-store`, read-only handling, `409 STALE_PREVIEW`, `503 SCHEMA_PENDING`)
 - [ ] Admin UI: **Exportar / Export** and **Importar / Import** actions on `/properties` `PageHeader`; new `/properties/import` page (use KAN-215 only if already on `develop`, else mirror `/properties/price-bulk`); `source = 'import'` label in `PropertyPricing.tsx`; `Navigation.tsx` unchanged
