@@ -5,7 +5,7 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-159 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) (property customer price / technician pay and price history, Done); [KAN-157](https://agasocial.atlassian.net/browse/KAN-157) (priced extras on jobs, spec approved, **not merged**, not built or edited by this ticket); [KAN-158](https://agasocial.atlassian.net/browse/KAN-158) (payroll export & preview, Built); [KAN-160](https://agasocial.atlassian.net/browse/KAN-160) (Excel import, later, out of scope); [KAN-205](https://agasocial.atlassian.net/browse/KAN-205) (customer invoicing, later, owns `/api/invoices/*` and un-hiding the Customer billing sidebar section); [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) (navigation, approved, not yet built; reserves `/invoices/exceptions`); [KAN-214](https://agasocial.atlassian.net/browse/KAN-214) / [KAN-215](https://agasocial.atlassian.net/browse/KAN-215) (component kit and preview/confirm flow, awaiting approval, **not hard blockers**) |
-| **Status** | Drafted — awaiting Gabriel's approval |
+| **Status** | Approved — implementation in progress |
 | **PR** | — (docs drafted on `docs/kan-159-billing-exceptions`; no PR opened from this pass) |
 
 > Privacy: no customer or staff data in this file. Details in Jira.
@@ -406,7 +406,7 @@ Out of scope for this ticket. When an ops-agent tool is added later (Phase C), i
 
 ## Open questions for Gabriel
 
-Status: **Awaiting Gabriel's approval.** Each item includes a recommendation.
+Status: **Approved by Gabriel (2 Dec 2026, 11:18 AM CT) — all 9 recommendations accepted as proposed.**
 
 1. **Navigation entry points:** Temporary links on `/payroll` and `/reports` pointing to the reserved `/invoices/exceptions` route (leaving `Navigation.tsx` untouched until KAN-213 + KAN-205 un-hide **Customer billing**), vs waiting for KAN-205 to expose **Excepciones** in the sidebar?
    - **Recommendation:** Ship temporary links on `/payroll` and `/reports` now, using the reserved `/invoices/exceptions` route, and do not un-hide **Customer billing** until KAN-205.

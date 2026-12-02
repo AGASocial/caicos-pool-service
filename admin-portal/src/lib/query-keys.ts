@@ -33,4 +33,8 @@ export const queryKeys = {
     preview: (filters: Record<string, string | undefined>) =>
       ['payroll', 'preview', filters] as const,
   },
+  billingExceptions: {
+    list: (filters: Record<string, string | undefined>) =>
+      ['billing-exceptions', 'list', filters] as const,
+  },
 } as const;

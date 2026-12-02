@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-159 |
-| **Status** | Drafted — awaiting Gabriel's approval |
+| **Status** | Approved — implementation in progress |
 
 ## Approach
 

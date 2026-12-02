@@ -2,13 +2,13 @@
 
 ADR-style entries. Chronological.
 
-**Status:** Drafted — awaiting Gabriel's approval. Every ADR below is **Proposed** until Gabriel approves `spec.md`.
+**Status:** Approved by Gabriel (2 Dec 2026, 11:18 AM CT). Every ADR below is **Accepted**.
 
 ---
 
 ## ADR-001: Use the reserved `/invoices/exceptions` page route
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -33,7 +33,7 @@ Option 2. The page lives at `/invoices/exceptions` with `PageHeader`, `Entitleme
 
 ## ADR-002: No new sidebar item; temporary entry points from `/payroll` and `/reports`
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -58,7 +58,7 @@ Option 2. While KAN-213 + KAN-205 have not made **Facturación al cliente** visi
 
 ## ADR-003: Reuse `report.view` entitlement (office-only)
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -83,7 +83,7 @@ Option 2. Both page and API require `report.view` (401 unauthenticated, 403 tech
 
 ## ADR-004: API at `GET /api/reports/billing-exceptions` (not `/api/invoices/*`)
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -107,7 +107,7 @@ Option 2. Returns JSON with counts and lists (all four types or one filtered `ty
 
 ## ADR-005: Serviced without a price uses as-of `customer_price`; extras do not substitute
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -131,7 +131,7 @@ Option 2. Completed, not-deleted jobs in the range where `customer_price` as of 
 
 ## ADR-006: Priced without service is expected-only; skipped/cancelled jobs count
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -155,7 +155,7 @@ Option 2. Weekly (`day_of_week`) and monthly (`week_ordinal` + `day_of_week`) ro
 
 ## ADR-007: Inactive client with service checks completed, not-deleted jobs on `is_active = false` properties
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -179,7 +179,7 @@ Option 2. Focuses the Friday billing audit on actual completed work that may nee
 
 ## ADR-008: Week-over-week variance compares equal-length periods with ≥ 1 visit or ≥ $0.01 threshold
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -203,7 +203,7 @@ Option 2. Compares `[date_from, date_to]` ($N$ days) against the immediately pre
 
 ## ADR-009: Purely computed, read-only; no dismissal, no migration, no export
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
