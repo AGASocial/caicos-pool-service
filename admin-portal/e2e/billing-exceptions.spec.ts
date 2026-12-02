@@ -14,6 +14,8 @@ import {
 import { cleanupBillingQaUsers } from './helpers/billing-qa-cleanup';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -51,6 +53,13 @@ const bypassHeaders: Record<string, string> = process.env.VERCEL_AUTOMATION_BYPA
       'x-vercel-set-bypass-cookie': 'true',
     }
   : {};
+
+
+async function hold(ms: number) {
+  if (process.env.PLAYWRIGHT_VIDEO === 'on' || process.env.RECORD_VIDEO) {
+    await new Promise((r) => setTimeout(r, ms));
+  }
+}
 
 async function fillSecret(locator: Locator, value: string) {
   await locator.evaluate((el, v) => {
@@ -115,15 +124,22 @@ test.beforeAll(async ({ browser }) => {
     .eq('id', techId);
 
   // Seed route
-  const { data: route } = await admin
+  const { data: route, error: routeErr } = await admin
     .from('cadenza_routes')
-    .insert({ company_id: companyId, name: 'QA Route 1', is_active: true, is_deleted: false })
+    .insert({
+      company_id: companyId,
+      name: 'QA Route 1',
+      technician_id: techId,
+      is_active: true,
+      is_deleted: false,
+    })
     .select('id')
     .single();
+  expect(routeErr, routeErr?.message).toBeNull();
   routeId = route!.id as string;
 
   // 1. Unpriced property with completed job
-  const { data: p1 } = await admin
+  const { data: p1, error: p1Err } = await admin
     .from('cadenza_properties')
     .insert({
       company_id: companyId,
@@ -138,10 +154,11 @@ test.beforeAll(async ({ browser }) => {
     })
     .select('id')
     .single();
+  expect(p1Err, p1Err?.message).toBeNull();
   propUnpricedId = p1!.id as string;
 
   // 2. Active priced property with skipped job (no completed job)
-  const { data: p2 } = await admin
+  const { data: p2, error: p2Err } = await admin
     .from('cadenza_properties')
     .insert({
       company_id: companyId,
@@ -156,10 +173,11 @@ test.beforeAll(async ({ browser }) => {
     })
     .select('id')
     .single();
+  expect(p2Err, p2Err?.message).toBeNull();
   propPricedNoSvcId = p2!.id as string;
 
   // 3. Inactive property with completed job
-  const { data: p3 } = await admin
+  const { data: p3, error: p3Err } = await admin
     .from('cadenza_properties')
     .insert({
       company_id: companyId,
@@ -174,10 +192,11 @@ test.beforeAll(async ({ browser }) => {
     })
     .select('id')
     .single();
+  expect(p3Err, p3Err?.message).toBeNull();
   propInactiveId = p3!.id as string;
 
   // 4. WoW variance property (1 visit prev week, 2 visits current week)
-  const { data: p4 } = await admin
+  const { data: p4, error: p4Err } = await admin
     .from('cadenza_properties')
     .insert({
       company_id: companyId,
@@ -192,10 +211,11 @@ test.beforeAll(async ({ browser }) => {
     })
     .select('id')
     .single();
+  expect(p4Err, p4Err?.message).toBeNull();
   propWowId = p4!.id as string;
 
   // Other tenant property + job (must never leak)
-  const { data: pOther } = await admin
+  const { data: pOther, error: pOtherErr } = await admin
     .from('cadenza_properties')
     .insert({
       company_id: otherCompanyId,
@@ -207,15 +227,16 @@ test.beforeAll(async ({ browser }) => {
     })
     .select('id')
     .single();
+  expect(pOtherErr, pOtherErr?.message).toBeNull();
 
   const jobsToInsert = [
-    { company_id: companyId, property_id: propUnpricedId, route_id: routeId, technician_id: techId, status: 'completed', scheduled_date: '2026-10-06', is_deleted: false },
-    { company_id: companyId, property_id: propPricedNoSvcId, route_id: routeId, technician_id: techId, status: 'skipped', scheduled_date: '2026-10-07', is_deleted: false },
-    { company_id: companyId, property_id: propInactiveId, route_id: null, technician_id: techId, status: 'completed', scheduled_date: '2026-10-07', is_deleted: false },
-    { company_id: companyId, property_id: propWowId, route_id: routeId, technician_id: techId, status: 'completed', scheduled_date: '2026-09-29', is_deleted: false },
-    { company_id: companyId, property_id: propWowId, route_id: routeId, technician_id: techId, status: 'completed', scheduled_date: '2026-10-06', is_deleted: false },
-    { company_id: companyId, property_id: propWowId, route_id: routeId, technician_id: techId, status: 'completed', scheduled_date: '2026-10-09', is_deleted: false },
-    { company_id: otherCompanyId, property_id: pOther!.id, route_id: null, technician_id: null, status: 'completed', scheduled_date: '2026-10-06', is_deleted: false },
+    { company_id: companyId, property_id: propUnpricedId, route_id: routeId, technician_id: techId, status: 'completed', job_source: 'ad_hoc', scheduled_date: '2026-10-06', is_deleted: false },
+    { company_id: companyId, property_id: propPricedNoSvcId, route_id: routeId, technician_id: techId, status: 'skipped', job_source: 'ad_hoc', scheduled_date: '2026-10-07', is_deleted: false },
+    { company_id: companyId, property_id: propInactiveId, route_id: null, technician_id: techId, status: 'completed', job_source: 'ad_hoc', scheduled_date: '2026-10-07', is_deleted: false },
+    { company_id: companyId, property_id: propWowId, route_id: routeId, technician_id: techId, status: 'completed', job_source: 'ad_hoc', scheduled_date: '2026-09-29', is_deleted: false },
+    { company_id: companyId, property_id: propWowId, route_id: routeId, technician_id: techId, status: 'completed', job_source: 'ad_hoc', scheduled_date: '2026-10-06', is_deleted: false },
+    { company_id: companyId, property_id: propWowId, route_id: routeId, technician_id: techId, status: 'completed', job_source: 'ad_hoc', scheduled_date: '2026-10-09', is_deleted: false },
+    { company_id: otherCompanyId, property_id: pOther!.id, route_id: null, technician_id: null, status: 'completed', job_source: 'ad_hoc', scheduled_date: '2026-10-06', is_deleted: false },
   ];
 
   const { data: insertedJobs, error: jobsErr } = await admin
@@ -282,26 +303,56 @@ test('API enforces 401 unauthenticated, 403 technician, 200 owner with all 4 lis
 });
 
 test('UI renders all four sections, deep links, es locale, and entry points from /payroll and /reports', async ({ browser }) => {
+  const recordVideo =
+    process.env.PLAYWRIGHT_VIDEO === 'on' || Boolean(process.env.RECORD_VIDEO);
+  // Login in an unrecorded context so the public MP4 never includes the login form.
+  const loginCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const loginPage = await loginCtx.newPage();
+  await uiLogin(loginPage, OWNER_EMAIL);
+  const storageState = await loginCtx.storageState();
+  await loginCtx.close();
+
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 800 },
-    extraHTTPHeaders: bypassHeaders,
+    storageState,
+    ...(recordVideo
+      ? { recordVideo: { dir: 'test-results/kan159-video', size: { width: 1280, height: 800 } } }
+      : {}),
   });
   openContexts.push(ctx);
   const page = await ctx.newPage();
-  await uiLogin(page, OWNER_EMAIL);
 
   await page.goto(`${BASE_URL}/es/invoices/exceptions?date_from=${DATE_FROM}&date_to=${DATE_TO}`, {
     waitUntil: 'networkidle',
   });
-  await expect(page.getByTestId('billing-exceptions-page')).toBeVisible();
+  await expect(page.getByTestId('billing-exceptions-page')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('section-unpriced-service')).toContainText('QA Property A');
   await expect(page.getByTestId('section-priced-no-service')).toContainText('QA Property B');
   await expect(page.getByTestId('section-inactive-serviced')).toContainText('QA Property D');
   await expect(page.getByTestId('section-wow-variance')).toContainText('QA Property E');
+  await hold(1500);
 
-  // Verify entry point from /payroll
+  fs.mkdirSync('test-results', { recursive: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: path.join('test-results', 'kan-159-1280.png'), fullPage: true });
+  await hold(800);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.screenshot({ path: path.join('test-results', 'kan-159-375.png'), fullPage: true });
+  await hold(1500);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  const propertyLink = page.getByTestId('section-unpriced-service').getByRole('link').first();
+  await expect(propertyLink).toBeVisible();
+
   await page.goto(`${BASE_URL}/en/payroll?date_from=${DATE_FROM}&date_to=${DATE_TO}`, {
     waitUntil: 'networkidle',
   });
   await expect(page.getByTestId('payroll-exceptions-link')).toBeVisible();
+
+  await page.goto(`${BASE_URL}/en/reports?date_from=${DATE_FROM}&date_to=${DATE_TO}`, {
+    waitUntil: 'networkidle',
+  });
+  await expect(page.getByTestId('reports-exceptions-link')).toBeVisible();
+  await hold(800);
+  await ctx.close();
 });
