@@ -1,174 +1,210 @@
 /**
- * Tests for Live Status Board status mapping and relative time
+ * Tests for Live Status Board status mapping and relative time (KAN-64 AC-6, AC-9)
  */
 
 import { describe, it, expect } from '@jest/globals';
+import enMessages from '../../../../messages/en.json';
+import esMessages from '../../../../messages/es.json';
+import {
+  getJobStateLabel,
+  getRelativeTime,
+  type JobStatus,
+  type StatusBoardJob,
+  type Translate,
+} from '../LiveStatusBoard';
 
-type JobStatus = 'pending' | 'en_route' | 'in_progress' | 'completed' | 'skipped' | 'cancelled';
+const en = enMessages as Record<string, unknown>;
+const es = esMessages as Record<string, unknown>;
 
-type StatusBoardJob = {
-  id: string;
-  status: JobStatus;
-  en_route_at: string | null;
-  cadenza_service_reports?: Array<{
-    arrival_time: string | null;
-    departure_time: string | null;
-  }> | null;
+/** Plain-string translator: resolves {name} placeholders from en.json. */
+const t: Translate = (key, values) => {
+  const raw = en[key];
+  const template = typeof raw === 'string' ? raw : key;
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? `{${name}}`));
 };
 
-function getRelativeTime(timestamp: string | null): string | null {
-  if (!timestamp) return null;
-  const diff = Date.now() - new Date(timestamp).getTime();
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ago`;
-}
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60 * 1000).toISOString();
 
-function getJobState(job: StatusBoardJob): {
-  label: string;
-  variant: string;
-  time: string | null;
-} {
-  const reports = Array.isArray(job.cadenza_service_reports) ? job.cadenza_service_reports : [];
-  const report = reports[0];
-
-  if (job.status === 'completed' && report?.departure_time) {
-    return {
-      label: 'Done',
-      variant: 'success',
-      time: getRelativeTime(report.departure_time),
-    };
-  }
-
-  if (job.status === 'in_progress' && report?.arrival_time) {
-    return {
-      label: 'On site',
-      variant: 'default',
-      time: getRelativeTime(report.arrival_time),
-    };
-  }
-
-  if (job.status === 'en_route' && job.en_route_at) {
-    return {
-      label: 'On the way',
-      variant: 'secondary',
-      time: getRelativeTime(job.en_route_at),
-    };
-  }
-
-  if (job.status === 'skipped') {
-    return {
-      label: 'Skipped',
-      variant: 'outline',
-      time: null,
-    };
-  }
-
+function makeJob(status: JobStatus, overrides: Partial<StatusBoardJob> = {}): StatusBoardJob {
   return {
-    label: 'Pending',
-    variant: 'outline',
-    time: null,
+    id: '1',
+    status,
+    scheduled_date: '2026-12-06',
+    scheduled_time: null,
+    en_route_at: null,
+    technician_id: null,
+    route_id: null,
+    cadenza_service_reports: null,
+    ...overrides,
   };
 }
 
 describe('LiveStatusBoard', () => {
   describe('getRelativeTime', () => {
-    it('should return "now" for timestamps within the last minute', () => {
-      const timestamp = new Date(Date.now() - 30000).toISOString(); // 30 seconds ago
-      expect(getRelativeTime(timestamp)).toBe('now');
+    it('returns "now" for timestamps within the last minute', () => {
+      expect(getRelativeTime(new Date(Date.now() - 30000).toISOString(), t)).toBe('now');
     });
 
-    it('should return minutes for timestamps within the last hour', () => {
-      const timestamp = new Date(Date.now() - 5 * 60 * 1000).toISOString(); // 5 minutes ago
-      expect(getRelativeTime(timestamp)).toBe('5m ago');
+    it('returns minutes for timestamps within the last hour', () => {
+      expect(getRelativeTime(minutesAgo(5), t)).toBe('5m ago');
     });
 
-    it('should return hours for timestamps older than an hour', () => {
-      const timestamp = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(); // 2 hours ago
-      expect(getRelativeTime(timestamp)).toBe('2h ago');
+    it('returns hours for timestamps older than an hour', () => {
+      expect(getRelativeTime(minutesAgo(120), t)).toBe('2h ago');
     });
 
-    it('should return null for null timestamp', () => {
-      expect(getRelativeTime(null)).toBeNull();
+    it('returns an empty string for null / undefined timestamps', () => {
+      expect(getRelativeTime(null, t)).toBe('');
+      expect(getRelativeTime(undefined, t)).toBe('');
+    });
+
+    it('never goes negative when the clock is slightly ahead', () => {
+      expect(getRelativeTime(new Date(Date.now() + 5 * 60 * 1000).toISOString(), t)).toBe('now');
     });
   });
 
-  describe('getJobState', () => {
-    it('should return "On the way" for en_route status', () => {
-      const job: StatusBoardJob = {
-        id: '1',
-        status: 'en_route',
-        en_route_at: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
-        cadenza_service_reports: null,
-      };
-      const state = getJobState(job);
+  describe('getJobStateLabel', () => {
+    it('en_route with en_route_at: On the way with relative time', () => {
+      const state = getJobStateLabel(makeJob('en_route', { en_route_at: minutesAgo(2) }), t);
       expect(state.label).toBe('On the way');
       expect(state.variant).toBe('secondary');
       expect(state.time).toBe('2m ago');
     });
 
-    it('should return "On site" for in_progress status with arrival time', () => {
-      const job: StatusBoardJob = {
-        id: '1',
-        status: 'in_progress',
-        en_route_at: null,
-        cadenza_service_reports: [
-          {
-            arrival_time: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-            departure_time: null,
-          },
-        ],
-      };
-      const state = getJobState(job);
+    it('en_route without en_route_at: still On the way, time blank (AC-6)', () => {
+      const state = getJobStateLabel(makeJob('en_route'), t);
+      expect(state.label).toBe('On the way');
+      expect(state.time).toBe('');
+    });
+
+    it('in_progress with report arrival: On site with relative time', () => {
+      const state = getJobStateLabel(
+        makeJob('in_progress', {
+          cadenza_service_reports: [{ arrival_time: minutesAgo(15), departure_time: null }],
+        }),
+        t,
+      );
       expect(state.label).toBe('On site');
       expect(state.variant).toBe('default');
       expect(state.time).toBe('15m ago');
     });
 
-    it('should return "Done" for completed status with departure time', () => {
-      const job: StatusBoardJob = {
-        id: '1',
-        status: 'completed',
-        en_route_at: null,
-        cadenza_service_reports: [
-          {
-            arrival_time: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-            departure_time: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-          },
-        ],
-      };
-      const state = getJobState(job);
+    it('in_progress without a report: still On site, time blank (AC-6)', () => {
+      const state = getJobStateLabel(makeJob('in_progress'), t);
+      expect(state.label).toBe('On site');
+      expect(state.time).toBe('');
+    });
+
+    it('in_progress with a report that has no arrival_time: On site, time blank', () => {
+      const state = getJobStateLabel(
+        makeJob('in_progress', {
+          cadenza_service_reports: [{ arrival_time: null, departure_time: null }],
+        }),
+        t,
+      );
+      expect(state.label).toBe('On site');
+      expect(state.time).toBe('');
+    });
+
+    it('completed with report departure: Done with relative time', () => {
+      const state = getJobStateLabel(
+        makeJob('completed', {
+          cadenza_service_reports: [
+            { arrival_time: minutesAgo(60), departure_time: minutesAgo(30) },
+          ],
+        }),
+        t,
+      );
       expect(state.label).toBe('Done');
-      expect(state.variant).toBe('success');
       expect(state.time).toBe('30m ago');
     });
 
-    it('should return "Pending" for pending status', () => {
-      const job: StatusBoardJob = {
-        id: '1',
-        status: 'pending',
-        en_route_at: null,
-        cadenza_service_reports: null,
-      };
-      const state = getJobState(job);
-      expect(state.label).toBe('Pending');
-      expect(state.variant).toBe('outline');
-      expect(state.time).toBeNull();
+    it('completed without a report: still Done, time blank (AC-6)', () => {
+      const state = getJobStateLabel(makeJob('completed'), t);
+      expect(state.label).toBe('Done');
+      expect(state.time).toBe('');
     });
 
-    it('should return "Skipped" for skipped status', () => {
-      const job: StatusBoardJob = {
-        id: '1',
-        status: 'skipped',
-        en_route_at: null,
-        cadenza_service_reports: null,
-      };
-      const state = getJobState(job);
+    it('completed with a report that has no departure_time: Done, time blank', () => {
+      const state = getJobStateLabel(
+        makeJob('completed', {
+          cadenza_service_reports: [{ arrival_time: minutesAgo(60), departure_time: null }],
+        }),
+        t,
+      );
+      expect(state.label).toBe('Done');
+      expect(state.time).toBe('');
+    });
+
+    it('tolerates a non-array reports value', () => {
+      const job = makeJob('completed', {
+        cadenza_service_reports: { arrival_time: null, departure_time: null } as never,
+      });
+      expect(getJobStateLabel(job, t).label).toBe('Done');
+    });
+
+    it('pending: Pending, outline, no time', () => {
+      const state = getJobStateLabel(makeJob('pending'), t);
+      expect(state.label).toBe('Pending');
+      expect(state.variant).toBe('outline');
+      expect(state.time).toBe('');
+    });
+
+    it('skipped: Skipped, outline, no time', () => {
+      const state = getJobStateLabel(makeJob('skipped'), t);
       expect(state.label).toBe('Skipped');
       expect(state.variant).toBe('outline');
-      expect(state.time).toBeNull();
+      expect(state.time).toBe('');
+    });
+
+    it('cancelled: quiet outline Cancelled badge, no time', () => {
+      const state = getJobStateLabel(makeJob('cancelled'), t);
+      expect(state.label).toBe('Cancelled');
+      expect(state.variant).toBe('outline');
+      expect(state.time).toBe('');
+    });
+  });
+
+  describe('i18n parity for board keys (AC-9)', () => {
+    const BOARD_KEYS = [
+      'liveStatusBoard',
+      'liveStatusBoardDescription',
+      'statusOnTheWay',
+      'statusOnSite',
+      'statusDone',
+      'statusPending',
+      'statusSkipped',
+      'statusCancelled',
+      'allRoutes',
+      'allTechnicians',
+      'filterByRoute',
+      'filterByTechnician',
+      'noJobsForToday',
+      'timeNow',
+      'timeMinutesAgo',
+      'timeHoursAgo',
+      'upgradeForLiveStatus',
+      'upgradeNow',
+      'liveStatusUnassigned',
+      'liveStatusJobCount',
+      'liveStatusLoadError',
+      'liveStatusRetry',
+    ];
+
+    it.each(BOARD_KEYS)('%s exists in en and es', (key) => {
+      expect(en[key]).toEqual(expect.any(String));
+      expect(es[key]).toEqual(expect.any(String));
+      expect((es[key] as string).length).toBeGreaterThan(0);
+    });
+
+    it('descriptions no longer mention location', () => {
+      expect(en.liveStatusBoardDescription).toBe('Real-time job status for today');
+      expect(es.liveStatusBoardDescription).toBe('Estado de los trabajos de hoy en tiempo real');
+    });
+
+    it('the job count key is an ICU plural in both locales', () => {
+      expect(en.liveStatusJobCount).toMatch(/\{count, plural,.*one \{.*\}.*other \{.*\}\}/);
+      expect(es.liveStatusJobCount).toMatch(/\{count, plural,.*one \{.*\}.*other \{.*\}\}/);
     });
   });
 });
