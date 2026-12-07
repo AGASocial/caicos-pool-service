@@ -2,7 +2,7 @@
 
 Jira: https://agasocial.atlassian.net/browse/KAN-32
 
-> Status: **Approved — implementation done locally (uncommitted), flag off.** No migration and no Cloudflare or Vercel resource was created.
+> Status: **Built — shipped with the flag off (#105, #106).** No migration and no Cloudflare or Vercel resource was created.
 
 ## Docs (this branch)
 
@@ -10,8 +10,8 @@ Jira: https://agasocial.atlassian.net/browse/KAN-32
 - [x] Technical plan (`plan.md`: existing architecture, gap-fill + cron on Vercel, no new migration, do not apply the pg_cron file, risks, test plan, rollout)
 - [x] Decision log (`decisions.md`: ADR-001..009, all Accepted)
 - [x] Tasks linked to Jira (`tasks.md`)
-- [ ] Spec approved by Gabriel (ADRs set to Accepted; answers still to be recorded in `spec.md`)
-- [ ] Add KAN-32 row to `specs/README.md` when a docs PR merges (not edited in this draft)
+- [x] Spec approved by Gabriel (all 10 recommendations; ADRs Accepted)
+- [x] Add KAN-32 row to `specs/README.md`
 
 ## Implementation (only after approval)
 
@@ -24,10 +24,11 @@ Jira: https://agasocial.atlassian.net/browse/KAN-32
 - [x] Unit, component, `Navigation.test.tsx`, and i18n parity tests mapped to AC-1..10 and AC-UX-1..5
 - [x] Run `web-design-guidelines` and `.cursor/skills/cadenza-ux` on any UI edits
 - [x] `npm run lint`, `tsc`, `npm test`, `npm run build` in `admin-portal/`
-- [ ] Playwright E2E `admin-portal/e2e/photo-archive.spec.ts` against Development (QA / `qa-billing` only; no customer files; no email; no real charges); screenshots at 375 and 1280; MP4 on `e2e-media` in the **product** PR — 5/5 pass locally (dev server + R2 stub, QA tenant); screenshots in `admin-portal/test-results/`; MP4 still to attach in the PR
-- [ ] Product PR to `develop` with the flag off, then `develop` → `main`; confirm Vercel production READY and smoke checks
+- [x] Playwright E2E `admin-portal/e2e/photo-archive.spec.ts` against Development (QA only): 5/5; screenshots at 375/1280; MP4 `kan-32-photo-archive-r2.mp4` on `e2e-media`, embedded in #105
+- [x] Product PR to `develop` (#105) with the flag off, then `develop` → `main` (#106); Vercel production READY and smoke checks
 - [ ] After Gabriel pastes keys and explicitly enables the flag (QA allowlist first): run a small batch, confirm a QA archived photo opens, then consider the wider backfill
-- [ ] Fill **As built** in `spec.md`, update status to Built, move Jira KAN-32 to Done
+- [x] Fill **As built** in `spec.md`, update status to Built
+- [ ] Move Jira KAN-32 to Done after Gabriel enables the archive and the first QA batch is verified (In Progress until then)
 
 ## Follow-ups owned by other tickets or later approvals (not this one)
 

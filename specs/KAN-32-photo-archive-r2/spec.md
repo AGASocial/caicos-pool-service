@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-32 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | Photo history on the property page (already on `develop`); technician report upload into the `report-photos` bucket; [KAN-165](https://agasocial.atlassian.net/browse/KAN-165) voice notes and profile avatars are **out of scope** |
-| **Status** | Drafted — awaiting Gabriel's approval |
-| **PR** | — (docs drafted on `docs/kan-32-photo-archive-r2`; no PR opened from this pass) |
+| **Status** | Built — flag off; awaiting Gabriel's R2 keys and enablement |
+| **PR** | [#105](https://github.com/AGASocial/caicos-pool-service/pull/105) → `develop`; [#106](https://github.com/AGASocial/caicos-pool-service/pull/106) → `main` |
 
 > Privacy: no customer or staff data in this file. Details in Jira.
 >
@@ -309,9 +309,21 @@ There is no schema rollback to apply.
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
-- **Jira:** https://agasocial.atlassian.net/browse/KAN-32
-- **Notes / deltas from this spec:** …
+- **What shipped:** an archive pipeline to Cloudflare R2 that is **off by default**.
+  - **Cron:** Vercel cron `GET /api/cron/archive-photos`, daily at `0 8 * * *` (in `admin-portal/vercel.json`). It requires `Authorization: Bearer CRON_SECRET` and supports `?dry_run=1`.
+  - **Libraries:** `src/lib/r2.ts`, `src/lib/photo-archive.ts`, and `src/lib/photo-urls.ts`. Each photo goes copy → HEAD size check → guarded row update → remove the hot copy, in batches of 50 (`PHOTO_ARCHIVE_BATCH_SIZE`, max 200). Only plans with `photo_archive_provider = r2` are archived; Free is skipped.
+  - **`GET /api/photos/[id]`:** signs hot and archived photos for 1 hour, with JWT (cookie or bearer) and `company_id` checks.
+  - **Photo history and job/service reports:** archived photos open, show an "Archived" hint, and errors show Retry.
+  - **Technician app:** archived photos open through the portal endpoint.
+- **PR:** [#105](https://github.com/AGASocial/caicos-pool-service/pull/105) squash `3630fac` → `develop`; [#106](https://github.com/AGASocial/caicos-pool-service/pull/106) → `main` (merge commit).
+- **Jira:** https://agasocial.atlassian.net/browse/KAN-32 (In Progress until Gabriel enables it)
+- **Enablement guards:** the job runs only when `PHOTO_ARCHIVE_ENABLED=true`, **and** all four `R2_*` variables are set, **and** `PHOTO_ARCHIVE_COMPANY_ALLOWLIST` is set or `PHOTO_ARCHIVE_ALL_COMPANIES=true`. Otherwise it returns `{"enabled":false,"reason":…}` and touches nothing. Viewing already-archived photos needs only the `R2_*` variables, not the flag.
+- **Notes / deltas from this spec:**
+  - No migration (the archive columns already existed). The pg_cron migration `20261025182500` was **not** applied.
+  - The PR #16 Edge Functions `archive-photos` and `cleanup-archived-photos` were neutralized: they return 410 `superseded` and touch no data. They were never deployed.
+  - Retention cleanup stays off. There is no hard delete of rows or hot files outside the verified cutover.
+  - No Vercel env var and no Cloudflare resource was created by this work. As of the ship date, R2_* and PHOTO_ARCHIVE_* are not set in Vercel.
+  - Rollback restore (R2 → Supabase) is documented but not built.
+  - Out-of-scope fix: the `VoiceNotes` search input overflowed by 12 px at 375 px.
+  - E2E: `e2e/photo-archive.spec.ts`, 5/5 locally against Development with a local R2 stub (QA tenants). In CI, only the known Stripe-webhook flakes failed (billing-dunning, billing-stripe #5), and #105 was merged with `--admin`.
+  - Video: https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-32-photo-archive-r2.mp4
