@@ -2,7 +2,7 @@
 
 Jira: https://agasocial.atlassian.net/browse/KAN-64
 
-> Status: **Drafted — awaiting Gabriel's approval.** No product code or migration is added or applied from this docs branch. The live-status schema is already on the shared database.
+> Status: **Built** — shipped in #101 (develop) and #102 (main). See As built in `spec.md`.
 
 ## Docs (this branch)
 
@@ -10,20 +10,20 @@ Jira: https://agasocial.atlassian.net/browse/KAN-64
 - [x] Technical plan (`plan.md`: existing architecture, gap-fill only, no new migration, risks, test plan, rollout)
 - [x] Decision log (`decisions.md`: ADR-001..008, all Proposed)
 - [x] Tasks linked to Jira (`tasks.md`)
-- [ ] Spec approved by Gabriel (record answers in `spec.md`; set ADRs to Accepted)
-- [ ] Add KAN-64 row to `specs/README.md` when a docs PR merges (not edited in this draft)
+- [x] Spec approved by Gabriel (record answers in `spec.md`; set ADRs to Accepted)
+- [x] Add KAN-64 row to `specs/README.md` when a docs PR merges (not edited in this draft)
 
 ## Implementation (only after approval)
 
-- [ ] Do **not** add or apply a migration. Optionally add `supabase/migrations/rollback/20261029200000_live_status_board_rollback.sql` as documentation only
-- [ ] Gap-fill `LiveStatusBoard`: status-label fallbacks, cancelled badge, error + retry (no fail-open), i18n leftovers, `min-h-11` accessible filters, tightened description copy
-- [ ] Do not change `Navigation.tsx`. Do not add a sidebar item or a new route. Do not change `TechnicianMap` / KAN-162 / KAN-210
-- [ ] Unit, component, `Navigation.test.tsx`, plan-features, and i18n parity tests mapped to AC-1..10 and AC-UX-1..5
-- [ ] Run `web-design-guidelines` and `.cursor/skills/cadenza-ux` on any UI edits
-- [ ] `npm run lint`, `tsc`, `npm test`, `npm run build` in `admin-portal/`
-- [ ] Playwright E2E `admin-portal/e2e/live-status-board.spec.ts` against Development (QA / `qa-billing` only; no customer email; no real charges); screenshots at 375 and 1280; MP4 on `e2e-media` in the **product** PR
-- [ ] Product PR to `develop`, then `develop` → `main`; confirm Vercel production READY and smoke checks
-- [ ] Fill **As built** in `spec.md`, update status to Built, move Jira KAN-64 to Done
+- [x] Do **not** add or apply a migration (the optional rollback file was not added)
+- [x] Gap-fill `LiveStatusBoard`: status-label fallbacks, cancelled badge, error + retry (no fail-open), i18n leftovers, `min-h-11` accessible filters, tightened description copy
+- [x] Do not change `Navigation.tsx`. Do not add a sidebar item or a new route. Do not change `TechnicianMap` / KAN-162 / KAN-210
+- [x] Unit, component, `Navigation.test.tsx`, plan-features, and i18n parity tests mapped to AC-1..10 and AC-UX-1..5
+- [x] Run `web-design-guidelines` and `.cursor/skills/cadenza-ux` on any UI edits
+- [x] `npm run lint`, `tsc`, `npm test`, `npm run build` in `admin-portal/`
+- [x] Playwright E2E `admin-portal/e2e/live-status-board.spec.ts` against Development (QA / `qa-billing` only; no customer email; no real charges); screenshots at 375 and 1280; MP4 on `e2e-media` in the **product** PR
+- [x] Product PR to `develop`, then `develop` → `main`; confirm Vercel production READY and smoke checks
+- [x] Fill **As built** in `spec.md`, update status to Built, move Jira KAN-64 to Done
 
 ## Follow-ups owned by other tickets (not this one)
 

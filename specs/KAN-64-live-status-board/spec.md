@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-64 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) (navigation IA: the board already lives on **Hoy** / `/dashboard`; approved, not yet built); [KAN-162](https://agasocial.atlassian.net/browse/KAN-162) (swap the Hoy technician map from MapLibre to Mapbox; out of scope here); [KAN-210](https://agasocial.atlassian.net/browse/KAN-210) (route-wide property map; out of scope); [KAN-147](https://agasocial.atlassian.net/browse/KAN-147) (read-only companies can still view the board) |
-| **Status** | Drafted — awaiting Gabriel's approval |
-| **PR** | — (docs drafted on `docs/kan-64-live-status-board`; no PR opened from this pass) |
+| **Status** | Built |
+| **PR** | Product: [#101](https://github.com/AGASocial/caicos-pool-service/pull/101) → `develop`; release: [#102](https://github.com/AGASocial/caicos-pool-service/pull/102) → `main` |
 
 > Privacy: no customer or staff data in this file. Details in Jira.
 >
@@ -196,7 +196,9 @@ The board is a client component that reads through the user JWT (`createBrowserC
 - Read-only company: board visible; writes stay governed by existing job RLS.
 - Known-flaky `full-flow` / live-status-board CI job is not the acceptance test for this ticket.
 
-## Preguntas abiertas para Gabriel
+## Preguntas para Gabriel
+
+> Respondidas el 6 dic 2026: Gabriel aprobó las 9 recomendaciones tal como están escritas.
 
 1. **Keep the board only on Hoy, with no new menu item or page?**
    **Recommendation:** Yes. Matches KAN-213. Do not add Tablero to the sidebar and do not create `/live-status`.
@@ -235,9 +237,10 @@ The board is a client component that reads through the user JWT (`createBrowserC
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
-- **Jira:** https://agasocial.atlassian.net/browse/KAN-64
-- **Notes / deltas from this spec:** …
+- **What shipped:** Gap-fill on the existing Hoy (`/dashboard`) Live Status Board only. A failed `plan-features` request or jobs load now shows an in-card error with a Retry button (no fail-open, no "no jobs" for an error; a failed realtime reload keeps the last good list). Badges follow `job.status` even when `arrival_time`, `departure_time` or `en_route_at` is missing, and cancelled jobs get a quiet Cancelled / Cancelado outline badge. The description is now "Real-time job status for today" / "Estado de los trabajos de hoy en tiempo real". "Unassigned" and the job count are translated (ICU plural, en/es). Both filters are `min-h-11`, full width on mobile, with accessible names, `name` and `autoComplete="off"`. The list has an `aria-live="polite"` region, the pulse icon is `motion-safe`, and times use `tabular-nums`. The plan gate is unchanged. No new menu item or route, no migration, no `supabase/` change, no email or SMS.
+- **PR:** Product [#101](https://github.com/AGASocial/caicos-pool-service/pull/101) squash to `develop` (`1de8e3e18b942bb8a847664e1daf8864f01a5430`, 6 Dec 2026, 6:04 PM America/Chicago). Release [#102](https://github.com/AGASocial/caicos-pool-service/pull/102) merge commit to `main` (`1b5528d400b1561ad6d91d7a381a72d38ba1348b`, 6:06 PM America/Chicago).
+- **Production:** Vercel `dpl_HechNo1KdSm33fz9ynYDJpkCF4LF` READY, aliased to admin.cadenzaops.com. Inspector: https://vercel.com/agasocial/cadenza.app/HechNo1KdSm33fz9ynYDJpkCF4LF
+- **Smoke:** `GET /login` → 307, follow → 200; `GET /api/billing/plans` → 200, 6 plans.
+- **E2E:** https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-64-live-status-board.mp4 (e2e-media `489bfc43e2548cce90010b8871fd5b078e5d41da`; 71 s, 1280×800, login not in the recording). Screenshots: `kan-64-live-status-board-1280.png`, `kan-64-live-status-board-375.png` on `e2e-media` and `/workspace/kan-64/`. New `admin-portal/e2e/live-status-board.spec.ts` against Development with `qa-billing` tenants: 8 passed (AC-10).
+- **Tests:** lint (0 errors), `tsc --noEmit`, Jest 116 suites / 1029 tests, `npm run build`. New `LiveStatusBoard.component.test.tsx`, extended label unit tests, and a Navigation test asserting no live-board link in any role (AC-8).
+- **Notes / deltas from this spec:** Implemented as approved (all 9 recommendations). No rollback file was added for the already-applied `20261029200000` migration (it was optional in ADR-002), so none exists under `supabase/migrations/rollback/`. Filter state stays in component state, not the URL. The shared "Loading..." string was left as is. GitHub Actions did enqueue on #101 and Admin Portal CI, Unit Tests, Lint & Type Check and the Vercel previews passed. The remote `E2E Tests` job failed only on `billing-dunning` and `billing-stripe #5`, which wait for a Stripe webhook that never reaches a preview. Merged with `--admin`, noted on the PR; every `full-flow` live-status test passed in the same run.
