@@ -315,7 +315,7 @@ There is no schema rollback to apply.
   - **`GET /api/photos/[id]`:** signs hot and archived photos for 1 hour, with JWT (cookie or bearer) and `company_id` checks.
   - **Photo history and job/service reports:** archived photos open, show an "Archived" hint, and errors show Retry.
   - **Technician app:** archived photos open through the portal endpoint.
-- **PR:** [#105](https://github.com/AGASocial/caicos-pool-service/pull/105) squash `3630fac` → `develop`; [#106](https://github.com/AGASocial/caicos-pool-service/pull/106) → `main` (merge commit).
+- **PR:** [#105](https://github.com/AGASocial/caicos-pool-service/pull/105) squash `3630fac` → `develop`; [#106](https://github.com/AGASocial/caicos-pool-service/pull/106) merge `c643adc` → `main`.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-32 (In Progress until Gabriel enables it)
 - **Enablement guards:** the job runs only when `PHOTO_ARCHIVE_ENABLED=true`, **and** all four `R2_*` variables are set, **and** `PHOTO_ARCHIVE_COMPANY_ALLOWLIST` is set or `PHOTO_ARCHIVE_ALL_COMPANIES=true`. Otherwise it returns `{"enabled":false,"reason":…}` and touches nothing. Viewing already-archived photos needs only the `R2_*` variables, not the flag.
 - **Notes / deltas from this spec:**
