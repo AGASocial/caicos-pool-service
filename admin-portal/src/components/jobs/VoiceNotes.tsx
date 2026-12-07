@@ -120,17 +120,21 @@ export function VoiceNotes({ jobId, className }: Props) {
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <CardTitle>{t('voiceNotes')}</CardTitle>
         <form
-          className="flex gap-2"
+          className="flex w-full min-w-0 gap-2 sm:w-auto"
           onSubmit={(e) => {
             e.preventDefault();
             setSearch(query.trim());
           }}
         >
           <Input
+            type="search"
+            name="voice-notes-search"
+            autoComplete="off"
+            spellCheck={false}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('voiceNote_searchPlaceholder')}
-            className="h-9 w-48 sm:w-64"
+            className="h-9 min-w-0 flex-1 sm:w-64 sm:flex-none"
             data-testid="voice-notes-search"
             aria-label={t('voiceNote_searchPlaceholder')}
           />

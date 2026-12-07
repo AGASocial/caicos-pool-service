@@ -71,6 +71,20 @@ describe('Navigation (KAN-212 section headers)', () => {
     },
   );
 
+  it.each(['owner', 'admin', 'operations', 'technician'])(
+    'KAN-32 AC-UX-1 / AC-8: no photo archive link, route, or label (%s)',
+    (role) => {
+      mockRole = role;
+      render(<Navigation />);
+      const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '');
+      expect(hrefs.some((h) => /\/(archive|photos)(\/|$)/i.test(h))).toBe(false);
+      expect(screen.queryByRole('link', { name: /photo archive|archivo de fotos|archive|archivo/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/photo archive|archivo de fotos/i)).not.toBeInTheDocument();
+      // Photo history stays on the property page under Properties.
+      expect(hrefs).toContain('/properties');
+    },
+  );
+
   it('uses the glossary labels for renamed items', () => {
     render(<Navigation />);
     for (const label of ['Today', 'Issues', 'Performance', 'Sent reports']) {

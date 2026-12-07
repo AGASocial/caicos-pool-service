@@ -1,12 +1,12 @@
 # KAN-32 — Decision log
 
-ADR-style entries. Chronological. Every ADR below is **Proposed** until Gabriel approves `spec.md`.
+ADR-style entries. Chronological. All ADRs below were **Accepted** by Gabriel (all 10 recommendations approved).
 
 ---
 
 ## ADR-001: Scope is visit files in `report-photos` only
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -31,7 +31,7 @@ Option 1.
 
 ## ADR-002: Existing photos past the hot window are in scope, but the first run is a gated backfill
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -56,7 +56,7 @@ Option 1.
 
 ## ADR-003: Cleanup stays off in this ticket
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -81,7 +81,7 @@ Option 1.
 
 ## ADR-004: A dedicated feature flag, not "keys present," starts the job
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -106,7 +106,7 @@ Option 1, with an optional QA company allowlist for the first enablement.
 
 ## ADR-005: Vercel cron, not the unapplied pg_cron migration
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -131,7 +131,7 @@ Option 1.
 
 ## ADR-006: Gabriel creates Cloudflare resources and pastes secrets himself
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -155,7 +155,7 @@ Option 1.
 
 ## ADR-007: Fix viewing and the known bugs before any enablement
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -179,7 +179,7 @@ Option 1.
 
 ## ADR-008: R2 Standard storage class, 1-hour private signed URLs
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -204,7 +204,7 @@ Option 1.
 
 ## ADR-009: Rollback is flag-off plus restore from R2, not a schema change
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 

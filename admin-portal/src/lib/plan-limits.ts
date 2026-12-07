@@ -68,8 +68,12 @@ export async function getUserPlanLimits(
   }
 
   const plan = await billingService.getPlan(planId);
-  const features = plan.features as Record<string, unknown>;
-  
+  return planLimitsFromFeatures(plan.features as Record<string, unknown>);
+}
+
+/** Plan `features` JSON → limits with the shared defaults for missing keys. */
+export function planLimitsFromFeatures(features: Record<string, unknown> | null | undefined): PlanLimits {
+  features = features ?? {};
   return {
     admin_users: (features.admin_users as number) ?? 1,
     max_technicians: (features.max_technicians as number) ?? 3,

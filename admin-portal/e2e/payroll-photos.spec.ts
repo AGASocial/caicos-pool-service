@@ -101,7 +101,7 @@ test.describe('Payroll export & photo history (QA company)', () => {
       return;
     }
     await expect(page.getByTestId('photo-history-visit').first()).toHaveAttribute('data-date', dates[0]);
-    const hot = (api.visits as { photos: { url: string | null; archived: boolean }[] }[]).flatMap((v) => v.photos).filter((p) => p.url);
+    const hot = (api.visits as { photos: { url: string | null; archived: boolean }[] }[]).flatMap((v) => v.photos).filter((p) => p.url && !p.archived);
     if (hot.length) {
       expect(hot[0].url).toContain('/storage/v1/object/sign/report-photos/');
       await expect(page.getByTestId('photo-history-img').first()).toBeVisible();
