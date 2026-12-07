@@ -55,6 +55,22 @@ describe('Navigation (KAN-212 section headers)', () => {
     expect(screen.queryByRole('link', { name: /plan & subscription/i })).not.toBeInTheDocument();
   });
 
+  it.each(['owner', 'admin', 'operations', 'technician'])(
+    'KAN-64 AC-8: no sidebar link or label for a live status board page (%s)',
+    (role) => {
+      mockRole = role;
+      render(<Navigation />);
+      const links = screen.getAllByRole('link');
+      expect(links.some((a) => /live-status|live-board|status-board/i.test(a.getAttribute('href') ?? ''))).toBe(
+        false,
+      );
+      expect(screen.queryByRole('link', { name: /live (status )?board|tablero|panel de estado/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/live status board|tablero en vivo|panel de estado en vivo/i)).not.toBeInTheDocument();
+      // The board lives on Today (/dashboard) only.
+      expect(links.some((a) => a.getAttribute('href') === '/dashboard')).toBe(true);
+    },
+  );
+
   it('uses the glossary labels for renamed items', () => {
     render(<Navigation />);
     for (const label of ['Today', 'Issues', 'Performance', 'Sent reports']) {
