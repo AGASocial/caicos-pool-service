@@ -32,11 +32,15 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
 NEXT_PUBLIC_APP_URL=https://app.cadenzaops.com
 CRON_SECRET=your-secure-random-string
 
-# Cloudflare R2 (Photo Archival)
-R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
-R2_ACCESS_KEY_ID=xxx
-R2_SECRET_ACCESS_KEY=xxx
-R2_BUCKET_NAME=cadenza-photos-archive
+# Cloudflare R2 (photo archive, KAN-32) — names only; see Part 4
+R2_ENDPOINT=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=
+PHOTO_ARCHIVE_ENABLED=false
+PHOTO_ARCHIVE_COMPANY_ALLOWLIST=
+PHOTO_ARCHIVE_ALL_COMPANIES=
+PHOTO_ARCHIVE_BATCH_SIZE=
 
 # Storage Encryption
 STORAGE_MASTER_KEY=your-64-char-hex-key
@@ -57,16 +61,14 @@ Add to `eas.json` secrets or `.env.production`:
 ```bash
 EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+# Admin portal base URL; also used to open archived (R2) photos via /api/photos/[id]
+EXPO_PUBLIC_ADMIN_API_URL=https://app.cadenzaops.com
 ```
 
 ### Supabase (Database Settings)
 
-Configure in Supabase Dashboard → Project Settings → Database → Custom Settings:
-
-```sql
-ALTER DATABASE postgres SET app.supabase_url = 'https://your-project.supabase.co';
-ALTER DATABASE postgres SET app.cron_secret = 'your-cron-secret';
-```
+No database settings are needed for the photo archive. The old `app.supabase_url` /
+`app.cron_secret` settings only served the pg_cron migration, which must not be applied (Part 6).
 
 ## Part 2: Stripe Setup
 
@@ -162,8 +164,11 @@ supabase db push --include-all
 Or apply manually via Supabase SQL Editor:
 
 1. `20261025181746_data_driven_billing_tiers.sql`
-2. `20261025182000_add_photo_archive_columns.sql`
-3. `20261025182500_setup_photo_archive_cron.sql`
+2. `20261025182000_add_photo_archive_columns.sql` (already applied on the shared project)
+
+**Do NOT apply `20261025182500_setup_photo_archive_cron.sql`.** It enables `pg_cron` and schedules
+the superseded Edge Functions (including cleanup) against unset database settings. The archive runs
+from a Vercel cron instead (Part 5). Exclude it from any `supabase db push`.
 
 **Verify migrations:**
 
@@ -171,29 +176,47 @@ Or apply manually via Supabase SQL Editor:
 -- Check billing plans
 SELECT id, name, amount_cents, pricing_model, active FROM cadenza_billing_plans;
 
--- Check archive columns
+-- Check archive columns (storage_tier, archive_key, archived_at, size_bytes, thumb_path)
 \d cadenza_report_photos
-
--- Check cron jobs
-SELECT * FROM cron.job;
 ```
 
-## Part 4: Cloudflare R2 Setup
+## Part 4: Cloudflare R2 Setup (KAN-32)
+
+Gabriel creates the Cloudflare resources and pastes the values himself in the dashboards. Never put
+values in the repo, in `.env.example`, in logs, or in chat.
 
 ### 1. Create R2 Bucket
 
 1. Go to Cloudflare Dashboard → R2 → Create Bucket
 2. Name: `cadenza-photos-archive`
-3. Location: Automatic
+3. Location: Automatic; storage class **Standard** (not Infrequent Access)
+4. Keep it **private**: no public access and no `r2.dev` development URL
 
 ### 2. Create API Token
 
 1. R2 → Manage R2 API Tokens → Create API Token
-2. Permissions: Object Read & Write
+2. Permissions: **Object Read & Write**, scoped to `cadenza-photos-archive` only
 3. Save Access Key ID and Secret Access Key
-4. Add to Vercel environment variables (see Part 1)
 
-### 3. Test R2 Connection
+### 3. Vercel environment (project `cadenza.app`, Production and Preview)
+
+| Name | Value / default |
+|------|-----------------|
+| `R2_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
+| `R2_ACCESS_KEY_ID` | from the token |
+| `R2_SECRET_ACCESS_KEY` | from the token |
+| `R2_BUCKET_NAME` | `cadenza-photos-archive` |
+| `PHOTO_ARCHIVE_ENABLED` | `false` (default when unset). Only `1` / `true` / `yes` turns the job on. R2 keys alone never start it. |
+| `PHOTO_ARCHIVE_COMPANY_ALLOWLIST` | Comma-separated company UUIDs. Required for a run unless `PHOTO_ARCHIVE_ALL_COMPANIES` is true; when set it always limits the run. Start with QA companies only. |
+| `PHOTO_ARCHIVE_ALL_COMPANIES` | Unset / `false`. Set `true` only after the QA pilot to process every company with an empty allowlist. |
+| `PHOTO_ARCHIVE_BATCH_SIZE` | Default `50`, clamped to 1–200. Total photos per run (not per company). |
+
+`CRON_SECRET` (already used by the other `/api/cron/*` jobs) authorizes the archive cron. Production
+and Development share one database, so confirm the flag is **off in Preview and Production** after
+pasting the keys. Viewing archived photos only needs the four `R2_*` variables, so turning the flag
+off never hides photos that were already archived.
+
+### 4. Test R2 Connection
 
 ```bash
 # Install AWS CLI (R2 is S3-compatible)
@@ -212,74 +235,39 @@ aws s3 ls s3://cadenza-photos-archive/ \
   --profile r2
 ```
 
-## Part 5: Supabase Edge Functions
+## Part 5: Photo archive cron (Vercel)
 
-Deploy archive and cleanup Edge Functions:
+The archive runs as `GET|POST /api/cron/archive-photos` in the admin portal, scheduled daily at
+08:00 UTC in `admin-portal/vercel.json`, authorized with `Authorization: Bearer $CRON_SECRET`
+(401 otherwise, including when `CRON_SECRET` is unset). This **replaces** the Supabase Edge Functions
+`archive-photos` and `cleanup-archived-photos`; both now return `410 superseded`, touch no data, and
+must not be deployed or scheduled. No Edge Function secrets are needed.
 
-```bash
-cd /workspace
+Each run is a no-op (`{"enabled":false,"reason":...}`) unless the flag is on, all four `R2_*`
+variables are set, and an allowlist (or `PHOTO_ARCHIVE_ALL_COMPANIES=true`) is configured. Only
+companies whose plan has `photo_archive_provider = 'r2'` (Standard, Pro) are processed, and only
+active hot photos older than the plan's `photo_hot_storage_days` (default 30), oldest first, up to the
+batch size. For each photo: download from `report-photos` → `PutObject` to
+`{company_id}/{yyyy}/{photo_id}{ext}` → `HeadObject` size check → row set to
+`storage_tier='archive'` with `archive_key`, `archived_at`, `size_bytes` (keeping `storage_path` as
+history) → only then remove the Supabase object. Any failure before the row update leaves the photo
+hot and untouched. Rows are never hard-deleted.
 
-# Deploy archive function
-supabase functions deploy archive-photos \
-  --project-ref your-project-ref \
-  --no-verify-jwt
+**Retention cleanup is disabled** and has no route or schedule.
 
-# Deploy cleanup function
-supabase functions deploy cleanup-archived-photos \
-  --project-ref your-project-ref \
-  --no-verify-jwt
+Suggested first enablement (Gabriel only):
 
-# Set secrets for Edge Functions
-supabase secrets set \
-  R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com \
-  R2_ACCESS_KEY_ID=xxx \
-  R2_SECRET_ACCESS_KEY=xxx \
-  R2_BUCKET_NAME=cadenza-photos-archive \
-  CRON_SECRET=your-cron-secret \
-  --project-ref your-project-ref
-```
+1. Keys pasted, flag still `false`; a run returns `reason: "disabled"`.
+2. Set `PHOTO_ARCHIVE_ENABLED=true` with a QA-only `PHOTO_ARCHIVE_COMPANY_ALLOWLIST` and a small
+   `PHOTO_ARCHIVE_BATCH_SIZE`, then call `?dry_run=1` (lists eligible ids, writes nothing).
+3. Run once without `dry_run`, confirm the QA photo opens in Photo history and in the technician app.
+4. Only then widen the allowlist or set `PHOTO_ARCHIVE_ALL_COMPANIES=true`.
 
-**Test Edge Functions:**
+## Part 6: pg_cron — do not use
 
-```bash
-# Test archive function
-curl -X POST https://your-project.supabase.co/functions/v1/archive-photos \
-  -H "Authorization: Bearer your-service-role-key"
-
-# Check logs
-supabase functions logs archive-photos --project-ref your-project-ref
-```
-
-## Part 6: Enable pg_cron Extension
-
-pg_cron is included in Supabase but may need to be enabled:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS pg_cron;
-
--- Verify schedules
-SELECT * FROM cron.job;
-```
-
-If pg_cron is not available on your Supabase plan, use Vercel Cron instead:
-
-```json
-// vercel.json
-{
-  "crons": [
-    {
-      "path": "/api/cron/archive-photos",
-      "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/cleanup-photos",
-      "schedule": "0 3 * * *"
-    }
-  ]
-}
-```
-
-Create corresponding API routes in admin-portal.
+`pg_cron` is not enabled on the shared Supabase project, and
+`20261025182500_setup_photo_archive_cron.sql` must **not** be applied. Do not run
+`CREATE EXTENSION pg_cron` for the photo archive. Vercel cron (Part 5) is the only scheduler.
 
 ## Part 7: Technician App Build
 
@@ -327,9 +315,10 @@ Create corresponding API routes in admin-portal.
 - [ ] Mobile app compresses photos to 1600px max
 - [ ] Thumbnails generated at 320px
 - [ ] Photos visible in admin dashboard
-- [ ] Archive job moves old photos to R2 (check after 30 days)
-- [ ] Archived photos retrievable via API
-- [ ] Cleanup job deletes photos beyond retention
+- [ ] Archive cron returns `reason: "disabled"` while `PHOTO_ARCHIVE_ENABLED` is off
+- [ ] QA-allowlisted run moves an old QA photo to R2 (dry run first)
+- [ ] Archived photos open in Photo history, the job report, `/api/photos/[id]`, and the technician app
+- [ ] Retention cleanup stays disabled (no route, no schedule)
 
 ### Plan Limits
 - [ ] Free plan expires after 90 days (or configured duration)
@@ -351,7 +340,7 @@ vercel logs --prod --since 1h
 ```
 
 ### Supabase Logs
-- Check Edge Function logs for archive/cleanup jobs
+- Check the `/api/cron/archive-photos` run summaries in Vercel logs (ids and step names only)
 - Monitor database for failed photos (storage_tier inconsistencies)
 
 ### Database Queries
@@ -386,14 +375,11 @@ If critical issues arise:
    - Re-enable webhook
 
 2. **Archive Job Failures:**
-   ```sql
-   -- Pause cron jobs
-   SELECT cron.unschedule('archive-old-photos');
-   SELECT cron.unschedule('cleanup-archived-photos');
-   
-   -- Fix and reschedule
-   SELECT cron.schedule(...);
-   ```
+   - Set `PHOTO_ARCHIVE_ENABLED=false` in Vercel; new runs become no-ops. Keep the `R2_*` variables so
+     already-archived photos stay viewable.
+   - To restore a photo: copy the R2 object back to `report-photos` at `storage_path`, verify it, then
+     set `storage_tier='hot'` and clear `archive_key` / `archived_at`. Delete the R2 object only after
+     the Supabase copy verifies. No schema rollback is needed.
 
 3. **Database Migration Issues:**
    ```sql

@@ -7,7 +7,7 @@ import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { resolveUserId } from '@/lib/auth-session';
-import { getSignedUrls } from '@/lib/signed-url-cache';
+import { getPhotoUrls, type PhotoRow } from '@/lib/signed-url-cache';
 import { getPhotoOverlayInfo, type PhotoOverlayInfo } from '@/lib/photoOverlay';
 import { PhotoWithOverlay } from '@/components/PhotoWithOverlay';
 import { VoiceNoteRecorder } from '@/components/voice-notes/VoiceNoteRecorder';
@@ -578,7 +578,7 @@ export default function JobDetailScreen() {
 
       const { data: photoRows } = await supabase
         .from('cadenza_report_photos')
-        .select('id, storage_path')
+        .select('id, storage_path, storage_tier, archive_key')
         .eq('report_id', reportId);
       if (cancelled) return;
       if (!photoRows?.length) {
@@ -586,8 +586,7 @@ export default function JobDetailScreen() {
         return;
       }
 
-      const paths = photoRows.map((p: { storage_path: string }) => p.storage_path);
-      const signedUrls = await getSignedUrls(paths);
+      const signedUrls = await getPhotoUrls(photoRows as PhotoRow[]);
       if (cancelled) return;
 
       const photoList = photoRows

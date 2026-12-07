@@ -1,7 +1,5 @@
 /** Mirrors technician-app/lib/visitForm.ts issue keys. */
 
-import type { SupabaseClient } from '@supabase/supabase-js';
-
 export type IssueCategoryKey =
   | 'motor'
   | 'filter'
@@ -98,7 +96,10 @@ export const REPORT_WITH_PHOTOS_SELECT = `
   service_event_types,
   report_photos:cadenza_report_photos (
     id,
+    company_id,
     storage_path,
+    storage_tier,
+    archive_key,
     caption,
     photo_type,
     created_at
@@ -114,7 +115,11 @@ export type ReportPhoto = {
   url: string | null;
 };
 
-const SIGNED_PHOTO_URL_TTL_SEC = 3600;
+export type RawReportPhoto = Omit<ReportPhoto, 'url'> & {
+  company_id: string | null;
+  storage_tier: string | null;
+  archive_key: string | null;
+};
 
 export function mapReportRow(row: Record<string, unknown>): ServiceReport {
   return {
@@ -147,35 +152,32 @@ export function mapReportRow(row: Record<string, unknown>): ServiceReport {
   };
 }
 
-function mapPhotoRow(row: Record<string, unknown>): Omit<ReportPhoto, 'url'> {
+function mapPhotoRow(row: Record<string, unknown>): RawReportPhoto {
   return {
     id: String(row.id),
+    company_id: row.company_id != null ? String(row.company_id) : null,
     storage_path: String(row.storage_path),
+    storage_tier: row.storage_tier != null ? String(row.storage_tier) : null,
+    archive_key: row.archive_key != null ? String(row.archive_key) : null,
     caption: row.caption != null ? String(row.caption) : null,
     photo_type: row.photo_type != null ? String(row.photo_type) : null,
     created_at: String(row.created_at),
   };
 }
 
-/** Batch-sign private storage paths (RLS-scoped route client). */
-export async function attachSignedPhotoUrls(
-  supabase: SupabaseClient,
-  photos: Omit<ReportPhoto, 'url'>[],
-): Promise<ReportPhoto[]> {
-  if (!photos.length) return [];
-
-  const paths = photos.map((photo) => photo.storage_path);
-  const { data: signedData } = await supabase.storage
-    .from('report-photos')
-    .createSignedUrls(paths, SIGNED_PHOTO_URL_TTL_SEC);
-
+/** Drop the storage columns and attach the URLs signed by `signReportPhotoUrls` (same order). */
+export function withPhotoUrls(photos: RawReportPhoto[], urls: (string | null)[]): ReportPhoto[] {
   return photos.map((photo, index) => ({
-    ...photo,
-    url: signedData?.[index]?.signedUrl ?? null,
+    id: photo.id,
+    storage_path: photo.storage_path,
+    caption: photo.caption,
+    photo_type: photo.photo_type,
+    created_at: photo.created_at,
+    url: urls[index] ?? null,
   }));
 }
 
-export function extractReportPhotos(raw: unknown): Omit<ReportPhoto, 'url'>[] {
+export function extractReportPhotos(raw: unknown): RawReportPhoto[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((row) => mapPhotoRow(row as Record<string, unknown>));
 }

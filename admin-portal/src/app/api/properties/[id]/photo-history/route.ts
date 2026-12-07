@@ -1,7 +1,7 @@
 /**
  * GET /api/properties/[id]/photo-history?page=1&page_size=10
- * Visits (newest first) with their report photos; hot photos get signed URLs from
- * the report-photos bucket, archived photos are returned with url=null + archived=true.
+ * Visits (newest first) with their report photos. Hot photos are signed against report-photos and
+ * archived photos against R2 (KAN-32); a photo that cannot be signed comes back with url=null.
  * RLS-scoped route client + explicit company_id filter.
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -9,14 +9,14 @@ import { withApiTiming } from '@/lib/api-timing';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { mapHistory, parsePaging, type RawHistoryJob } from '@/lib/photo-history';
+import { signReportPhotoUrls } from '@/lib/photo-urls';
 
-const SIGNED_TTL = 3600;
 const HISTORY_SELECT = `
   id, scheduled_date, status,
   technician:cadenza_profiles!technician_id ( full_name ),
   reports:cadenza_service_reports!job_id (
     id, departure_time, notes, is_deleted,
-    photos:cadenza_report_photos ( id, storage_path, caption, photo_type, created_at, is_deleted, storage_tier, archived_at )
+    photos:cadenza_report_photos ( id, company_id, storage_path, caption, photo_type, created_at, is_deleted, storage_tier, archive_key, archived_at )
   )
 `;
 
@@ -60,14 +60,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const { visits, pathsToSign, photoRefs } = mapHistory((data ?? []) as unknown as RawHistoryJob[]);
-    if (pathsToSign.length) {
-      const { data: signed } = await supabase.storage.from('report-photos').createSignedUrls(pathsToSign, SIGNED_TTL);
-      photoRefs.forEach((p, i) => {
-        p.url = signed?.[i]?.signedUrl ?? null;
-      });
-    }
+    const { visits, toSign, photoRefs } = mapHistory((data ?? []) as unknown as RawHistoryJob[]);
+    const urls = await signReportPhotoUrls(supabase, toSign, { companyId });
+    photoRefs.forEach((p, i) => {
+      p.url = urls[i] ?? null;
+    });
     const total = count ?? visits.length;
-    return NextResponse.json({ visits, page, pageSize, total, hasMore: from + visits.length < total });
+    return NextResponse.json(
+      { visits, page, pageSize, total, hasMore: from + visits.length < total },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   });
 }

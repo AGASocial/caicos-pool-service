@@ -5,10 +5,10 @@ import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import {
   REPORT_WITH_PHOTOS_SELECT,
-  attachSignedPhotoUrls,
   extractReportPhotos,
   mapReportRow,
 } from '@/lib/service-report';
+import { attachSignedPhotoUrls } from '@/lib/photo-urls';
 import { jobMatchesTechnicianScope, resolveTechnicianScope } from '@/lib/technician-scope';
 import { processCustomerReportForJob } from '@/lib/customer-reports/process';
 
@@ -61,7 +61,7 @@ export async function GET(
 
   const { data: profile } = await client
     .from('cadenza_profiles')
-    .select('role')
+    .select('role, company_id')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -100,7 +100,9 @@ export async function GET(
   const row = reportRow as Record<string, unknown>;
   const { report_photos: rawPhotos, ...reportFields } = row;
   const service_report = mapReportRow(reportFields);
-  const report_photos = await attachSignedPhotoUrls(supabase, extractReportPhotos(rawPhotos));
+  const report_photos = await attachSignedPhotoUrls(supabase, extractReportPhotos(rawPhotos), {
+    companyId: (profile?.company_id as string | undefined) ?? '',
+  });
 
   return NextResponse.json({
     ...data,

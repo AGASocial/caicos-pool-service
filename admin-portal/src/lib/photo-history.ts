@@ -1,5 +1,7 @@
 /** Photo history (pool page) — pure mapping helpers. */
 
+import type { SignablePhoto } from '@/lib/photo-urls';
+
 export type HistoryPhoto = {
   id: string;
   caption: string | null;
@@ -22,12 +24,14 @@ export type HistoryVisit = {
 
 type RawPhoto = {
   id: string;
+  company_id?: string | null;
   storage_path: string | null;
   caption?: string | null;
   photo_type?: string | null;
   created_at: string;
   is_deleted?: boolean | null;
   storage_tier?: string | null;
+  archive_key?: string | null;
   archived_at?: string | null;
 };
 type RawReport = {
@@ -45,13 +49,17 @@ export type RawHistoryJob = {
   reports?: RawReport[] | null;
 };
 
+/** Drives the optional "Archived" hint only; archived photos are still signed and opened. */
 export function isArchivedPhoto(p: RawPhoto): boolean {
-  return p.storage_tier === 'archive' || !!p.archived_at || !p.storage_path;
+  return p.storage_tier === 'archive' || !!p.archived_at;
 }
 
-/** Map jobs → visits; returns visits plus the hot storage paths that need signing (in order). */
-export function mapHistory(jobs: RawHistoryJob[]): { visits: HistoryVisit[]; pathsToSign: string[]; photoRefs: HistoryPhoto[] } {
-  const pathsToSign: string[] = [];
+/**
+ * Map jobs → visits; returns visits plus every visible photo row to sign (hot and archived),
+ * aligned with `photoRefs`.
+ */
+export function mapHistory(jobs: RawHistoryJob[]): { visits: HistoryVisit[]; toSign: SignablePhoto[]; photoRefs: HistoryPhoto[] } {
+  const toSign: SignablePhoto[] = [];
   const photoRefs: HistoryPhoto[] = [];
   const visits = jobs.map((j) => {
     const tech = Array.isArray(j.technician) ? j.technician[0] : j.technician;
@@ -69,10 +77,14 @@ export function mapHistory(jobs: RawHistoryJob[]): { visits: HistoryVisit[]; pat
           archived,
           url: null,
         };
-        if (!archived && p.storage_path) {
-          pathsToSign.push(p.storage_path);
-          photoRefs.push(hp);
-        }
+        toSign.push({
+          id: p.id,
+          company_id: p.company_id ?? null,
+          storage_path: p.storage_path,
+          storage_tier: p.storage_tier ?? null,
+          archive_key: p.archive_key ?? null,
+        });
+        photoRefs.push(hp);
         return hp;
       });
     return {
@@ -86,7 +98,7 @@ export function mapHistory(jobs: RawHistoryJob[]): { visits: HistoryVisit[]; pat
       photos,
     };
   });
-  return { visits, pathsToSign, photoRefs };
+  return { visits, toSign, photoRefs };
 }
 
 export function parsePaging(sp: URLSearchParams): { page: number; pageSize: number } {
