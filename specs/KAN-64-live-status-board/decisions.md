@@ -1,12 +1,12 @@
 # KAN-64 — Decision log
 
-ADR-style entries. Chronological. Every ADR below is **Proposed** until Gabriel approves `spec.md`.
+ADR-style entries. Chronological. Every ADR below was **Accepted** when Gabriel approved `spec.md` on 6 Dec 2026.
 
 ---
 
 ## ADR-001: The board stays on Hoy; no new menu item or route
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -31,7 +31,7 @@ Option 1. This ticket fills gaps on the existing Hoy card.
 
 ## ADR-002: No new migration; document the already-applied one
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -56,7 +56,7 @@ Option 1. No schema change in this ticket.
 
 ## ADR-003: GPS map is out of scope
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -81,7 +81,7 @@ Option 1.
 
 ## ADR-004: Plan gate — Free upsell, paid plans included
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -106,7 +106,7 @@ Option 1.
 
 ## ADR-005: Plan-features failures are a visible error, not fail-open
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -131,7 +131,7 @@ Option 1.
 
 ## ADR-006: Status badges follow the job status even without timestamps
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -155,7 +155,7 @@ Option 1.
 
 ## ADR-007: Remaining work is gap-fill, tests, and close-out
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -180,7 +180,7 @@ Option 1.
 
 ## ADR-008: No customer or technician notifications in this ticket
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
