@@ -1,0 +1,15 @@
+# Day wrap-up. The technician app has no dedicated "close the day" action
+# (see FINDINGS.md). Assert the Jobs tab shows full completion instead.
+# Params: OUT, EXPECTED_COMPLETED (default 5)
+appId: social.aga.cadenza
+---
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 30000
+- assertVisible: "Daily Progress"
+# Seed creates 5 jobs per tech; all should be completed after 03-visit
+- assertVisible: '.*\b(\d+) of \1 jobs completed.*'
+- assertNotVisible: ".*Start Service"
+- assertVisible: ".*Completed.*"
+- takeScreenshot: 04-close-day-summary

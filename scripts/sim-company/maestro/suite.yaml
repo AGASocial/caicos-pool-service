@@ -1,0 +1,8 @@
+# Full technician day suite. Params via `maestro test -e KEY=value`:
+#   TECH_EMAIL, TECH_PASSWORD, OUT
+appId: social.aga.cadenza
+---
+- runFlow: 01-login.yaml
+- runFlow: 02-today-route.yaml
+- runFlow: 03-visit.yaml
+- runFlow: 04-close-day.yaml
