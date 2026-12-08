@@ -1,0 +1,127 @@
+# Marketing screenshots (QA Sim Pools data only). Not part of suite.yaml.
+# Prereqs (see scripts/sim-company/marketing-shots.sh): app installed + logged in as a QA tech,
+# `npm run sim:seed -- --today --reset-today`, Simulator status bar override, and the stamped sample
+# photo preloaded with `simctl addmedia` (newest asset = first picker cell).
+appId: social.aga.cadenza
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*Start Service"
+    timeout: 30000
+- takeScreenshot: ios-1-todays-route
+
+- tapOn: ".*Start Service"
+- extendedWaitUntil:
+    visible:
+      id: "tech-job-detail"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "job-on-my-way"
+    commands:
+      - tapOn:
+          id: "job-on-my-way"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "job-start-service"
+    timeout: 20000
+- tapOn:
+    id: "job-start-service"
+- runFlow:
+    file: subflows/dismiss-permissions.yaml
+    optional: true
+- tapOn: "No issues"
+- scrollUntilVisible:
+    element:
+      id: "job-from-gallery"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "job-from-gallery"
+- runFlow:
+    file: subflows/dismiss-permissions.yaml
+    optional: true
+- extendedWaitUntil:
+    visible: "Select Photos"
+    timeout: 15000
+- tapOn:
+    point: "16%,22%"
+- tapOn:
+    point: "90%,12%"
+- extendedWaitUntil:
+    visible:
+      id: "tech-job-detail"
+    timeout: 15000
+
+# Photo section with the stamped thumbnail
+- scrollUntilVisible:
+    element:
+      id: "job-from-gallery"
+    direction: UP
+    centerElement: true
+    timeout: 10000
+- takeScreenshot: ios-3a-photo-section
+
+# Full-screen view of the stamped photo (first thumbnail)
+- tapOn:
+    point: "17%,62%"
+- takeScreenshot: ios-3-photo-stamped
+- tapOn: "×"
+
+# Checklist: extras, notes, water chemistry (equipment stays collapsed so everything fits one screen)
+- scrollUntilVisible:
+    element: "Filter serviced"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    rightOf: "Filter serviced"
+- scrollUntilVisible:
+    element:
+      id: "job-chem-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "job-chem-toggle"
+- scrollUntilVisible:
+    element:
+      id: "job-chem-ph_level"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    id: "job-chem-ph_level"
+- eraseText: 10
+- inputText: "7.4"
+- tapOn:
+    id: "job-chem-chlorine_level"
+- eraseText: 10
+- inputText: "2.5"
+# Move focus to the notes box (normal keyboard) so hideKeyboard works.
+- scrollUntilVisible:
+    element:
+      id: "job-notes"
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: "job-notes"
+- inputText: "Water clear, filter cleaned."
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Filter serviced"
+    direction: UP
+    timeout: 10000
+- takeScreenshot: ios-2a-checklist-extras
+- scrollUntilVisible:
+    element:
+      id: "job-chem-ph_level"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ios-2b-checklist-chemistry
