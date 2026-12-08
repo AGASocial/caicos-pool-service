@@ -1,12 +1,19 @@
 import { describe, it, expect } from '@jest/globals';
 import {
-  resolveMapProvider, technicianStatus, upsertLocation, removeLocation, applyJobUpdate, isStale, boundsOf, one,
-  businessToday, OPENFREEMAP_LIBERTY, BUSINESS_TIME_ZONE, STALE_AFTER_MS, type TechnicianLocation, type MapJob,
+  resolveMapProvider, effectiveProvider, isMapboxAuthOrStyleError,
+  technicianStatus, upsertLocation, removeLocation, applyJobUpdate, isStale, boundsOf, one,
+  businessToday, OPENFREEMAP_LIBERTY, MAPBOX_STREETS, BUSINESS_TIME_ZONE, STALE_AFTER_MS,
+  type TechnicianLocation, type MapJob, type MapProvider,
 } from '../technician-map';
 
 const loc = (id: string, lat: number, extra: Partial<TechnicianLocation> = {}) =>
   ({ technician_id: id, company_id: 'c', lat, lng: -80.25, heading: null, speed_mps: null, accuracy_m: null,
     current_job_id: null, is_simulated: true, recorded_at: '2026-11-02T12:00:00Z', updated_at: '2026-11-02T12:00:00Z', ...extra }) as TechnicianLocation;
+
+const mapboxProvider = (token = 'pk.abc'): MapProvider =>
+  ({ kind: 'mapbox', token, style: MAPBOX_STREETS });
+const maplibreProvider = (): MapProvider =>
+  ({ kind: 'maplibre', style: OPENFREEMAP_LIBERTY });
 
 describe('technician-map helpers', () => {
   it('returns the America/Chicago calendar date, including late UTC evening', () => {
@@ -20,6 +27,34 @@ describe('technician-map helpers', () => {
     expect(resolveMapProvider('')).toMatchObject({ kind: 'maplibre' });
     expect(resolveMapProvider('sk.secret')).toMatchObject({ kind: 'maplibre' });
     expect(resolveMapProvider('pk.abc')).toMatchObject({ kind: 'mapbox', token: 'pk.abc' });
+  });
+
+  it('effectiveProvider keeps Mapbox until failed, then OpenFreeMap', () => {
+    expect(effectiveProvider(mapboxProvider(), false)).toEqual(mapboxProvider());
+    expect(effectiveProvider(mapboxProvider(), true)).toEqual(maplibreProvider());
+    expect(effectiveProvider(maplibreProvider(), false)).toEqual(maplibreProvider());
+    expect(effectiveProvider(maplibreProvider(), true)).toEqual(maplibreProvider());
+  });
+
+  it('classifies Mapbox auth/style errors for fallback', () => {
+    expect(isMapboxAuthOrStyleError({ status: 401 }, false)).toEqual({ fail: true, reason: 'auth_401' });
+    expect(isMapboxAuthOrStyleError({ error: { status: 403 } }, true)).toEqual({ fail: true, reason: 'auth_403' });
+    expect(isMapboxAuthOrStyleError({ message: 'Not Authorized - Invalid Token' }, false))
+      .toEqual({ fail: true, reason: 'auth_401' });
+    expect(isMapboxAuthOrStyleError({ message: 'Forbidden' }, true))
+      .toEqual({ fail: true, reason: 'auth_403' });
+    // Any error before load → style_error fallback
+    expect(isMapboxAuthOrStyleError({ status: 500, message: 'style failed' }, false))
+      .toEqual({ fail: true, reason: 'style_error' });
+    // After load, a single tile/network error must not flip the provider
+    expect(isMapboxAuthOrStyleError({ status: 500, message: 'tile error' }, true))
+      .toEqual({ fail: false, reason: 'style_error' });
+  });
+
+  it('ignores sk. and empty tokens (MapLibre)', () => {
+    expect(resolveMapProvider('sk.not-for-browser')).toEqual({ kind: 'maplibre', style: OPENFREEMAP_LIBERTY });
+    expect(resolveMapProvider('   ')).toEqual({ kind: 'maplibre', style: OPENFREEMAP_LIBERTY });
+    expect(effectiveProvider(resolveMapProvider('sk.x'), false).kind).toBe('maplibre');
   });
 
   it('derives technician status with in_progress > en_route > pending > completed', () => {

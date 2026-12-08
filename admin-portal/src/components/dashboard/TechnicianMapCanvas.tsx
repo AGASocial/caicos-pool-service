@@ -24,10 +24,14 @@ export type TechnicianMapCanvasProps = {
   mapboxAccessToken?: string;
   technicians: CanvasTech[];
   jobs: CanvasJob[];
+  onError?: (e: unknown) => void;
+  onMapLoaded?: () => void;
   children?: ReactNode;
 };
 
-export function TechnicianMapCanvas({ lib, mapStyle, mapboxAccessToken, technicians, jobs }: TechnicianMapCanvasProps) {
+export function TechnicianMapCanvas({
+  lib, mapStyle, mapboxAccessToken, technicians, jobs, onError, onMapLoaded,
+}: TechnicianMapCanvasProps) {
   const { Map, Marker, NavigationControl } = lib;
   const mapRef = useRef<any>(null);
   const fittedKey = useRef('');
@@ -54,7 +58,8 @@ export function TechnicianMapCanvas({ lib, mapStyle, mapboxAccessToken, technici
       {...(mapboxAccessToken ? { mapboxAccessToken } : {})}
       initialViewState={{ longitude: DEFAULT_CENTER.lng, latitude: DEFAULT_CENTER.lat, zoom: 11 }}
       style={{ width: '100%', height: '100%' }}
-      onLoad={() => fit(true)}
+      onLoad={() => { fit(true); onMapLoaded?.(); }}
+      {...(onError ? { onError } : {})}
       attributionControl={{ compact: true }}
     >
       <NavigationControl position="top-right" showCompass={false} />
