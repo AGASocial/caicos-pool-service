@@ -1,0 +1,188 @@
+# Complete the first visible pending visit on the Jobs list.
+# Expects: at least one card with ".*Start Service"; OUT set; gallery preloaded via simctl addmedia.
+appId: social.aga.cadenza
+---
+# Center the next pending card first so the tap never lands on the tab bar.
+- scrollUntilVisible:
+    element: ".*Start Service"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- takeScreenshot: visit-list-before-${(output.visit || 0) + 1}
+- evalScript: ${output.visit = (output.visit || 0) + 1}
+- tapOn: ".*Start Service"
+
+- extendedWaitUntil:
+    visible:
+      id: "tech-job-detail"
+    timeout: 30000
+- runFlow:
+    file: dismiss-permissions.yaml
+    optional: true
+- takeScreenshot: visit-${output.visit}-detail
+
+# Optional On My Way, then Start Service on the detail screen
+- runFlow:
+    when:
+      visible:
+        id: "job-on-my-way"
+    commands:
+      - tapOn:
+          id: "job-on-my-way"
+      - takeScreenshot: visit-${output.visit}-on-my-way
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "job-start-service"
+    timeout: 20000
+- tapOn:
+    id: "job-start-service"
+- runFlow:
+    file: dismiss-permissions.yaml
+    optional: true
+- takeScreenshot: visit-${output.visit}-started
+
+# Mark no issues (visible chip text)
+- runFlow:
+    when:
+      visible: "No issues"
+    commands:
+      - tapOn: "No issues"
+    optional: true
+
+# Add a photo from the library (runner preloads scripts/sim-company/assets/*.jpg)
+- scrollUntilVisible:
+    element:
+      id: "job-from-gallery"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "job-from-gallery"
+- runFlow:
+    file: dismiss-permissions.yaml
+    optional: true
+
+# iOS 26 PHPicker: first grid cell is the newest asset (the runner preloads QA images), then the ✓ button.
+- extendedWaitUntil:
+    visible: "Select Photos"
+    timeout: 15000
+- tapOn:
+    point: "16%,22%"
+- tapOn:
+    point: "90%,12%"
+- extendedWaitUntil:
+    visible:
+      id: "tech-job-detail"
+    timeout: 15000
+- takeScreenshot: visit-${output.visit}-photo
+
+# Checklist: visit extra, equipment status, water chemistry
+- scrollUntilVisible:
+    element: "Filter serviced"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    rightOf: "Filter serviced"
+    optional: true
+- scrollUntilVisible:
+    element: ".*Equipment Status.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: ".*Equipment Status.*"
+- scrollUntilVisible:
+    element:
+      id: "job-chem-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "job-chem-toggle"
+- scrollUntilVisible:
+    element:
+      id: "job-chem-ph_level"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    id: "job-chem-ph_level"
+- inputText: "7.4"
+# Decimal pad has no Return key; a tap outside the input dismisses the keyboard (ScrollView default).
+- tapOn: "Follow-up needed.*"
+- runFlow:
+    when:
+      visible:
+        id: "job-chem-chlorine_level"
+    commands:
+      - tapOn:
+          id: "job-chem-chlorine_level"
+      - inputText: "2"
+      - tapOn: "Follow-up needed.*"
+    optional: true
+- scrollUntilVisible:
+    element: ".*Equipment Status.*"
+    direction: UP
+    timeout: 10000
+- takeScreenshot: visit-${output.visit}-checklist
+
+# Office note
+- scrollUntilVisible:
+    element:
+      id: "job-notes"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: "job-notes"
+- inputText: "QA Sim visit note — chemicals balanced, water clear."
+- hideKeyboard
+- takeScreenshot: visit-${output.visit}-notes
+
+# Voice note: hold-to-record is flaky on Simulator mic; attempt briefly, then continue
+- scrollUntilVisible:
+    element:
+      id: "voice-note-recorder"
+    direction: UP
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "voice-note-hold"
+    commands:
+      - runFlow:
+          file: dismiss-permissions.yaml
+          optional: true
+      - longPressOn:
+          id: "voice-note-hold"
+      - takeScreenshot: visit-${output.visit}-voice-attempt
+      - runFlow:
+          when:
+            visible:
+              id: "voice-note-discard"
+          commands:
+            - tapOn:
+                id: "voice-note-discard"
+          optional: true
+    optional: true
+
+- scrollUntilVisible:
+    element:
+      id: "job-complete"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "job-complete"
+- takeScreenshot: visit-${output.visit}-completing
+
+# Back on jobs list
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 60000
+- takeScreenshot: visit-${output.visit}-back-on-list
+# Bring the Daily Progress card back on screen for the loop condition.
+- scrollUntilVisible:
+    element: "Daily Progress"
+    direction: UP
+    timeout: 10000
+    optional: true

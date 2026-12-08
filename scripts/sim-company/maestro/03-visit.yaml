@@ -1,0 +1,21 @@
+# Complete every pending visit for the day (up to 8 safety cap).
+# Params: OUT
+appId: social.aga.cadenza
+---
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 30000
+- takeScreenshot: 03-visit-start
+
+# Repeat until the Daily Progress card reads "N of N jobs completed" (cap 8 visits).
+- repeat:
+    times: 8
+    while:
+      notVisible: '.*\b(\d+) of \1 jobs completed.*'
+    commands:
+      - runFlow:
+          file: subflows/complete-one-visit.yaml
+
+- takeScreenshot: 03-visit-all-done
+- assertVisible: '.*\b(\d+) of \1 jobs completed.*'
