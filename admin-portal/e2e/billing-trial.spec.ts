@@ -207,7 +207,8 @@ test('KAN-272 no-card trial: start, banners, pause → read-only, add card → r
   await waitStatus(ownerId, 'paused');
 
   const access = await api.get('/api/billing/access-mode');
-  const accessData = (await access.json()).data;
+  const accessBody = await access.json();
+  const accessData = accessBody.data ?? accessBody;
   expect(accessData.accessMode).toBe('read_only');
   expect(accessData.code).toBe('TRIAL_PAUSED');
   const write = await api.post('/api/properties', { data: { customer_name: 'QA Paused', address: '1 Paused St' } });

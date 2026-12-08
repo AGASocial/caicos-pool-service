@@ -1231,6 +1231,22 @@ export class BillingService {
     if (planId) upsertPayload.plan_id = planId;
     if (data.quantity != null) upsertPayload.quantity = data.quantity;
 
+    // KAN-272: checkout.session.completed carries no period and only a session-level
+    // payment status (a no-card trial reports `paid` on older API versions). If the
+    // subscription row already exists, the customer.subscription.* event is authoritative.
+    if (!data.currentPeriodStart && !data.currentPeriodEnd) {
+      const { data: existingRow } = await this.supabase
+        .from('cadenza_billing_subscriptions')
+        .select('id')
+        .eq('provider_subscription_id', data.subscriptionId)
+        .maybeSingle();
+      if (existingRow) {
+        delete upsertPayload.status;
+        delete upsertPayload.current_period_start;
+        delete upsertPayload.current_period_end;
+      }
+    }
+
     const { error } = await this.supabase
       .from('cadenza_billing_subscriptions')
       .upsert(upsertPayload, { onConflict: 'provider_subscription_id' });

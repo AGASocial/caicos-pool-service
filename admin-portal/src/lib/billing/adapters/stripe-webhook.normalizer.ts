@@ -190,11 +190,13 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
       : session.customer?.id || '';
 
     // paid → active; no_payment_required (no-card trial) → trialing; else incomplete
+    // A no-card trial (KAN-272) totals $0: `no_payment_required`, or `paid` on older API versions.
+    const isZeroTotal = session.amount_total === 0;
     const status =
-      session.payment_status === 'paid'
-        ? 'active'
-        : session.payment_status === 'no_payment_required'
-          ? 'trialing'
+      session.payment_status === 'no_payment_required' || (isZeroTotal && session.payment_status === 'paid')
+        ? 'trialing'
+        : session.payment_status === 'paid'
+          ? 'active'
           : 'incomplete';
 
     return {

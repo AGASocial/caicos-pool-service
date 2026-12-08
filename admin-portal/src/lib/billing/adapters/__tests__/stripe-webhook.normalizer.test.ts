@@ -98,6 +98,25 @@ describe('StripeWebhookNormalizer', () => {
       expect(normalized?.data).toHaveProperty('status', 'incomplete');
     });
 
+    it('KAN-272: $0 trial session reported as paid (older API) maps to trialing', () => {
+      const checkoutSession: Partial<Stripe.Checkout.Session> = {
+        id: 'cs_test_zero',
+        mode: 'subscription',
+        subscription: 'sub_zero',
+        customer: 'cus_xxx',
+        payment_status: 'paid',
+        amount_total: 0,
+        metadata: { user_id: 'user-123', plan_id: 'plan_necessary_month' },
+      };
+      const event: Partial<Stripe.Event> = {
+        id: 'evt_zero',
+        type: 'checkout.session.completed',
+        created: Date.now() / 1000,
+        data: { object: checkoutSession as Stripe.Checkout.Session },
+      };
+      expect(normalizer.normalize(event as Stripe.Event)?.data).toHaveProperty('status', 'trialing');
+    });
+
     it('should set status to trialing when payment_status is no_payment_required', () => {
       const checkoutSession: Partial<Stripe.Checkout.Session> = {
         id: 'cs_test_xxx',
