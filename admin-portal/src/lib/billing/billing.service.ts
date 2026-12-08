@@ -1525,13 +1525,17 @@ export class BillingService {
 
       // Clear grace / past_due and renew period from invoice lines (don't rely only on subscription.updated)
       const periodUpdate: Record<string, unknown> = {
-        status: 'active',
         payment_failed_at: null,
         grace_period_ends_at: null,
         updated_at: new Date().toISOString(),
       };
-      if (data.periodStart) periodUpdate.current_period_start = data.periodStart;
-      if (data.periodEnd) periodUpdate.current_period_end = data.periodEnd;
+      // KAN-272: the $0 invoice that opens a free trial must not flip `trialing` to
+      // `active` or overwrite the trial window; subscription events carry the status.
+      if ((data.amountCents ?? 0) > 0) {
+        periodUpdate.status = 'active';
+        if (data.periodStart) periodUpdate.current_period_start = data.periodStart;
+        if (data.periodEnd) periodUpdate.current_period_end = data.periodEnd;
+      }
 
       await this.supabase
         .from('cadenza_billing_subscriptions')

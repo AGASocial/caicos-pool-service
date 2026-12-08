@@ -329,15 +329,15 @@ export default function PlansPage() {
                   <div className="mt-4">
                     {showTrial ? (
                       <>
-                        <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                        <span className="inline-block max-w-full break-words rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                           {t('trialPlanBadge', { days: planTrialDays })}
                         </span>
-                        <div className="mt-2 text-sm text-muted-foreground">
+                        <div className="mt-2 break-words text-sm text-muted-foreground">
                           {t('trialThenPrice', {
                             price: formatPrice(plan.amountCents, plan.currency),
                           })}
                         </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
+                        <div className="mt-1 break-words text-xs text-muted-foreground">
                           {t('trialNoCardRequired')}
                         </div>
                       </>
@@ -418,7 +418,7 @@ export default function PlansPage() {
               <CardFooter>
                 {isActive && (
                 <Button
-                  className="w-full"
+                  className="min-h-11 w-full whitespace-normal"
                   variant={isStandard ? 'default' : 'outline'}
                   disabled={subscribing === plan.id || isCurrentPlan}
                   onClick={() => handleSubscribe(plan.id)}

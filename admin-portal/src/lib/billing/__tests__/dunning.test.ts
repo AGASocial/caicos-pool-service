@@ -435,6 +435,47 @@ describe('dunning webhooks', () => {
     expect(sub.current_period_end).toBe('2026-12-13T00:00:00.000Z');
   });
 
+  it('KAN-272: $0 trial-opening invoice.paid keeps trialing and the trial window', async () => {
+    const sub: Row = {
+      id: 'sub_db_trial',
+      user_id: 'user-1',
+      plan_id: 'plan_necessary_month',
+      status: 'trialing',
+      provider: 'stripe',
+      provider_subscription_id: 'sub_stripe_trial',
+      current_period_start: '2026-12-08T00:00:00.000Z',
+      current_period_end: '2027-01-07T00:00:00.000Z',
+    };
+    const state = {
+      subByProviderId: new Map([['sub_stripe_trial', sub]]),
+      expiredQuery: [] as Row[],
+    };
+    const service = new BillingService(createDunningSupabase(state) as never, mockGateway());
+
+    await service.handleWebhookEvent({
+      id: 'evt_paid_trial',
+      type: 'invoice.paid',
+      occurredAt: '2026-12-08T00:00:00.000Z',
+      provider: 'stripe',
+      raw: {},
+      data: {
+        invoiceId: 'in_trial_zero',
+        customerId: 'cus_1',
+        subscriptionId: 'sub_stripe_trial',
+        amountCents: 0,
+        currency: 'USD',
+        status: 'paid',
+        issuedAt: '2026-12-08T00:00:00.000Z',
+        paidAt: '2026-12-08T00:00:00.000Z',
+        periodStart: '2026-12-08T00:00:00.000Z',
+        periodEnd: '2026-12-08T00:00:00.000Z',
+      } satisfies InvoiceEventData,
+    });
+
+    expect(sub.status).toBe('trialing');
+    expect(sub.current_period_end).toBe('2027-01-07T00:00:00.000Z');
+  });
+
   it('trial_will_end and subscription.canceled send emails (mocked mailer)', async () => {
     const prevTrialFlag = process.env.BILLING_TRIAL_EMAILS_ENABLED;
     process.env.BILLING_TRIAL_EMAILS_ENABLED = 'true';

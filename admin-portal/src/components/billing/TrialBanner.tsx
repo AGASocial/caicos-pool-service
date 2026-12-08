@@ -56,10 +56,10 @@ export function TrialBanner() {
       )}
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="min-w-0">{message}</p>
+        <p className="min-w-0 break-words">{message}</p>
         <Link
           href="/billing"
-          className="inline-flex w-full shrink-0 items-center justify-center rounded-md border border-current/30 bg-background/40 px-3 py-2 text-sm font-medium underline-offset-2 hover:underline sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 touch-manipulation items-center justify-center rounded-md border border-current/30 bg-background/40 px-3 py-2 text-sm font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
         >
           {t("trialAddCardCta")}
         </Link>
