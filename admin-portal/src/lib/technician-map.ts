@@ -43,6 +43,55 @@ export function resolveMapProvider(token: string | undefined | null): MapProvide
   return { kind: 'maplibre', style: OPENFREEMAP_LIBERTY };
 }
 
+/**
+ * Provider actually shown after a Mapbox runtime failure.
+ * When `failed` is true (or the resolved provider is already MapLibre), returns MapLibre + OpenFreeMap.
+ */
+export function effectiveProvider(resolved: MapProvider, failed: boolean): MapProvider {
+  if (failed || resolved.kind === 'maplibre') {
+    return { kind: 'maplibre', style: OPENFREEMAP_LIBERTY };
+  }
+  return resolved;
+}
+
+/** Short reason codes for console.warn — never include tokens or full URLs. */
+export type MapboxFailReason = 'auth_401' | 'auth_403' | 'style_error' | 'timeout';
+
+function errorStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const e = err as { status?: unknown; error?: { status?: unknown } };
+  if (typeof e.status === 'number') return e.status;
+  if (typeof e.error?.status === 'number') return e.error.status;
+  return undefined;
+}
+
+function errorMessage(err: unknown): string {
+  if (!err || typeof err !== 'object') return typeof err === 'string' ? err : '';
+  const e = err as { message?: unknown; error?: { message?: unknown } };
+  if (typeof e.message === 'string') return e.message;
+  if (typeof e.error?.message === 'string') return e.error.message;
+  return '';
+}
+
+/**
+ * Classify a react-map-gl Map `onError` event for Mapbox → MapLibre fallback.
+ * - Before load: any error triggers fallback (style/network failure).
+ * - After load: only 401/403 (or auth-ish messages) — a single missing tile must not.
+ */
+export function isMapboxAuthOrStyleError(err: unknown, mapLoaded: boolean): { fail: boolean; reason: MapboxFailReason } {
+  const status = errorStatus(err);
+  if (status === 401) return { fail: true, reason: 'auth_401' };
+  if (status === 403) return { fail: true, reason: 'auth_403' };
+
+  const msg = errorMessage(err).toLowerCase();
+  if (/\b(unauthorized|forbidden|invalid\s+token|not\s+authorized)\b/.test(msg)) {
+    return { fail: true, reason: msg.includes('403') || msg.includes('forbidden') ? 'auth_403' : 'auth_401' };
+  }
+
+  if (!mapLoaded) return { fail: true, reason: 'style_error' };
+  return { fail: false, reason: 'style_error' };
+}
+
 export const STATUS_COLORS: Record<TechMapStatus | MapJobStatus, string> = {
   en_route: '#2563eb', // blue
   in_progress: '#f59e0b', // amber

@@ -117,8 +117,10 @@ one dot per technician (hover for the name; color = their current status: blue e
 green finished, gray pending) and a pin for each of today's stops. It updates over Supabase Realtime
 (`cadenza_technician_locations` + `cadenza_service_jobs`, filtered by `company_id`, plus RLS).
 
-Tiles: **MapLibre + OpenFreeMap** by default (free, no key). If `NEXT_PUBLIC_MAPBOX_TOKEN` (a public
-`pk.` token, URL-restricted to the portal domains) is set, it switches to Mapbox GL / Streets.
+Tiles: **MapLibre + OpenFreeMap** by default (free, no key). With a URL-restricted public `pk.` token
+in `NEXT_PUBLIC_MAPBOX_TOKEN`, it uses Mapbox Streets v12. If Mapbox fails (401/403, style/network
+error, or a 10 s load timeout) it falls back to MapLibre automatically; a console warning only — no
+visible note for the office.
 
 ```bash
 # once: give the 900 demo properties deterministic Davie-area coordinates (idempotent)
