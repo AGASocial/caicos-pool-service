@@ -9,16 +9,24 @@ import {
   evaluateFreePlanExpiry,
   type FreePlanExpiryEvaluation,
 } from './billing/free-plan-expiry';
+import { resolveCompanyBillingUserId } from './company-billing-user';
 
 export type { FreePlanExpiryEvaluation };
 export { evaluateFreePlanExpiry };
+export { resolveCompanyBillingUserId };
 
 export type CompanyAccessMode = 'full' | 'read_only';
 
 export const FREE_PLAN_EXPIRED = 'FREE_PLAN_EXPIRED' as const;
+export const TRIAL_PAUSED = 'TRIAL_PAUSED' as const;
+
+export type CompanyAccessCode = typeof FREE_PLAN_EXPIRED | typeof TRIAL_PAUSED;
 
 export const FREE_PLAN_EXPIRED_MESSAGE =
   'Tu plan gratuito venció; la cuenta está en solo lectura. Actualiza tu plan.';
+
+export const TRIAL_PAUSED_MESSAGE =
+  'Your trial ended. Add a card to resume full access.';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -33,7 +41,7 @@ const WRITE_ALLOWLIST_PREFIXES = [
 
 export interface CompanyAccessResult {
   mode: CompanyAccessMode;
-  code?: typeof FREE_PLAN_EXPIRED;
+  code?: CompanyAccessCode;
   expiryDate?: Date;
   daysRemaining?: number;
   billingUserId?: string;
@@ -61,29 +69,22 @@ export function freePlanExpiredResponse(): NextResponse {
   );
 }
 
-async function resolveCompanyBillingUserId(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<string> {
-  const { data: profile } = await supabase
-    .from('cadenza_profiles')
-    .select('company_id')
-    .eq('id', userId)
-    .maybeSingle();
+export function trialPausedResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      error: TRIAL_PAUSED_MESSAGE,
+      code: TRIAL_PAUSED,
+      accessMode: 'read_only' as const,
+    },
+    { status: 402 },
+  );
+}
 
-  const companyId = profile?.company_id as string | undefined;
-  if (!companyId) return userId;
-
-  const { data: owner } = await supabase
-    .from('cadenza_profiles')
-    .select('id')
-    .eq('company_id', companyId)
-    .eq('role', 'owner')
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  return (owner?.id as string | undefined) ?? userId;
+export function readOnlyAccessResponse(access: CompanyAccessResult): NextResponse {
+  if (access.code === TRIAL_PAUSED) {
+    return trialPausedResponse();
+  }
+  return freePlanExpiredResponse();
 }
 
 /**
@@ -106,19 +107,42 @@ export async function assertWritable(
 ): Promise<NextResponse | null> {
   const access = await getCompanyAccessMode(supabase, userId);
   if (access.mode === 'read_only') {
-    return freePlanExpiredResponse();
+    return readOnlyAccessResponse(access);
   }
   return null;
 }
 
 /**
- * Edge-safe Free expiry check (service-role Supabase only — no BillingService).
+ * Edge-safe access check (service-role Supabase only — no BillingService).
+ * Paused paid trials → read-only before Free-plan expiry logic.
  */
 export async function getCompanyAccessModeEdge(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<CompanyAccessResult> {
   const billingUserId = await resolveCompanyBillingUserId(supabase, userId);
+
+  const { data: paidSub } = await supabase
+    .from('cadenza_billing_subscriptions')
+    .select('id, plan_id, status, current_period_end, created_at')
+    .eq('user_id', billingUserId)
+    .neq('plan_id', 'plan_free')
+    .in('status', ['active', 'trialing', 'past_due', 'paused'])
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (paidSub?.status === 'paused') {
+    return {
+      mode: 'read_only',
+      code: TRIAL_PAUSED,
+      billingUserId,
+    };
+  }
+
+  if (paidSub && ['active', 'trialing', 'past_due'].includes(paidSub.status as string)) {
+    return { mode: 'full', billingUserId };
+  }
 
   const { data: subscription } = await supabase
     .from('cadenza_billing_subscriptions')
@@ -196,7 +220,7 @@ export async function enforceApiWriteAccess(
     });
     const access = await getCompanyAccessModeEdge(admin, userId);
     if (access.mode === 'read_only') {
-      return freePlanExpiredResponse();
+      return readOnlyAccessResponse(access);
     }
   } catch (error) {
     console.error('enforceApiWriteAccess failed:', error);

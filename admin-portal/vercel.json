@@ -13,6 +13,10 @@
       "schedule": "30 7 * * *"
     },
     {
+      "path": "/api/cron/process-trial-reminders",
+      "schedule": "0 14 * * *"
+    },
+    {
       "path": "/api/cron/process-customer-reports",
       "schedule": "*/5 * * * *"
     },

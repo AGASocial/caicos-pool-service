@@ -1,0 +1,16 @@
+# Assert today's jobs list is visible after login. Params: OUT, EXPECTED_JOB_COUNT (optional)
+appId: social.aga.cadenza
+---
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 30000
+- assertVisible:
+    id: "tech-jobs-header"
+- assertVisible: "Today's schedule"
+- assertVisible: "Daily Progress"
+- assertVisible: "Upcoming Jobs"
+# Seed places 5 pending jobs per tech; cards share testID tech-job-card
+- assertVisible:
+    id: "tech-job-card"
+- takeScreenshot: 02-today-route

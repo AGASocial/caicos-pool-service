@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { toast } from 'sonner';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { useTrialStatus } from '@/lib/company-access-queries';
 
 interface PlanFeatures {
   admin_users?: number;
@@ -17,6 +18,7 @@ interface PlanFeatures {
   max_photos_per_service?: number;
   photo_retention_days?: number;
   priority_support?: boolean;
+  trial_days?: number;
   [key: string]: number | boolean | undefined;
 }
 
@@ -28,11 +30,13 @@ interface Plan {
   interval: 'month' | 'year';
   active: boolean;
   features: PlanFeatures;
+  trialDays?: number;
 }
 
 export default function OnboardingPage() {
   const t = useTranslations();
   const router = useRouter();
+  const { data: trialStatus } = useTrialStatus();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
@@ -164,6 +168,13 @@ export default function OnboardingPage() {
         {plans.map((plan) => {
           const isStandard = plan.id === 'plan_necessary_month';
           const isFree = plan.amountCents === 0;
+          const planTrialDays =
+            plan.trialDays ??
+            (typeof plan.features.trial_days === 'number' ? plan.features.trial_days : 0);
+          const showTrial =
+            !isFree &&
+            planTrialDays > 0 &&
+            (trialStatus?.trialEligible ?? false);
 
           return (
             <Card
@@ -181,16 +192,34 @@ export default function OnboardingPage() {
                 <CardTitle className="text-2xl">{plan.name}</CardTitle>
                 <CardDescription>
                   <div className="mt-4">
-                    <span className="text-4xl font-bold text-foreground">
-                      {isFree ? '$0' : formatPrice(plan.amountCents, plan.currency)}
-                    </span>
-                    {!isFree && (
-                      <span className="text-muted-foreground">
-                        <br />
-                        <span className="text-xs">
-                          {t('perMonth')} / {t('perTechnician')}
+                    {showTrial ? (
+                      <>
+                        <span className="inline-block max-w-full break-words rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                          {t('trialPlanBadge', { days: planTrialDays })}
                         </span>
-                      </span>
+                        <div className="mt-2 break-words text-sm text-muted-foreground">
+                          {t('trialThenPrice', {
+                            price: formatPrice(plan.amountCents, plan.currency),
+                          })}
+                        </div>
+                        <div className="mt-1 break-words text-xs text-muted-foreground">
+                          {t('trialNoCardRequired')}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-4xl font-bold text-foreground">
+                          {isFree ? '$0' : formatPrice(plan.amountCents, plan.currency)}
+                        </span>
+                        {!isFree && (
+                          <span className="text-muted-foreground">
+                            <br />
+                            <span className="text-xs">
+                              {t('perMonth')} / {t('perTechnician')}
+                            </span>
+                          </span>
+                        )}
+                      </>
                     )}
                     {!isFree && quantity > 1 && (
                       <div className="mt-2 text-sm font-semibold text-foreground">
@@ -244,18 +273,20 @@ export default function OnboardingPage() {
 
               <CardFooter>
                 <Button
-                  className="w-full"
+                  className="min-h-11 w-full whitespace-normal"
                   variant={isStandard ? 'default' : 'outline'}
                   disabled={subscribing !== null}
                   onClick={() => handleSelectPlan(plan.id)}
                 >
                   {subscribing === plan.id ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                       {t('loading')}
                     </>
                   ) : isFree ? (
                     t('startWithFree')
+                  ) : showTrial ? (
+                    t('trialStartCta', { days: planTrialDays })
                   ) : (
                     t('selectPlan')
                   )}

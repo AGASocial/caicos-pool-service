@@ -1,0 +1,47 @@
+# Best-effort dismiss / grant common iOS permission sheets.
+appId: social.aga.cadenza
+---
+- runFlow:
+    when:
+      visible: "Allow Full Access"
+    commands:
+      - tapOn: "Allow Full Access"
+    optional: true
+- runFlow:
+    when:
+      visible: "Allow Access to All Photos"
+    commands:
+      - tapOn: "Allow Access to All Photos"
+    optional: true
+- runFlow:
+    when:
+      visible: "Select Photos…"
+    commands:
+      - tapOn:
+          text: "Allow Full Access"
+          optional: true
+    optional: true
+- runFlow:
+    when:
+      visible: "Allow While Using App"
+    commands:
+      - tapOn: "Allow While Using App"
+    optional: true
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+    optional: true
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+    optional: true
+- runFlow:
+    when:
+      visible: "Don’t Allow"
+    commands:
+      - tapOn: "Don’t Allow"
+    optional: true

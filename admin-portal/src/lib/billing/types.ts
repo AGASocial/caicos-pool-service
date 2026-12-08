@@ -14,7 +14,8 @@ export type SubscriptionStatus =
   | 'canceled'
   | 'incomplete'
   | 'trialing'
-  | 'unpaid';
+  | 'unpaid'
+  | 'paused';
 
 export type InvoiceStatus = 'paid' | 'open' | 'uncollectible' | 'void' | 'draft';
 

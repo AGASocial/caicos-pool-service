@@ -24,16 +24,24 @@ export async function GET() {
     }
 
     // Transform to match expected format
-    const transformedPlans = plans?.map((plan) => ({
-      id: plan.id,
-      name: plan.name,
-      currency: plan.currency,
-      amountCents: plan.amount_cents,
-      interval: plan.interval,
-      features: plan.features,
-      providerPriceMap: plan.provider_price_map,
-      active: plan.active,
-    }));
+    const transformedPlans = plans?.map((plan) => {
+      const features = (plan.features ?? {}) as Record<string, unknown>;
+      const trialDays =
+        typeof features.trial_days === 'number' && features.trial_days > 0
+          ? features.trial_days
+          : 0;
+      return {
+        id: plan.id,
+        name: plan.name,
+        currency: plan.currency,
+        amountCents: plan.amount_cents,
+        interval: plan.interval,
+        features: plan.features,
+        providerPriceMap: plan.provider_price_map,
+        active: plan.active,
+        trialDays,
+      };
+    });
 
     return NextResponse.json(
       { plans: transformedPlans || [] },

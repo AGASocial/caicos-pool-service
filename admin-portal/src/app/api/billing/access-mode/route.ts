@@ -9,10 +9,7 @@ import {
   errorResponse,
   successResponse,
 } from '@/lib/billing/server';
-import {
-  FREE_PLAN_EXPIRED,
-  getCompanyAccessMode,
-} from '@/lib/company-access';
+import { getCompanyAccessMode } from '@/lib/company-access';
 
 export async function GET() {
   try {
@@ -35,7 +32,7 @@ export async function GET() {
 
     return successResponse({
       accessMode: access.mode,
-      code: access.mode === 'read_only' ? FREE_PLAN_EXPIRED : undefined,
+      code: access.code,
       expiryDate: access.expiryDate?.toISOString() ?? null,
       daysRemaining: access.daysRemaining ?? null,
     });

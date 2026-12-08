@@ -155,9 +155,12 @@ export class StripeAdapter implements PaymentGateway {
         subscriptionParams.default_payment_method = paymentMethod.token;
       }
 
-      // Add trial period if specified
-      if (trialDays) {
+      // Add trial period if specified (payment method optional; pause at end if missing)
+      if (trialDays && trialDays > 0) {
         subscriptionParams.trial_period_days = trialDays;
+        subscriptionParams.trial_settings = {
+          end_behavior: { missing_payment_method: 'pause' },
+        };
       }
 
       const subscription = await this.stripe.subscriptions.create(subscriptionParams);
@@ -302,6 +305,62 @@ export class StripeAdapter implements PaymentGateway {
       };
     } catch (error) {
       throw this.handleStripeError(error, 'Failed to reactivate subscription');
+    }
+  }
+
+  async resumeSubscription(
+    providerSubscriptionId: string
+  ): Promise<SubscriptionResult> {
+    try {
+      let subscription = await this.stripe.subscriptions.resume(providerSubscriptionId, {
+        billing_cycle_anchor: 'now',
+      });
+
+      // KAN-272: resume opens the first invoice but Stripe does not attempt it right away,
+      // leaving the subscription paused with a pending update. Pay it now with the
+      // customer's default card so access resumes immediately.
+      const latestInvoiceId =
+        typeof subscription.latest_invoice === 'string'
+          ? subscription.latest_invoice
+          : subscription.latest_invoice?.id;
+      if (subscription.status === 'paused' && latestInvoiceId) {
+        let invoice = await this.stripe.invoices.retrieve(latestInvoiceId);
+        if (invoice.status === 'draft') {
+          invoice = await this.stripe.invoices.finalizeInvoice(latestInvoiceId);
+        }
+        if (invoice.status === 'open') {
+          await this.stripe.invoices.pay(latestInvoiceId);
+        }
+        subscription = await this.stripe.subscriptions.retrieve(providerSubscriptionId);
+      }
+
+      const periodEnd = this.extractPeriodEnd(subscription);
+      const periodStart = (
+        subscription as Stripe.Subscription & { current_period_start?: number }
+      ).current_period_start;
+
+      return {
+        providerSubscriptionId: subscription.id,
+        status: subscription.status,
+        currentPeriodStart: periodStart ? new Date(periodStart * 1000) : undefined,
+        currentPeriodEnd: new Date(periodEnd * 1000),
+      };
+    } catch (error) {
+      throw this.handleStripeError(error, 'Failed to resume subscription');
+    }
+  }
+
+  /**
+   * Whether the Stripe customer has a default invoice payment method.
+   * Tolerates API errors → false.
+   */
+  async hasDefaultPaymentMethod(customerId: string): Promise<boolean> {
+    try {
+      const customer = await this.stripe.customers.retrieve(customerId);
+      if (customer.deleted) return false;
+      return !!customer.invoice_settings?.default_payment_method;
+    } catch {
+      return false;
     }
   }
 
@@ -460,6 +519,7 @@ export class StripeAdapter implements PaymentGateway {
     successUrl: string;
     cancelUrl: string;
     quantity?: number;
+    trialDays?: number;
     metadata?: Record<string, string>;
     lookupKey?: string;
     customerData?: {
@@ -469,7 +529,16 @@ export class StripeAdapter implements PaymentGateway {
     };
   }): Promise<{ sessionId: string; url: string; formFields?: Record<string, string> }> {
     try {
-      const { customer, plan, successUrl, cancelUrl, quantity = 1, metadata, lookupKey } = params;
+      const {
+        customer,
+        plan,
+        successUrl,
+        cancelUrl,
+        quantity = 1,
+        trialDays,
+        metadata,
+        lookupKey,
+      } = params;
 
       const priceId = await this.resolveStripePriceId(
         plan.id ?? '',
@@ -480,16 +549,29 @@ export class StripeAdapter implements PaymentGateway {
         throw new Error('Stripe price ID not configured for this plan and no lookup key resolved');
       }
 
+      const subscriptionData: Stripe.Checkout.SessionCreateParams.SubscriptionData = {
+        metadata: metadata || {},
+      };
+
+      if (trialDays && trialDays > 0) {
+        subscriptionData.trial_period_days = trialDays;
+        subscriptionData.trial_settings = {
+          end_behavior: { missing_payment_method: 'pause' },
+        };
+      }
+
       const sessionParams: Stripe.Checkout.SessionCreateParams = {
         mode: 'subscription',
         line_items: [{ price: priceId, quantity }],
         success_url: successUrl,
         cancel_url: cancelUrl,
         metadata: metadata || {},
-        subscription_data: {
-          metadata: metadata || {},
-        },
+        subscription_data: subscriptionData,
       };
+
+      if (trialDays && trialDays > 0) {
+        sessionParams.payment_method_collection = 'if_required';
+      }
 
       if (customer) {
         sessionParams.customer = customer.providerCustomerId;

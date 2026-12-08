@@ -97,6 +97,51 @@ describe('StripeWebhookNormalizer', () => {
 
       expect(normalized?.data).toHaveProperty('status', 'incomplete');
     });
+
+    it('KAN-272: $0 trial session reported as paid (older API) maps to trialing', () => {
+      const checkoutSession: Partial<Stripe.Checkout.Session> = {
+        id: 'cs_test_zero',
+        mode: 'subscription',
+        subscription: 'sub_zero',
+        customer: 'cus_xxx',
+        payment_status: 'paid',
+        amount_total: 0,
+        metadata: { user_id: 'user-123', plan_id: 'plan_necessary_month' },
+      };
+      const event: Partial<Stripe.Event> = {
+        id: 'evt_zero',
+        type: 'checkout.session.completed',
+        created: Date.now() / 1000,
+        data: { object: checkoutSession as Stripe.Checkout.Session },
+      };
+      expect(normalizer.normalize(event as Stripe.Event)?.data).toHaveProperty('status', 'trialing');
+    });
+
+    it('should set status to trialing when payment_status is no_payment_required', () => {
+      const checkoutSession: Partial<Stripe.Checkout.Session> = {
+        id: 'cs_test_xxx',
+        mode: 'subscription',
+        subscription: 'sub_xxx',
+        customer: 'cus_xxx',
+        payment_status: 'no_payment_required',
+        metadata: {
+          user_id: 'user-123',
+          plan_id: 'plan_necessary_month',
+        },
+      };
+
+      const event: Partial<Stripe.Event> = {
+        id: 'evt_xxx',
+        type: 'checkout.session.completed',
+        created: Date.now() / 1000,
+        data: {
+          object: checkoutSession as Stripe.Checkout.Session,
+        },
+      };
+
+      const normalized = normalizer.normalize(event as Stripe.Event);
+      expect(normalized?.data).toHaveProperty('status', 'trialing');
+    });
   });
 
   describe('subscription events', () => {
@@ -138,6 +183,70 @@ describe('StripeWebhookNormalizer', () => {
 
       expect(normalized).not.toBeNull();
       expect(normalized?.data).toHaveProperty('quantity', 10);
+      expect(normalized?.data).toHaveProperty('status', 'active');
+    });
+
+    it('maps Stripe paused → paused (not active)', () => {
+      const subscription: Partial<Stripe.Subscription> = {
+        id: 'sub_xxx',
+        customer: 'cus_xxx',
+        status: 'paused',
+        items: {
+          data: [
+            {
+              id: 'si_xxx',
+              quantity: 1,
+              price: { id: 'price_xxx' } as Stripe.Price,
+            } as Stripe.SubscriptionItem,
+          ],
+        } as Stripe.ApiList<Stripe.SubscriptionItem>,
+        // @ts-expect-error runtime field
+        current_period_start: Date.now() / 1000,
+        current_period_end: Date.now() / 1000 + 2592000,
+        metadata: { user_id: 'user-123', plan_id: 'plan_pro_month' },
+      };
+
+      const event: Partial<Stripe.Event> = {
+        id: 'evt_paused',
+        type: 'customer.subscription.paused',
+        created: Date.now() / 1000,
+        data: { object: subscription as Stripe.Subscription },
+      };
+
+      const normalized = normalizer.normalize(event as Stripe.Event);
+      expect(normalized?.type).toBe('subscription.updated');
+      expect(normalized?.data).toHaveProperty('status', 'paused');
+    });
+
+    it('maps customer.subscription.resumed → subscription.updated', () => {
+      const subscription: Partial<Stripe.Subscription> = {
+        id: 'sub_xxx',
+        customer: 'cus_xxx',
+        status: 'active',
+        items: {
+          data: [
+            {
+              id: 'si_xxx',
+              quantity: 1,
+              price: { id: 'price_xxx' } as Stripe.Price,
+            } as Stripe.SubscriptionItem,
+          ],
+        } as Stripe.ApiList<Stripe.SubscriptionItem>,
+        // @ts-expect-error runtime field
+        current_period_start: Date.now() / 1000,
+        current_period_end: Date.now() / 1000 + 2592000,
+        metadata: { user_id: 'user-123', plan_id: 'plan_pro_month' },
+      };
+
+      const event: Partial<Stripe.Event> = {
+        id: 'evt_resumed',
+        type: 'customer.subscription.resumed',
+        created: Date.now() / 1000,
+        data: { object: subscription as Stripe.Subscription },
+      };
+
+      const normalized = normalizer.normalize(event as Stripe.Event);
+      expect(normalized?.type).toBe('subscription.updated');
       expect(normalized?.data).toHaveProperty('status', 'active');
     });
   });

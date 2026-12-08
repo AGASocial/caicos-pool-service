@@ -171,6 +171,43 @@ export async function sendTrialEndingEmail(
   });
 }
 
+export type TrialReminderEmailParams = {
+  to: string;
+  locale?: BillingMailLocale | string | null;
+  trialEndsAt: Date | string;
+  day: number;
+  subscriptionId: string;
+};
+
+export async function sendTrialReminderEmail(
+  params: TrialReminderEmailParams,
+): Promise<boolean> {
+  const locale = normalizeLocale(params.locale);
+  const when = formatDate(params.trialEndsAt, locale);
+  const url = billingUrl(locale);
+
+  const copy =
+    locale === 'es'
+      ? {
+          subject: `Tu prueba gratis de Cadenza termina el ${when}`,
+          body: `Agrega una tarjeta antes del ${when} para que tu servicio no se detenga. No se borrará ningún dato.`,
+          cta: 'Agregar tarjeta',
+        }
+      : {
+          subject: `Your Cadenza free trial ends on ${when}`,
+          body: `Add a card before ${when} so your service doesn't stop. No data will be deleted.`,
+          cta: 'Add card',
+        };
+
+  return sendSafe({
+    to: params.to,
+    subject: copy.subject,
+    text: `${copy.body}\n\n${url}`,
+    html: `<p>${copy.body}</p><p><a href="${url}">${copy.cta}</a></p>`,
+    idempotencyKey: `billing/trial-reminder/${params.subscriptionId}/day-${params.day}`,
+  });
+}
+
 export async function sendSubscriptionCanceledEmail(
   params: SubscriptionCanceledEmailParams,
 ): Promise<boolean> {

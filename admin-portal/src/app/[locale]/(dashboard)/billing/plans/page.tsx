@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import type { Subscription, PlanDefinition, CheckoutSessionDetails } from '@/lib/billing/types';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { useTrialStatus } from '@/lib/company-access-queries';
 
 const PAYMENT_GATEWAY = process.env.NEXT_PUBLIC_PAYMENT_GATEWAY || 'stripe';
 
@@ -42,6 +43,7 @@ interface Plan {
   interval: 'month' | 'year';
   active: boolean;
   features: PlanFeatures;
+  trialDays?: number;
 }
 
 interface SubscriptionWithPlan extends Subscription {
@@ -51,6 +53,7 @@ interface SubscriptionWithPlan extends Subscription {
 export default function PlansPage() {
   const t = useTranslations();
   const router = useRouter();
+  const { data: trialStatus } = useTrialStatus();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [billingCycle, setBillingCycle] = useState<'month' | 'year'>('month');
@@ -113,8 +116,14 @@ export default function PlansPage() {
         return;
       }
 
-      if (PAYMENT_GATEWAY !== 'payu') {
-        // Check if user has a payment method
+      const planTrialDays =
+        plan?.trialDays ??
+        (typeof plan?.features?.trial_days === 'number' ? plan.features.trial_days : 0);
+      const trialOk =
+        (trialStatus?.trialEligible ?? false) && planTrialDays > 0;
+
+      if (PAYMENT_GATEWAY !== 'payu' && !trialOk) {
+        // Check if user has a payment method (required when not starting a trial)
         const pmResponse = await fetch('/api/billing/payment-methods', {
           credentials: 'include'
         });
@@ -294,6 +303,13 @@ export default function PlansPage() {
           const isStandard = plan.id === 'plan_necessary_month';
           const isActive = plan.active;
           const isCurrentPlan = currentSubscription?.planId === plan.id;
+          const planTrialDays =
+            plan.trialDays ??
+            (typeof plan.features.trial_days === 'number' ? plan.features.trial_days : 0);
+          const showTrial =
+            plan.amountCents > 0 &&
+            planTrialDays > 0 &&
+            (trialStatus?.trialEligible ?? false);
 
           return (
             <Card
@@ -311,16 +327,34 @@ export default function PlansPage() {
                 <CardTitle className="text-2xl">{plan.name}</CardTitle>
                 <CardDescription>
                   <div className="mt-4">
-                    <span className="text-4xl font-bold text-foreground">
-                      {formatPrice(plan.amountCents, plan.currency)}
-                    </span>
-                    <span className="text-muted-foreground">
-                      <br /> <span className="text-xs text-muted-foreground">
-                      {plan.interval === 'month' ? t('perMonth') : t('perYear')}
-                        {' / '}
-                        {t('perTechnician')}
-                      </span>
-                    </span>
+                    {showTrial ? (
+                      <>
+                        <span className="inline-block max-w-full break-words rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                          {t('trialPlanBadge', { days: planTrialDays })}
+                        </span>
+                        <div className="mt-2 break-words text-sm text-muted-foreground">
+                          {t('trialThenPrice', {
+                            price: formatPrice(plan.amountCents, plan.currency),
+                          })}
+                        </div>
+                        <div className="mt-1 break-words text-xs text-muted-foreground">
+                          {t('trialNoCardRequired')}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-4xl font-bold text-foreground">
+                          {formatPrice(plan.amountCents, plan.currency)}
+                        </span>
+                        <span className="text-muted-foreground">
+                          <br /> <span className="text-xs text-muted-foreground">
+                          {plan.interval === 'month' ? t('perMonth') : t('perYear')}
+                            {' / '}
+                            {t('perTechnician')}
+                          </span>
+                        </span>
+                      </>
+                    )}
                     {plan.amountCents > 0 && quantity > 1 && (
                       <div className="mt-2 text-sm font-semibold text-foreground">
                         {t('totalPrice')}: {formatPrice(plan.amountCents * quantity, plan.currency)}
@@ -384,7 +418,7 @@ export default function PlansPage() {
               <CardFooter>
                 {isActive && (
                 <Button
-                  className="w-full"
+                  className="min-h-11 w-full whitespace-normal"
                   variant={isStandard ? 'default' : 'outline'}
                   disabled={subscribing === plan.id || isCurrentPlan}
                   onClick={() => handleSubscribe(plan.id)}
@@ -393,6 +427,8 @@ export default function PlansPage() {
                     ? t('loading')
                     : isCurrentPlan
                     ? t('currentPlan')
+                    : showTrial
+                    ? t('trialStartCta', { days: planTrialDays })
                     : t('subscribe')}
                 </Button>
                 )}

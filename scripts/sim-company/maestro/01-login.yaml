@@ -1,0 +1,84 @@
+# Login as the selected technician. Params: TECH_EMAIL, TECH_PASSWORD, OUT
+appId: social.aga.cadenza
+---
+- launchApp:
+    clearState: true
+- takeScreenshot: 01-launch
+
+# Optional system permission / Face ID / notification prompts after cold start
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+    optional: true
+- runFlow:
+    when:
+      visible: "Allow While Using App"
+    commands:
+      - tapOn: "Allow While Using App"
+    optional: true
+- runFlow:
+    when:
+      visible: "Don’t Allow"
+    commands:
+      - tapOn: "Don’t Allow"
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "login-email"
+    timeout: 60000
+
+- tapOn:
+    id: "login-email"
+- eraseText
+- inputText: ${TECH_EMAIL}
+# Return dismisses the keyboard; otherwise it covers the password field and taps land on keys.
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "login-password"
+- waitForAnimationToEnd
+- inputText: ${TECH_PASSWORD}
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "login-submit"
+
+# iOS "Save Password?" sheet after a successful sign-in (appears with a short delay)
+- extendedWaitUntil:
+    visible: "Save Password?"
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      visible: "Save Password?"
+    commands:
+      - tapOn: "Not Now"
+    optional: true
+
+# Face ID / biometric enable prompt after password login (optional)
+- runFlow:
+    when:
+      visible: "Enable"
+    commands:
+      - tapOn:
+          text: "Not Now"
+          optional: true
+      - tapOn:
+          text: "Skip"
+          optional: true
+      - tapOn:
+          text: "Cancel"
+          optional: true
+      - tapOn:
+          text: "Don’t Allow"
+          optional: true
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 60000
+- takeScreenshot: 01-logged-in

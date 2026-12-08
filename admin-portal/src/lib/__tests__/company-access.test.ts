@@ -11,7 +11,9 @@ import {
   isApiWriteAllowlisted,
   isMutatingMethod,
   FREE_PLAN_EXPIRED,
+  TRIAL_PAUSED,
   freePlanExpiredResponse,
+  trialPausedResponse,
   enforceApiWriteAccess,
   getCompanyAccessModeEdge,
 } from '../company-access';
@@ -89,7 +91,38 @@ describe('API write allowlist / methods', () => {
     const body = await res.json();
     expect(body.code).toBe(FREE_PLAN_EXPIRED);
   });
+
+  it('trialPausedResponse is 402 with TRIAL_PAUSED', async () => {
+    const res = trialPausedResponse();
+    expect(res.status).toBe(402);
+    const body = await res.json();
+    expect(body.code).toBe(TRIAL_PAUSED);
+  });
 });
+
+function profileOwnerMocks() {
+  return {
+    select: () => ({
+      eq: (col: string) => {
+        if (col === 'id') {
+          return {
+            maybeSingle: async () => ({ data: { company_id: 'co-1' }, error: null }),
+          };
+        }
+        // company_id → role owner
+        return {
+          eq: () => ({
+            order: () => ({
+              limit: () => ({
+                maybeSingle: async () => ({ data: { id: 'owner-1' }, error: null }),
+              }),
+            }),
+          }),
+        };
+      },
+    }),
+  };
+}
 
 describe('enforceApiWriteAccess', () => {
   const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -116,34 +149,31 @@ describe('enforceApiWriteAccess', () => {
   });
 
   it('getCompanyAccessModeEdge returns read_only when free period ended', async () => {
-    let profileCalls = 0;
+    let subCalls = 0;
     const mockFrom = jest.fn((table: string) => {
       if (table === 'cadenza_profiles') {
-        profileCalls += 1;
-        if (profileCalls === 1) {
+        return profileOwnerMocks();
+      }
+      if (table === 'cadenza_billing_subscriptions') {
+        subCalls += 1;
+        // First query: latest non-free (none). Second: free expired.
+        if (subCalls === 1) {
           return {
             select: () => ({
               eq: () => ({
-                maybeSingle: async () => ({ data: { company_id: 'co-1' }, error: null }),
-              }),
-            }),
-          };
-        }
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                order: () => ({
-                  limit: () => ({
-                    maybeSingle: async () => ({ data: { id: 'owner-1' }, error: null }),
+                neq: () => ({
+                  in: () => ({
+                    order: () => ({
+                      limit: () => ({
+                        maybeSingle: async () => ({ data: null, error: null }),
+                      }),
+                    }),
                   }),
                 }),
               }),
             }),
-          }),
-        };
-      }
-      if (table === 'cadenza_billing_subscriptions') {
+          };
+        }
         return {
           select: () => ({
             eq: () => ({
@@ -176,5 +206,83 @@ describe('enforceApiWriteAccess', () => {
     expect(access.mode).toBe('read_only');
     expect(access.code).toBe(FREE_PLAN_EXPIRED);
     expect(access.billingUserId).toBe('owner-1');
+  });
+
+  it('getCompanyAccessModeEdge returns TRIAL_PAUSED when latest paid is paused', async () => {
+    const mockFrom = jest.fn((table: string) => {
+      if (table === 'cadenza_profiles') {
+        return profileOwnerMocks();
+      }
+      if (table === 'cadenza_billing_subscriptions') {
+        return {
+          select: () => ({
+            eq: () => ({
+              neq: () => ({
+                in: () => ({
+                  order: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({
+                        data: {
+                          id: 'sub-paused',
+                          plan_id: 'plan_necessary_month',
+                          status: 'paused',
+                          current_period_end: '2026-01-01T00:00:00.000Z',
+                          created_at: '2025-12-01T00:00:00.000Z',
+                        },
+                        error: null,
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) };
+    });
+
+    const access = await getCompanyAccessModeEdge({ from: mockFrom } as never, 'user-1');
+    expect(access.mode).toBe('read_only');
+    expect(access.code).toBe(TRIAL_PAUSED);
+  });
+
+  it('getCompanyAccessModeEdge returns full while trialing', async () => {
+    const mockFrom = jest.fn((table: string) => {
+      if (table === 'cadenza_profiles') {
+        return profileOwnerMocks();
+      }
+      if (table === 'cadenza_billing_subscriptions') {
+        return {
+          select: () => ({
+            eq: () => ({
+              neq: () => ({
+                in: () => ({
+                  order: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({
+                        data: {
+                          id: 'sub-trial',
+                          plan_id: 'plan_necessary_month',
+                          status: 'trialing',
+                          current_period_end: '2099-01-01T00:00:00.000Z',
+                          created_at: '2026-01-01T00:00:00.000Z',
+                        },
+                        error: null,
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) };
+    });
+
+    const access = await getCompanyAccessModeEdge({ from: mockFrom } as never, 'user-1');
+    expect(access.mode).toBe('full');
+    expect(access.code).toBeUndefined();
   });
 });
