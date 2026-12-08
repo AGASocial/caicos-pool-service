@@ -106,7 +106,8 @@ appId: social.aga.cadenza
     timeout: 10000
 - tapOn:
     id: "job-chem-ph_level"
-- inputText: "7.4"
+- eraseText: 10
+- inputText: "7"
 # Decimal pad has no Return key; a tap outside the input dismisses the keyboard (ScrollView default).
 - tapOn: "Follow-up needed.*"
 - runFlow:
@@ -116,6 +117,7 @@ appId: social.aga.cadenza
     commands:
       - tapOn:
           id: "job-chem-chlorine_level"
+      - eraseText: 10
       - inputText: "2"
       - tapOn: "Follow-up needed.*"
     optional: true
@@ -173,6 +175,20 @@ appId: social.aga.cadenza
 - tapOn:
     id: "job-complete"
 - takeScreenshot: visit-${output.visit}-completing
+# If the save was rejected (photo / validation), the error banner is at the top of the screen.
+- runFlow:
+    when:
+      visible:
+        id: "job-complete"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "job-action-error"
+          direction: UP
+          timeout: 5000
+          optional: true
+      - takeScreenshot: visit-${output.visit}-save-error
+    optional: true
 
 # Back on jobs list
 - extendedWaitUntil:

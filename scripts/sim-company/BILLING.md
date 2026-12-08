@@ -8,6 +8,21 @@ Default locale in the app is `es`; use `/en/...` for English labels below.
 
 ---
 
+## 0. Environment, URL, login, settings (read first)
+
+| | |
+|--|--|
+| **Environment** | Vercel **Preview** for branch `develop` (Stripe **test** keys; its own `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `NEXT_PUBLIC_APP_URL`). Never Production, never live keys. |
+| **URL** | `https://admin-test.cadenzaops.com` (alias of the develop Preview). Fallback alias: `https://cadenzaapp-git-develop-agasocial.vercel.app`. Use `/en/...` for English. |
+| **Log in as** | **QA Sim Owner** (owner of *QA Sim Pools*). Email/password: `QA_SIM_OWNER_EMAIL` / `QA_SIM_OWNER_PASSWORD` in `~/.cadenza-sim/qa-sim.env` on the Mac mini (never in the repo). |
+| **Setting needed (blocker)** | Both aliases sit behind **Vercel Deployment Protection (SSO)** — an anonymous browser is 302-redirected to `vercel.com/sso-api`. Gabriel must either (a) sign Cadenza's browser into the AGASocial Vercel team, or (b) generate a Vercel *Shareable Link* / *Protection Bypass for Automation* for the develop preview (see KAN-69). I did not change protection or any Vercel env var. |
+| **Webhook caveat** | Stripe test webhooks are delivered to a shared host; the same SSO wall likely blocks Preview from receiving them, so after Checkout the DB may not update (the plan stays Free). Check Stripe test Dashboard → Webhooks → Attempts. Report it rather than working around it. |
+| **Before the first Checkout** | The seed gives the owner a *fake* Standard sub, which makes `/api/billing/checkout` reject. Run on the Mac mini: `npm run sim:seed -- --billing-free` (cancels only `sub_qa_sim_pools`; the owner is back on Free). To restore the fake plan afterwards: `npm run sim:seed`. |
+| **Parallel work** | KAN-272 (30-day trial) runs in another worktree. Do not run billing E2E / Checkout against the same Stripe test webhook at the same time as it. |
+| **Card** | `4242 4242 4242 4242`, any future expiry, any CVC, any ZIP. Decline test: `4000 0000 0000 0341`. |
+
+---
+
 ## 1. Company subscription (Cadenza → office)
 
 ### Checkout (Free → paid)
@@ -77,7 +92,7 @@ Card: `4242 4242 4242 4242`, any future expiry, any CVC, any ZIP. Declines: use 
 
 ### A. Prefer Checkout (matches e2e)
 
-1. Ensure the company is on Free (no active paid `cadenza_billing_subscriptions` row for the owner) — seeded Standard blocks a second checkout.
+1. On the Mac mini run `npm run sim:seed -- --billing-free` so the owner is on Free (the seeded fake Standard sub blocks Checkout).
 2. Open `/en/onboarding`.
 3. Set **Number of technicians** (≥ 2), choose **Standard** or **Pro**, click **Subscribe**.
 4. On Stripe Checkout enter `4242…`, submit.

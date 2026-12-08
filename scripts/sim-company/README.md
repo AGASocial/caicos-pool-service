@@ -99,7 +99,7 @@ bash scripts/sim-company/technician-day.sh --tech 2 --skip-seed
 
 Office login for billing: **QA Sim Owner** (`QA_SIM_OWNER_EMAIL` in the env file) against the portal URL in `QA_SIM_PORTAL_URL`.
 
-A full tech-1 day (5 visits) takes roughly 13–15 minutes on a Mac mini (about 2 minutes per visit).
+A full tech-1 day (5 visits) took 12 min 10 s end to end on the Mac mini (tech 1, 5 visits, PASS).
 Maestro's temp copy of the `.app` goes to `<out-root>/.tmp` (override `QA_SIM_TMPDIR`) so a full system disk does not break `clearState`.
 
 ## Known limitations

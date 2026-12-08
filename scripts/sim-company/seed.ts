@@ -381,7 +381,20 @@ async function seedFull(sb: SB, o: Opts): Promise<void> {
     sb.from('cadenza_billing_subscriptions').select('id, quantity').eq('user_id', ownerId).eq('status', 'active').limit(1),
     'sub',
   );
-  if (!sub?.length) {
+  const revived = !sub?.length
+    ? await must(
+        sb
+          .from('cadenza_billing_subscriptions')
+          .update({ status: 'active', plan_id: PLAN_ID, quantity: SEAT_QUANTITY })
+          .eq('user_id', ownerId)
+          .eq('provider_subscription_id', PROVIDER_SUB_ID)
+          .select('id'),
+        'sub revive',
+      )
+    : null;
+  if (revived?.length) {
+    console.log(`  subscription: fake ${PROVIDER_SUB_ID} re-activated (${PLAN_ID})`);
+  } else if (!sub?.length) {
     await must(
       sb.from('cadenza_billing_subscriptions').insert({
         user_id: ownerId,
