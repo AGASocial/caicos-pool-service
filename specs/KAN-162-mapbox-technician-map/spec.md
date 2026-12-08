@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-162 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-64](https://agasocial.atlassian.net/browse/KAN-64) (live status board, a sibling card on Hoy; not this ticket); [KAN-210](https://agasocial.atlassian.net/browse/KAN-210) (all-properties route map, future; not built); [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) (navigation IA) |
-| **Status** | Drafted — awaiting Gabriel's approval |
-| **PR** | — (docs on `docs/kan-162-mapbox-technician-map`; no PR, same as the KAN-161, KAN-32 and KAN-64 spec drafts) |
+| **Status** | Built |
+| **PR** | [#109](https://github.com/AGASocial/caicos-pool-service/pull/109) squash `c647355` → `develop`; [#110](https://github.com/AGASocial/caicos-pool-service/pull/110) merge `5a1df6f` → `main` |
 
 > Privacy: no customer or staff data in this file. Details in Jira. This repo is public.
 >
@@ -304,9 +304,16 @@ The ticket asks to review usage restrictions such as tracking. Mapbox's Terms of
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** a runtime fallback for the Hoy technician map, plus a production switch to Mapbox.
+  - **Fallback:** with a `pk.` token the map starts on Mapbox Streets v12 and switches to MapLibre + OpenFreeMap, with the same technicians, pins and realtime, when Mapbox answers 401/403, when the style or network fails before the first load, or when it has not loaded after 10 s. After a successful load only 401/403 trigger it. It logs `console.warn('technician map: Mapbox unavailable, falling back to MapLibre', <auth_401|auth_403|style_error|timeout>)` only: no token, no URL, no visible notice, no new strings. `data-provider` shows the provider on screen.
+  - **Code:** `src/lib/technician-map.ts` (`effectiveProvider`, `isMapboxAuthOrStyleError`), `TechnicianMap.tsx` (`mapboxFailed`, 10 s timeout that starts once the canvas is mounted), `TechnicianMapCanvas.tsx` (optional `onError`/`onMapLoaded`), `docs/DEMO.md`.
+  - **Production:** Gabriel set `NEXT_PUBLIC_MAPBOX_TOKEN` in Vercel Production, so the build of #110 serves Hoy on Mapbox Streets v12. Verified on `admin.cadenzaops.com` as a throwaway QA owner: `data-provider="mapbox"`, style `200`, no 401/403 and no fallback warning. Screenshots below.
+- **PR:** [#109](https://github.com/AGASocial/caicos-pool-service/pull/109) squash `c647355` → `develop`; [#110](https://github.com/AGASocial/caicos-pool-service/pull/110) merge `5a1df6f` → `main`.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-162
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:**
+  - The spec asked for a new public token with `styles:read` + `fonts:read`, URL-restricted to `https://admin.cadenzaops.com`. Gabriel used the **default public token** of the Mapbox account instead (no card, limited use). Mapbox does not allow URL restrictions on the default token, so it works from any origin. Because it ships in the client bundle, anyone can copy it; keep the account without a card or rotate to a restricted token later.
+  - Rollback: remove `NEXT_PUBLIC_MAPBOX_TOKEN` in Vercel and redeploy (the value is baked in at build). The map returns to MapLibre + OpenFreeMap. No code or DB change.
+  - No migration, no Caicos data, no new i18n keys.
+  - Tests: Jest 122 suites / 1099 tests. `e2e/tech-map.spec.ts` 6 cases on Development with a throwaway `qa-billing-*` owner, Mapbox stubbed with the fake token `pk.e2e-stub-token-not-real` (no real request forwarded): (a) no token → MapLibre; (b) token + stub → Mapbox with dots, pins and realtime move; (c)/(c2) style 401/403 → fallback, markers and realtime survive; (d) 375 px no overflow. In CI only the known Stripe-webhook flakes failed (billing-dunning, billing-stripe #5) and #109 was merged with `--admin`.
+  - Video: https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-162-mapbox-technician-map.mp4
+  - Screenshots (`e2e-media`): `kan-162-mapbox-technician-map-1280.png`, `-375.png`, `-1280-mapbox.png`, `-1280-fallback.png`, and production `-prod-1280.png`, `-prod-375.png`.

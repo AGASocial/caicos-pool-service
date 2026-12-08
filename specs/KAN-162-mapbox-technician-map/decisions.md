@@ -1,12 +1,12 @@
 # KAN-162 — Decision log
 
-ADR-style entries. Chronological. All ADRs are **Proposed** until Gabriel approves `spec.md`.
+ADR-style entries. Chronological. All ADRs are **Accepted** (Gabriel approved `spec.md` on 2026-12-08).
 
 ---
 
 ## ADR-001: Mapbox GL JS v3 via react-map-gl, not plain Mapbox GL JS and not staying on MapLibre
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -32,7 +32,7 @@ Option 1 (proposed).
 
 ## ADR-002: Public token scoped with URL restrictions
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -57,7 +57,7 @@ Option 1 (proposed). Gabriel creates the token and sets `NEXT_PUBLIC_MAPBOX_TOKE
 
 ## ADR-003: Fallback is MapLibre + OpenFreeMap
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -82,7 +82,7 @@ Option 1 (proposed). No visible note for the office (question 5).
 
 ## ADR-004: Scope is the Hoy technician map only
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -106,7 +106,7 @@ Option 1 (proposed), per the ticket.
 
 ## ADR-005: Basemap style Mapbox Streets v12
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -131,7 +131,7 @@ Option 1 (proposed).
 
 ## ADR-006: Production release only with Gabriel's OK
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
