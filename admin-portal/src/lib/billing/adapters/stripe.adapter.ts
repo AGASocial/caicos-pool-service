@@ -312,9 +312,27 @@ export class StripeAdapter implements PaymentGateway {
     providerSubscriptionId: string
   ): Promise<SubscriptionResult> {
     try {
-      const subscription = await this.stripe.subscriptions.resume(providerSubscriptionId, {
+      let subscription = await this.stripe.subscriptions.resume(providerSubscriptionId, {
         billing_cycle_anchor: 'now',
       });
+
+      // KAN-272: resume opens the first invoice but Stripe does not attempt it right away,
+      // leaving the subscription paused with a pending update. Pay it now with the
+      // customer's default card so access resumes immediately.
+      const latestInvoiceId =
+        typeof subscription.latest_invoice === 'string'
+          ? subscription.latest_invoice
+          : subscription.latest_invoice?.id;
+      if (subscription.status === 'paused' && latestInvoiceId) {
+        let invoice = await this.stripe.invoices.retrieve(latestInvoiceId);
+        if (invoice.status === 'draft') {
+          invoice = await this.stripe.invoices.finalizeInvoice(latestInvoiceId);
+        }
+        if (invoice.status === 'open') {
+          await this.stripe.invoices.pay(latestInvoiceId);
+        }
+        subscription = await this.stripe.subscriptions.retrieve(providerSubscriptionId);
+      }
 
       const periodEnd = this.extractPeriodEnd(subscription);
       const periodStart = (

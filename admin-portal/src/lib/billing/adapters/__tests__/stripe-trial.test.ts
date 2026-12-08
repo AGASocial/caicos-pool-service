@@ -7,6 +7,9 @@ import { StripeAdapter } from '../stripe.adapter';
 const createCheckoutMock = jest.fn();
 const createSubscriptionMock = jest.fn();
 const resumeMock = jest.fn();
+const retrieveSubMock = jest.fn();
+const retrieveInvoiceMock = jest.fn();
+const payInvoiceMock = jest.fn();
 const resolvePriceMock = jest.fn();
 
 jest.mock('stripe', () => {
@@ -16,13 +19,18 @@ jest.mock('stripe', () => {
     subscriptions: {
       create: (...args: unknown[]) => createSubscriptionMock(...args),
       update: jest.fn(),
-      retrieve: jest.fn(),
+      retrieve: (...args: unknown[]) => retrieveSubMock(...args),
       cancel: jest.fn(),
       resume: (...args: unknown[]) => resumeMock(...args),
     },
     checkout: { sessions: { create: (...args: unknown[]) => createCheckoutMock(...args) } },
     billingPortal: { sessions: { create: jest.fn() } },
-    invoices: { list: jest.fn(), retrieve: jest.fn(), pay: jest.fn() },
+    invoices: {
+      list: jest.fn(),
+      retrieve: (...args: unknown[]) => retrieveInvoiceMock(...args),
+      pay: (...args: unknown[]) => payInvoiceMock(...args),
+      finalizeInvoice: jest.fn(),
+    },
     paymentMethods: { attach: jest.fn(), detach: jest.fn() },
   }));
 });
@@ -118,5 +126,29 @@ describe('StripeAdapter trial + resume', () => {
     expect(resumeMock).toHaveBeenCalledWith('sub_1', { billing_cycle_anchor: 'now' });
     expect(result.status).toBe('active');
     expect(resolvePriceMock).not.toHaveBeenCalled();
+  });
+
+  it('resumeSubscription pays the open resume invoice when Stripe leaves it paused', async () => {
+    resumeMock.mockResolvedValueOnce({
+      id: 'sub_1',
+      status: 'paused',
+      latest_invoice: 'in_1',
+      items: { data: [{ plan: { interval: 'month', interval_count: 1 } }] },
+      billing_cycle_anchor: 1_700_000_000,
+    });
+    retrieveInvoiceMock.mockResolvedValueOnce({ id: 'in_1', status: 'open' });
+    payInvoiceMock.mockResolvedValueOnce({ id: 'in_1', status: 'paid' });
+    retrieveSubMock.mockResolvedValueOnce({
+      id: 'sub_1',
+      status: 'active',
+      current_period_start: 1_700_000_000,
+      current_period_end: 1_700_000_000 + 30 * 86400,
+      items: { data: [{ plan: { interval: 'month', interval_count: 1 } }] },
+      billing_cycle_anchor: 1_700_000_000,
+    });
+
+    const result = await adapter.resumeSubscription('sub_1');
+    expect(payInvoiceMock).toHaveBeenCalledWith('in_1');
+    expect(result.status).toBe('active');
   });
 });
