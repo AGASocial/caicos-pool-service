@@ -25,6 +25,7 @@ import { Link, useRouter, usePathname } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth';
 import { SessionBillingPrefetch } from '@/lib/billing-queries';
 import { FreePlanExpiredBanner } from '@/components/billing/FreePlanExpiredBanner';
+import { TrialBanner } from '@/components/billing/TrialBanner';
 import { APP_VERSION } from '@/lib/app-version';
 
 function getFirstName(user: {
@@ -306,6 +307,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       )}>
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
         <FreePlanExpiredBanner />
+        <TrialBanner />
         <div className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
           {children}
         </div>

@@ -96,6 +96,8 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
       'customer.subscription.created',
       'customer.subscription.updated',
       'customer.subscription.deleted',
+      'customer.subscription.paused',
+      'customer.subscription.resumed',
       'customer.subscription.trial_will_end',
       'invoice.paid',
       'invoice.payment_failed',
@@ -124,6 +126,8 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
       'customer.subscription.created': 'subscription.created',
       'customer.subscription.updated': 'subscription.updated',
       'customer.subscription.deleted': 'subscription.canceled',
+      'customer.subscription.paused': 'subscription.updated',
+      'customer.subscription.resumed': 'subscription.updated',
       'customer.subscription.trial_will_end': 'subscription.trial_will_end',
       'invoice.paid': 'invoice.paid',
       'invoice.payment_failed': 'invoice.payment_failed',
@@ -147,6 +151,8 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
+      case 'customer.subscription.paused':
+      case 'customer.subscription.resumed':
       case 'customer.subscription.trial_will_end':
         return this.extractSubscriptionData(event.data.object as Stripe.Subscription);
 
@@ -183,9 +189,15 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
       ? session.customer
       : session.customer?.id || '';
 
-    // Don't set status to active immediately - check payment_status
-    // The subscription.created/updated event will set the actual status
-    const status = session.payment_status === 'paid' ? 'active' : 'incomplete';
+    // paid → active; no_payment_required (no-card trial) → trialing; else incomplete
+    // A no-card trial (KAN-272) totals $0: `no_payment_required`, or `paid` on older API versions.
+    const isZeroTotal = session.amount_total === 0;
+    const status =
+      session.payment_status === 'no_payment_required' || (isZeroTotal && session.payment_status === 'paid')
+        ? 'trialing'
+        : session.payment_status === 'paid'
+          ? 'active'
+          : 'incomplete';
 
     return {
       userId: session.metadata?.user_id,
@@ -339,7 +351,7 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
    */
   private mapSubscriptionStatus(
     stripeStatus: Stripe.Subscription.Status
-  ): 'active' | 'past_due' | 'canceled' | 'incomplete' | 'trialing' | 'unpaid' {
+  ): 'active' | 'past_due' | 'canceled' | 'incomplete' | 'trialing' | 'unpaid' | 'paused' {
     switch (stripeStatus) {
       case 'active':
         return 'active';
@@ -356,7 +368,7 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
       case 'incomplete_expired':
         return 'incomplete';
       case 'paused':
-        return 'active'; // Map paused to active for simplicity
+        return 'paused';
       default:
         return 'incomplete';
     }

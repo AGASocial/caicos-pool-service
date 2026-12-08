@@ -10,6 +10,8 @@ import {
   errorResponse,
   successResponse,
 } from '@/lib/billing/server';
+import { getPlanTrialDays, isTrialEligible } from '@/lib/billing/trial';
+import { createClient } from '@supabase/supabase-js';
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,7 +21,9 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { planId, quantity = 1, mode = 'upgrade' } = body;
+    const { planId, quantity = 1, mode = 'upgrade', trial } = body;
+    // KAN-272: `trial: false` lets an owner pay now instead of starting the free trial.
+    const wantsTrial = trial !== false;
 
     if (!planId) {
       return errorResponse('Plan ID is required', 400);
@@ -54,7 +58,32 @@ export async function POST(request: NextRequest) {
 
     const existingSub = await billingService.getUserSubscription(userId);
     if (existingSub && existingSub.planId !== 'plan_free') {
-      return errorResponse('Active paid subscription already exists. Please manage your subscription from the billing page.', 400);
+      if (existingSub.status === 'paused') {
+        return Response.json(
+          {
+            error: 'Your trial ended. Add a card to resume.',
+            code: 'TRIAL_PAUSED',
+          },
+          { status: 409 },
+        );
+      }
+      return errorResponse(
+        'Active paid subscription already exists. Please manage your subscription from the billing page.',
+        400,
+      );
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    let trialDays = 0;
+    if (supabaseUrl && serviceKey) {
+      const admin = createClient(supabaseUrl, serviceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const eligible = wantsTrial && (await isTrialEligible(admin, userId));
+      if (eligible) {
+        trialDays = getPlanTrialDays(plan);
+      }
     }
 
     const customer = await billingService.getOrCreateCustomer(
@@ -98,6 +127,7 @@ export async function POST(request: NextRequest) {
       customer,
       plan,
       quantity: parsedQuantity,
+      trialDays: trialDays > 0 ? trialDays : undefined,
       successUrl,
       cancelUrl,
       lookupKey: getStripeLookupKey(planId),

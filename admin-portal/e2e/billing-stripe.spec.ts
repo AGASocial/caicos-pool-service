@@ -124,7 +124,7 @@ async function inviteTech(api: APIRequestContext) {
 }
 
 async function createCheckout(api: APIRequestContext, planId: string, quantity: number) {
-  const res = await api.post('/api/billing/checkout', { data: { planId, quantity }, headers: { 'x-locale': 'en' } });
+  const res = await api.post('/api/billing/checkout', { data: { planId, quantity, trial: false }, headers: { 'x-locale': 'en' } });
   const body = await res.json().catch(() => ({}));
   expect(res.status(), `checkout create: ${JSON.stringify(body?.error ?? '')}`).toBe(200);
   const data = body.data ?? body;

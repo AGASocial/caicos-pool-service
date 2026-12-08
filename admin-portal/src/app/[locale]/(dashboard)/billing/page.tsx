@@ -239,11 +239,26 @@ export default function BillingPage() {
         return 'text-green-600';
       case 'past_due':
         return 'text-yellow-600';
+      case 'trialing':
+        return 'text-sky-600';
+      case 'paused':
       case 'canceled':
         return 'text-red-600';
       default:
         return 'text-gray-600';
     }
+  };
+
+  const getStatusLabel = (status: string | undefined) => {
+    if (!status) return '';
+    if (status === 'paused') return t('trialPausedStatus');
+    if (status === 'trialing') return t('subscriptionTrialing');
+    return t(
+      `subscription${status
+        .split('_')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join('')}`,
+    );
   };
 
   if (loading) {
@@ -254,8 +269,12 @@ export default function BillingPage() {
     );
   }
 
+  const isPausedOrTrialing =
+    subscription?.status === 'paused' || subscription?.status === 'trialing';
   const isPeriodExpired = Boolean(
-    subscription?.currentPeriodEnd && new Date(subscription.currentPeriodEnd) < new Date()
+    subscription?.currentPeriodEnd &&
+      new Date(subscription.currentPeriodEnd) < new Date() &&
+      !isPausedOrTrialing
   );
   const isFreePlan = !subscription || subscription.planId === 'plan_free' || isPeriodExpired;
   const effectivePlan = isPeriodExpired && freePlanOverride ? freePlanOverride : subscription?.plan;
@@ -301,13 +320,13 @@ export default function BillingPage() {
       <Card className="glass-panel overflow-hidden border-border/50 shadow-xl">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-blue-500"></div>
         <CardHeader className="border-b border-border/50 pb-6">
-          <CardTitle className="flex items-center justify-between text-xl">
-            <span className="flex items-center gap-2">
-              <span className="p-2 rounded-lg bg-primary/10 text-primary"><Calendar className="h-5 w-5" /></span>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-xl text-pretty">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="p-2 rounded-lg bg-primary/10 text-primary"><Calendar className="h-5 w-5" aria-hidden="true" /></span>
               {t('subscriptionDetails')}
             </span>
-            <span className={`text-xs px-3 py-1 rounded-full uppercase tracking-wider font-bold ${getStatusColor(subscription?.status?.toString() || '')} bg-muted`}>
-              {isFreePlan ? t('freePlan') : t(`subscription${(subscription?.status ?? '').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('')}`)}
+            <span className={`min-w-0 max-w-full break-words rounded-full bg-muted px-3 py-1 text-right text-xs font-bold normal-case tracking-normal ${getStatusColor(subscription?.status?.toString() || '')}`}>
+              {isFreePlan ? t('freePlan') : getStatusLabel(subscription?.status)}
             </span>
           </CardTitle>
         </CardHeader>

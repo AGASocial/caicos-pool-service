@@ -1,5 +1,11 @@
 # Demo company seed
 
+## Billing flags (env names only)
+
+| Name | Default | Notes |
+|------|---------|-------|
+| `BILLING_TRIAL_EMAILS_ENABLED` | off (unset / not `true`) | When `true`, sends trial day-23/28 reminders and the Stripe `trial_will_end` email. Leave off until approved. |
+
 `scripts/demo-seed.ts` creates a fully **fictional** demo tenant for sales demos:
 
 | | |

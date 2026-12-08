@@ -86,6 +86,13 @@ export class PayUAdapter implements PaymentGateway {
     throw new PaymentGatewayError('Reactivating subscriptions is not supported through PayU WebCheckout', 'payu');
   }
 
+  async resumeSubscription(): Promise<SubscriptionResult> {
+    throw new PaymentGatewayError(
+      'Resuming paused subscriptions is not supported through PayU WebCheckout',
+      'payu',
+    );
+  }
+
   async getInvoices(): Promise<InvoiceData[]> {
     throw new PaymentGatewayError('PayU WebCheckout invoices are managed via webhook events', 'payu');
   }
