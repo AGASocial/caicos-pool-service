@@ -436,6 +436,9 @@ describe('dunning webhooks', () => {
   });
 
   it('trial_will_end and subscription.canceled send emails (mocked mailer)', async () => {
+    const prevTrialFlag = process.env.BILLING_TRIAL_EMAILS_ENABLED;
+    process.env.BILLING_TRIAL_EMAILS_ENABLED = 'true';
+    try {
     const sub: Row = {
       id: 'sub_db',
       user_id: 'user-1',
@@ -488,6 +491,9 @@ describe('dunning webhooks', () => {
         idempotencyKey: 'billing/subscription-canceled/sub_stripe_1',
       }),
     );
+    } finally {
+      process.env.BILLING_TRIAL_EMAILS_ENABLED = prevTrialFlag;
+    }
   });
 
   it('cron cancels expired grace and is idempotent on re-run', async () => {

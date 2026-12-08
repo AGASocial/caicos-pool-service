@@ -62,6 +62,7 @@ describe('/api/billing/plans', () => {
       features: { max_technicians: 10 },
       providerPriceMap: { stripe: 'price_123' },
       active: true,
+      trialDays: 0,
     });
   });
 

@@ -111,6 +111,23 @@ export async function POST(request: NextRequest) {
     return successResponse(result, 201);
   } catch (error) {
     console.error('Error creating subscription:', error);
+    if (
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      (error as { code: string }).code === 'TRIAL_PAUSED'
+    ) {
+      return Response.json(
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : 'Your trial ended. Add a card to resume.',
+          code: 'TRIAL_PAUSED',
+        },
+        { status: 409 },
+      );
+    }
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to create subscription',
       500

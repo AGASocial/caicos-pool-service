@@ -138,6 +138,11 @@ export interface PaymentGateway {
   reactivateSubscription(providerSubscriptionId: string): Promise<SubscriptionResult>;
 
   /**
+   * Resume a paused subscription (e.g. trial ended with missing payment method).
+   */
+  resumeSubscription(providerSubscriptionId: string): Promise<SubscriptionResult>;
+
+  /**
    * Get invoices for a customer
    */
   getInvoices(customer: CustomerRef, limit?: number): Promise<InvoiceData[]>;
@@ -161,6 +166,8 @@ export interface PaymentGateway {
     plan: PlanDefinition;
     successUrl: string;
     cancelUrl: string;
+    /** When > 0, start a trial with pause-on-missing-payment-method end behavior. */
+    trialDays?: number;
     metadata?: Record<string, string>;
     customerData?: {
       email?: string;

@@ -2,13 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { useIsReadOnly } from "@/lib/company-access-queries";
+import { useCompanyAccess } from "@/lib/company-access-queries";
 
 export function FreePlanExpiredBanner() {
   const t = useTranslations();
-  const isReadOnly = useIsReadOnly();
+  const { data } = useCompanyAccess();
 
-  if (!isReadOnly) return null;
+  if (data?.accessMode !== "read_only" || data?.code !== "FREE_PLAN_EXPIRED") {
+    return null;
+  }
 
   return (
     <div

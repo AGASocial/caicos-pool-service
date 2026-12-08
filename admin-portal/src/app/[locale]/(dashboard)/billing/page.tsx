@@ -239,11 +239,26 @@ export default function BillingPage() {
         return 'text-green-600';
       case 'past_due':
         return 'text-yellow-600';
+      case 'trialing':
+        return 'text-sky-600';
+      case 'paused':
       case 'canceled':
         return 'text-red-600';
       default:
         return 'text-gray-600';
     }
+  };
+
+  const getStatusLabel = (status: string | undefined) => {
+    if (!status) return '';
+    if (status === 'paused') return t('trialPausedStatus');
+    if (status === 'trialing') return t('subscriptionTrialing');
+    return t(
+      `subscription${status
+        .split('_')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join('')}`,
+    );
   };
 
   if (loading) {
@@ -254,8 +269,12 @@ export default function BillingPage() {
     );
   }
 
+  const isPausedOrTrialing =
+    subscription?.status === 'paused' || subscription?.status === 'trialing';
   const isPeriodExpired = Boolean(
-    subscription?.currentPeriodEnd && new Date(subscription.currentPeriodEnd) < new Date()
+    subscription?.currentPeriodEnd &&
+      new Date(subscription.currentPeriodEnd) < new Date() &&
+      !isPausedOrTrialing
   );
   const isFreePlan = !subscription || subscription.planId === 'plan_free' || isPeriodExpired;
   const effectivePlan = isPeriodExpired && freePlanOverride ? freePlanOverride : subscription?.plan;
@@ -307,7 +326,7 @@ export default function BillingPage() {
               {t('subscriptionDetails')}
             </span>
             <span className={`text-xs px-3 py-1 rounded-full uppercase tracking-wider font-bold ${getStatusColor(subscription?.status?.toString() || '')} bg-muted`}>
-              {isFreePlan ? t('freePlan') : t(`subscription${(subscription?.status ?? '').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('')}`)}
+              {isFreePlan ? t('freePlan') : getStatusLabel(subscription?.status)}
             </span>
           </CardTitle>
         </CardHeader>

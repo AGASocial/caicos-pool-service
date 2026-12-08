@@ -104,7 +104,7 @@ async function waitForSub(
 
 async function createCheckout(ctx: APIRequestContext, planId: string, quantity: number) {
   const res = await ctx.post('/api/billing/checkout', {
-    data: { planId, quantity },
+    data: { planId, quantity, trial: false },
     headers: { 'x-locale': 'en' },
   });
   const body = await res.json().catch(() => ({}));

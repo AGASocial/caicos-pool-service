@@ -34,9 +34,16 @@ import { isPaidSubscriptionEffective } from './subscription-utils';
 import { getStripeLookupKey, planIdFromStripeLookupKey } from './stripe-lookup-keys';
 import { mapPlanToTier, type SubscriptionTier } from './subscription-tier';
 import {
+  getPlanTrialDays,
+  isTrialEligible,
+  trialDayFromStart,
+  trialEmailsEnabled,
+} from './trial';
+import {
   sendPaymentFailedEmail,
   sendSubscriptionCanceledEmail,
   sendTrialEndingEmail,
+  sendTrialReminderEmail,
 } from '@/lib/email/billing-mailer';
 
 /** Full-access grace after first payment failure (owner decision: 14 days, never extended). */
@@ -119,7 +126,7 @@ export class BillingService {
       .from('cadenza_billing_subscriptions')
       .select('*')
       .eq('user_id', userId)
-      .in('status', ['active', 'trialing', 'past_due'])
+      .in('status', ['active', 'trialing', 'past_due', 'paused'])
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -134,6 +141,11 @@ export class BillingService {
 
     // Free plan rows are first-class — do not cancel them when "not paid-effective".
     if (mapped.planId === 'plan_free') {
+      return mapped;
+    }
+
+    // Paused trials stay visible for the billing page / resume flow (not paid-effective).
+    if (mapped.status === 'paused') {
       return mapped;
     }
 
@@ -387,8 +399,28 @@ export class BillingService {
 
     const attachedMethod = await this.gateway.attachPaymentMethod(customer, paymentMethod);
 
+    const { data: existingDefault } = await this.supabase
+      .from('cadenza_billing_payment_methods')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('provider', this.gateway.getName())
+      .eq('is_default', true)
+      .maybeSingle();
+
+    const { data: trialOrPaused } = await this.supabase
+      .from('cadenza_billing_subscriptions')
+      .select('id')
+      .eq('user_id', userId)
+      .in('status', ['trialing', 'paused'])
+      .neq('plan_id', 'plan_free')
+      .limit(1)
+      .maybeSingle();
+
+    const shouldSetDefault =
+      setAsDefault || !existingDefault || !!trialOrPaused;
+
     // If setting as default, update existing default methods
-    if (setAsDefault) {
+    if (shouldSetDefault) {
       await this.supabase
         .from('cadenza_billing_payment_methods')
         .update({ is_default: false })
@@ -411,13 +443,20 @@ export class BillingService {
         last4: attachedMethod.last4,
         exp_month: attachedMethod.expMonth,
         exp_year: attachedMethod.expYear,
-        is_default: setAsDefault,
+        is_default: shouldSetDefault,
       })
       .select()
       .single();
 
     if (saveError || !savedMethod) {
       throw new BillingError('Failed to save payment method', 'SAVE_PAYMENT_METHOD_FAILED');
+    }
+
+    try {
+      await this.resumeSubscriptionIfPaused(userId);
+    } catch (e) {
+      // Card is saved; resume can be retried (webhook payment_method.attached or portal).
+      console.error('resumeSubscriptionIfPaused after attach failed:', e instanceof Error ? e.message : e);
     }
 
     return {
@@ -540,6 +579,17 @@ export class BillingService {
       });
     }
 
+    const existing = await this.getUserSubscription(userId);
+    if (existing && existing.planId !== 'plan_free' && existing.status === 'paused') {
+      throw new BillingError(
+        'Your trial ended. Add a card to resume.',
+        'TRIAL_PAUSED',
+      );
+    }
+
+    const eligible = await isTrialEligible(this.supabase, userId);
+    const trialDays = eligible ? getPlanTrialDays(plan) : 0;
+
     // Get or create customer
     const customer = await this.getOrCreateCustomer(userId, user.email, user.full_name || undefined);
 
@@ -560,7 +610,7 @@ export class BillingService {
         .eq('user_id', userId)
         .eq('provider', providerName)
         .eq('is_default', true)
-        .single();
+        .maybeSingle();
 
       if (defaultPM) {
         paymentMethod = {
@@ -570,7 +620,7 @@ export class BillingService {
       }
     }
 
-    if (!paymentMethod) {
+    if (!paymentMethod && trialDays <= 0) {
       throw new BillingError('No payment method available', 'PAYMENT_METHOD_REQUIRED');
     }
 
@@ -581,6 +631,7 @@ export class BillingService {
       customer,
       plan,
       paymentMethod,
+      trialDays: trialDays > 0 ? trialDays : undefined,
       quantity,
       metadata: { user_id: userId, plan_id: planId },
     });
@@ -1253,12 +1304,16 @@ export class BillingService {
   }
 
   /**
-   * customer.subscription.trial_will_end — notify payer
+   * customer.subscription.trial_will_end — notify payer (gated by BILLING_TRIAL_EMAILS_ENABLED)
    */
   private async handleTrialWillEnd(
     data: SubscriptionEventData,
     eventId?: string,
   ): Promise<void> {
+    if (!trialEmailsEnabled()) {
+      return;
+    }
+
     let userId = data.userId;
     if (!userId) {
       userId = (await this.resolveUserIdFromCustomer(data.customerId)) ?? undefined;
@@ -1273,6 +1328,162 @@ export class BillingService {
         eventId,
       }),
     );
+  }
+
+  /**
+   * Resume a paused Stripe subscription when a card is added. Idempotent;
+   * swallows "not paused" Stripe errors with a warning.
+   */
+  async resumeSubscriptionIfPaused(userId: string): Promise<void> {
+    const { resolveCompanyBillingUserId } = await import('@/lib/company-billing-user');
+    const billingUserId = await resolveCompanyBillingUserId(this.supabase, userId);
+
+    const { data: paused } = await this.supabase
+      .from('cadenza_billing_subscriptions')
+      .select('*')
+      .eq('user_id', billingUserId)
+      .eq('status', 'paused')
+      .neq('plan_id', 'plan_free')
+      .eq('provider', 'stripe')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!paused?.provider_subscription_id) {
+      return;
+    }
+
+    try {
+      const result = await this.gateway.resumeSubscription(
+        paused.provider_subscription_id as string,
+      );
+      const updates: Record<string, unknown> = {
+        status: result.status,
+        updated_at: new Date().toISOString(),
+      };
+      if (result.currentPeriodStart) {
+        updates.current_period_start = result.currentPeriodStart.toISOString();
+      }
+      if (result.currentPeriodEnd) {
+        updates.current_period_end = result.currentPeriodEnd.toISOString();
+      }
+      await this.supabase
+        .from('cadenza_billing_subscriptions')
+        .update(updates)
+        .eq('id', paused.id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/not paused|already.*active|cannot resume/i.test(message)) {
+        console.warn('resumeSubscriptionIfPaused: not paused (ignored):', message);
+        return;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Daily trial reminder emails (days 23 and 28). No-ops when flag is off.
+   */
+  async processTrialReminders(now: Date = new Date()): Promise<{
+    processed: number;
+    skipped: number;
+    errors: string[];
+  }> {
+    if (!trialEmailsEnabled()) {
+      return { processed: 0, skipped: 0, errors: [] };
+    }
+
+    const { data: rows, error } = await this.supabase
+      .from('cadenza_billing_subscriptions')
+      .select(
+        'id, user_id, provider_subscription_id, provider_customer_id, current_period_start, current_period_end',
+      )
+      .eq('status', 'trialing')
+      .eq('provider', 'stripe')
+      .neq('plan_id', 'plan_free');
+
+    if (error) {
+      throw new BillingError(
+        'Failed to query trialing subscriptions',
+        'TRIAL_REMINDER_QUERY_FAILED',
+      );
+    }
+
+    let processed = 0;
+    let skipped = 0;
+    const errors: string[] = [];
+
+    for (const sub of rows ?? []) {
+      const start = sub.current_period_start as string | null;
+      if (!start) {
+        skipped += 1;
+        continue;
+      }
+
+      const day = trialDayFromStart(start, now);
+      if (day !== 23 && day !== 28) {
+        skipped += 1;
+        continue;
+      }
+
+      const userId = sub.user_id as string;
+      const hasPm = await this.userHasPaymentMethod(
+        userId,
+        (sub.provider_customer_id as string | null) ?? undefined,
+      );
+      if (hasPm) {
+        skipped += 1;
+        continue;
+      }
+
+      try {
+        await this.sendBillingEmailToPayer(userId, (to, locale) =>
+          sendTrialReminderEmail({
+            to,
+            locale,
+            trialEndsAt: (sub.current_period_end as string | null) ?? start,
+            day,
+            subscriptionId: (sub.provider_subscription_id as string) || (sub.id as string),
+          }),
+        );
+        processed += 1;
+      } catch (e) {
+        errors.push(
+          `${sub.id}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    }
+
+    return { processed, skipped, errors };
+  }
+
+  /**
+   * DB payment methods or Stripe customer default → has a card on file.
+   */
+  async userHasPaymentMethod(
+    userId: string,
+    providerCustomerId?: string,
+  ): Promise<boolean> {
+    const { data: pm } = await this.supabase
+      .from('cadenza_billing_payment_methods')
+      .select('id')
+      .eq('user_id', userId)
+      .limit(1)
+      .maybeSingle();
+
+    if (pm) return true;
+
+    if (!providerCustomerId) return false;
+
+    const gw = this.gateway as PaymentGateway & {
+      hasDefaultPaymentMethod?: (customerId: string) => Promise<boolean>;
+    };
+    if (typeof gw.hasDefaultPaymentMethod !== 'function') return false;
+    try {
+      return await gw.hasDefaultPaymentMethod(providerCustomerId);
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -1420,7 +1631,7 @@ export class BillingService {
   /**
    * Resolve company owner/payer email (+ locale if present) and send.
    */
-  private async sendBillingEmailToPayer(
+  async sendBillingEmailToPayer(
     userId: string,
     send: (to: string, locale: string) => Promise<boolean>,
   ): Promise<void> {
@@ -1477,12 +1688,25 @@ export class BillingService {
   }
 
   /**
-   * Handle payment method attached event
+   * Handle payment method attached event — resume paused trial if needed
    */
   private async handlePaymentMethodAttached(data: PaymentMethodEventData): Promise<void> {
-    // This is typically handled during the attach flow
-    // But we can update/sync if needed
     console.log('Payment method attached:', data.paymentMethodId);
+    const userId = await this.resolveUserIdFromCustomer(data.customerId);
+    if (!userId) return;
+
+    const { data: paused } = await this.supabase
+      .from('cadenza_billing_subscriptions')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('status', 'paused')
+      .neq('plan_id', 'plan_free')
+      .limit(1)
+      .maybeSingle();
+
+    if (paused) {
+      await this.resumeSubscriptionIfPaused(userId);
+    }
   }
 
   /**
