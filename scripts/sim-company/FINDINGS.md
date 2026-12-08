@@ -16,8 +16,7 @@ Possible bugs / automation gaps noticed while building the toolkit. **Do not pat
    **Would help:** `job-extra-filter-serviced`, `job-issue-none`, `cant-service-reason-*`, `cant-service-close`, tab bar `tech-tab-jobs`.
 
 4. **Timezone mismatch risk**  
-   Mobile “today” = **device local** calendar date (`getLocalDateString` in `technician-app/app/(app)/(tabs)/index.tsx` ~L13–48). Admin live board / some e2e use `America/Chicago`. Sim seed uses `America/New_York` (Davie). If the Simulator TZ differs, Maestro will see “No jobs today”.  
-   **Mitigation:** document setting Simulator TZ to America/New_York in README.
+   Mobile “today” = **device local** calendar date. The seed now defaults to the Mac's timezone (`QA_SIM_TZ` overrides), so Simulator and seed agree. Admin live board / some e2e use `America/Chicago`.
 
 5. **`en_route` list labeling**  
    List footer maps unknown statuses via `jobStatusDisplay` default → label **Pending** while DB status can be `en_route` (`technician-app` job status helpers). Overdue query omits `en_route`. Confusing for office/tech parity, not a Maestro blocker if we reset to `pending`.
@@ -51,3 +50,10 @@ Possible bugs / automation gaps noticed while building the toolkit. **Do not pat
 - Company **QA Sim Pools** does not start with `QA Billing `.  
 - `qa-seed-cleanup.ts` only deletes within QA company `45173a02-…` and emails `qa-tech2/3@…`.  
 → Emails kept as specified; no adjustment required.
+
+## Jira (epic KAN-28)
+
+- KAN-274 — `en_route` shown as Pending / not actionable / omitted from overdue
+- KAN-275 — DIRECTIONS button does nothing
+- KAN-276 — no "close the day" action
+- KAN-277 — Xcode 27 simulator build (RNCAsyncStorage 13.4 target), unsigned build breaks secure-store, stale `docs/QA.md` appId

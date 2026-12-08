@@ -77,6 +77,14 @@ npm run sim:seed
 # Replay today (pending jobs for both techs) + soft-clear prior reports/photos/voice notes
 npm run sim:seed -- --today --reset-today
 
+# Add 14 weekdays of COMPLETED jobs (payroll / reports demo data, never today)
+npm run sim:seed -- --history
+
+# Clean marketing screenshots (iOS: route, checklist, stamped photo) with a 9:41 status bar
+bash scripts/sim-company/marketing-shots.sh --out ~/cadenza-sim-marketing-shots
+# Web payroll screenshot as the QA owner (needs a local admin-portal on :3100)
+PORTAL_URL=http://localhost:3100 node scripts/sim-company/marketing-shots-web.cjs payroll.png
+
 # Put the owner back on Free (cancels ONLY the fake seeded sub) before a real Stripe TEST-mode Checkout
 npm run sim:seed -- --billing-free
 
@@ -101,6 +109,13 @@ Office login for billing: **QA Sim Owner** (`QA_SIM_OWNER_EMAIL` in the env file
 
 A full tech-1 day (5 visits) took 12 min 10 s end to end on the Mac mini (tech 1, 5 visits, PASS).
 Maestro's temp copy of the `.app` goes to `<out-root>/.tmp` (override `QA_SIM_TMPDIR`) so a full system disk does not break `clearState`.
+
+## Marketing screenshots
+
+Only QA Sim Pools data (invented names, invented streets, `*.sim@example.com`). The Simulator has no camera, so the
+"photo stamped with GPS address and time" shot loads `assets/stamped-pool.jpg` (a generated sample image carrying the
+app's overlay format: orange timestamp + address) through the gallery picker and opens it full-screen. Real camera photos
+get that stamp from `technician-app/lib/photoOverlay.ts`; gallery photos do not.
 
 ## Known limitations
 
