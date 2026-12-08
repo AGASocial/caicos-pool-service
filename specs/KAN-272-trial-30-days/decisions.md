@@ -1,12 +1,12 @@
 # KAN-272 — Decision log
 
-ADR-style entries. All ADRs are **Proposed** until Gabriel approves `spec.md`.
+ADR-style entries. All ADRs were accepted when Gabriel approved `spec.md` (Dec 8, 2026).
 
 ---
 
 ## ADR-001: No card up front; Stripe trial with pause at the end
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 Gabriel (8 Dec 2026) decided no card up front, overriding the earlier card-required version. Stripe supports trials without a payment method with `payment_method_collection=if_required` and `trial_settings.end_behavior.missing_payment_method` = `pause` | `cancel` | `create_invoice`.
@@ -27,7 +27,7 @@ Option 1 (baseline from Cadenza, consistent with Gabriel).
 
 ## ADR-002: Store Stripe `paused` as `paused` (small migration)
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 Normalizer maps `paused` → `active`; DB CHECK lacks `paused`.
@@ -47,7 +47,7 @@ Option 1 (proposed).
 
 ## ADR-003: Read-only while paused; resume from our code when a card is added
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 Stripe does not resume a paused subscription automatically when a payment method is attached; the portal offers "Start subscription".
@@ -68,7 +68,7 @@ Option 1 (proposed).
 
 ## ADR-004: Trial length in plan data (`features.trial_days`)
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Options
 1. `features.trial_days = 30` on Standard and Pro.
@@ -81,7 +81,7 @@ Option 1 (proposed), changeable without deploy.
 
 ## ADR-005: One trial per company
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Decision
 Eligible only if the company's billing owner never had a paid Stripe subscription (any status). No new column.
@@ -90,7 +90,7 @@ Eligible only if the company's billing owner never had a paid Stripe subscriptio
 
 ## ADR-006: Trial emails behind `BILLING_TRIAL_EMAILS_ENABLED`, default off
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 Standing rule: no customer email without Gabriel's approval. The existing `trial_will_end` email has no flag. Stripe fires `trial_will_end` 3 days before the end (≈ day 27), not on days 23 and 28.
@@ -102,7 +102,7 @@ Daily job for days 23 and 28 and the `trial_will_end` handler all check the flag
 
 ## ADR-007: Banner in the existing layout slot
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Decision
 `TrialBanner` next to `FreePlanExpiredBanner` in `LayoutWrapper`, owner/admin only, 3 levels + paused, en/es. No new menu items.
