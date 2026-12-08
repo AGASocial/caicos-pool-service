@@ -22,6 +22,7 @@
  *   --today            (Re)create TODAY's jobs for both techs as pending
  *   --reset-today      With --today: soft-delete today's reports/photos/voice
  *                      notes for this company, then reset jobs to pending
+ *   --history          Add COMPLETED jobs for the last 14 weekdays (payroll / reports demo data; idempotent)
  *   --billing-free     Cancel only the seeded fake subscription so the owner is on Free
  *                      (lets a real Stripe TEST-mode Checkout run for this tenant)
  *   --env-file <path>  Credentials file (default ~/.cadenza-sim/qa-sim.env)
@@ -109,11 +110,12 @@ interface Opts {
   today: boolean;
   resetToday: boolean;
   billingFree: boolean;
+  history: boolean;
   envFile: string;
 }
 
 export function parseArgs(argv: string[]): Opts {
-  const o: Opts = { dryRun: false, today: false, resetToday: false, billingFree: false, envFile: DEFAULT_ENV_FILE };
+  const o: Opts = { dryRun: false, today: false, resetToday: false, billingFree: false, history: false, envFile: DEFAULT_ENV_FILE };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const v = () => {
@@ -130,6 +132,9 @@ export function parseArgs(argv: string[]): Opts {
         break;
       case '--reset-today':
         o.resetToday = true;
+        break;
+      case '--history':
+        o.history = true;
         break;
       case '--billing-free':
         o.billingFree = true;
@@ -832,6 +837,79 @@ async function seedToday(sb: SB, o: Opts): Promise<void> {
   console.log('✅ --today done');
 }
 
+/** Completed jobs on the previous 14 weekdays (never today) so payroll / reports have data. Idempotent. */
+async function seedHistory(sb: SB): Promise<void> {
+  assertCompanyGuard(SIM_COMPANY_ID);
+  const C = SIM_COMPANY_ID;
+  const today = todayInTz();
+  const { data: routes, error: rErr } = await sb
+    .from('cadenza_routes')
+    .select('id, technician_id')
+    .eq('company_id', C)
+    .eq('is_deleted', false)
+    .eq('is_active', true);
+  if (rErr) throw new Error(`routes: ${rErr.message}`);
+  if (!routes?.length) throw new Error('No sim routes — run the full seed first');
+  const dates: string[] = [];
+  for (let back = 1; dates.length < 14; back++) {
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - back);
+    const dow = d.getUTCDay();
+    if (dow !== 0 && dow !== 6) dates.push(d.toISOString().slice(0, 10));
+  }
+  let created = 0;
+  let updated = 0;
+  for (const route of routes) {
+    const { data: stops } = await sb
+      .from('cadenza_route_stops')
+      .select('property_id, stop_order')
+      .eq('route_id', route.id)
+      .eq('is_deleted', false)
+      .order('stop_order');
+    for (const date of dates) {
+      for (const stop of stops ?? []) {
+        const { data: existing } = await sb
+          .from('cadenza_service_jobs')
+          .select('id')
+          .eq('company_id', C)
+          .eq('property_id', stop.property_id)
+          .eq('scheduled_date', date)
+          .eq('route_id', route.id)
+          .limit(1);
+        if (existing?.length) {
+          await must(
+            sb
+              .from('cadenza_service_jobs')
+              .update({ status: 'completed', is_deleted: false, technician_id: route.technician_id })
+              .eq('id', existing[0].id)
+              .eq('company_id', C),
+            'history update',
+          );
+          updated++;
+          continue;
+        }
+        const { error } = await sb.from('cadenza_service_jobs').insert({
+          company_id: C,
+          property_id: stop.property_id,
+          route_id: route.id,
+          technician_id: route.technician_id,
+          status: 'completed',
+          job_source: 'route',
+          scheduled_date: date,
+          route_order: stop.stop_order,
+          estimated_duration_min: 30,
+          has_paid_extras: false,
+          send_paid_extra_report: false,
+          is_deleted: false,
+        });
+        if (error) throw new Error(`history insert: ${error.message}`);
+        created++;
+      }
+    }
+  }
+  console.log(`✅ --history: ${created} completed jobs created, ${updated} refreshed (${dates[dates.length - 1]} … ${dates[0]})`);
+}
+
 function dryRunPlan(o: Opts): void {
   const date = todayInTz();
   const mode = o.today ? (o.resetToday ? 'today+reset' : 'today') : 'full';
@@ -907,6 +985,11 @@ async function main(): Promise<void> {
 
   if (o.billingFree) {
     await billingFree(sb);
+    return;
+  }
+
+  if (o.history) {
+    await seedHistory(sb);
     return;
   }
 
