@@ -288,9 +288,17 @@ No automated tests or E2E video are planned: this is dashboard configuration, no
 
 ## As built
 
-<!-- Fill on close. -->
+Code scope only (approved by Gabriel via Cadenza, 8 Dec 2026). Templates and docs in the repo; **no** Supabase Auth/SMTP/dashboard
+change, no Resend key, no Vercel change, no email sent.
 
-- **What was verified / changed:** …
-- **Docs:** …
+- **Templates (bilingual, English first then Spanish, ADR-007):**
+  - Confirm signup — subject `supabase/templates/confirm-signup.subject.txt` (`Confirm your Cadenza account / Confirma tu cuenta de Cadenza`), body `supabase/templates/confirm-signup.html`.
+  - Reset password — subject `supabase/templates/reset-password.subject.txt` (`Reset your Cadenza password / Restablece tu contraseña de Cadenza`), body `supabase/templates/reset-password.html`.
+  - Variables: `{{ .ConfirmationURL }}`, `{{ .Email }}`. Tables + inline styles, Outlook VML button, mobile media query. Same look as `docs/branding/email-confirm-signup.html` (linen, ink, brass).
+  - Accessibility: button uses brand dark teal `#0E7490` (white text 5.4:1) instead of `#0891B2` (3.7:1); footer `#475569`.
+- **Docs:** `docs/setup/supabase-auth-email-templates.md` — how Gabriel applies them in Supabase → Authentication → Emails → Templates, target SMTP values (setting names only), controlled test send, rollback.
+- **Previews:** `supabase/templates/previews/{confirm-signup,reset-password}-{desktop,mobile}.png` plus `.preview.html` (sample values, placeholder Supabase host). Rendered with Chromium at 800 px and 375 px; no horizontal scroll.
+- **Review:** web-design-guidelines applied to both templates (see PR).
+- **Not done (Gabriel, dashboard, after his OK):** SMTP settings, pasting the templates, controlled test send.
+- **Follow-up Jira:** KAN-278 (portal "Forgot password" screen), KAN-279 (hard-coded English "check your email" toast).
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-161
-- **Notes / deltas from this spec:** …
