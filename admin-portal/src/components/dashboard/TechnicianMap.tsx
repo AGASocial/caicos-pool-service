@@ -4,11 +4,12 @@
  * Live technician map for the admin dashboard.
  * - Client-only: the WebGL map is loaded with next/dynamic({ ssr: false }).
  * - MapLibre + OpenFreeMap by default; Mapbox when NEXT_PUBLIC_MAPBOX_TOKEN (pk.*) is set.
+ * - Runtime fallback to MapLibre on Mapbox auth/style failure or a 10s load timeout (console warn only).
  * - One dot per technician (latest row in cadenza_technician_locations) colored by
  *   their jobs today, plus today's job pins (properties with lat/lng).
  * - Live via Supabase Realtime, filtered by company_id (RLS also scopes rows).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { createBrowserClient } from '@supabase/ssr';
@@ -16,10 +17,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Map as MapIcon } from 'lucide-react';
 import {
-  STATUS_COLORS, applyJobUpdate, isStale, businessToday, one, removeLocation, resolveMapProvider,
-  technicianStatus, upsertLocation, type MapJob, type TechMapStatus, type TechnicianLocation,
+  STATUS_COLORS, applyJobUpdate, effectiveProvider, isMapboxAuthOrStyleError, isStale, businessToday,
+  one, removeLocation, resolveMapProvider, technicianStatus, upsertLocation,
+  type MapJob, type TechMapStatus, type TechnicianLocation,
 } from '@/lib/technician-map';
 import type { CanvasJob, CanvasTech, TechnicianMapCanvasProps } from './TechnicianMapCanvas';
+
+const MAPBOX_LOAD_TIMEOUT_MS = 10_000;
 
 type CanvasProps = Omit<TechnicianMapCanvasProps, 'lib'>;
 const MapLoading = () => (
@@ -42,7 +46,12 @@ export function TechnicianMap({ client }: { client?: SupabaseClient } = {}) {
     () => client ?? (createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!) as unknown as SupabaseClient),
     [client]
   );
-  const provider = useMemo(() => resolveMapProvider(process.env.NEXT_PUBLIC_MAPBOX_TOKEN), []);
+  const resolved = useMemo(() => resolveMapProvider(process.env.NEXT_PUBLIC_MAPBOX_TOKEN), []);
+  const [mapboxFailed, setMapboxFailed] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const mapLoadedRef = useRef(false);
+  const mapboxFailedRef = useRef(false);
+  const provider = useMemo(() => effectiveProvider(resolved, mapboxFailed), [resolved, mapboxFailed]);
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [locations, setLocations] = useState<TechnicianLocation[]>([]);
   const [jobs, setJobs] = useState<MapJob[]>([]);
@@ -50,6 +59,31 @@ export function TechnicianMap({ client }: { client?: SupabaseClient } = {}) {
   const [loading, setLoading] = useState(true);
   const [live, setLive] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+
+  const failMapbox = useCallback((reason: string) => {
+    if (mapboxFailedRef.current) return;
+    mapboxFailedRef.current = true;
+    console.warn('technician map: Mapbox unavailable, falling back to MapLibre', reason);
+    setMapboxFailed(true);
+  }, []);
+
+  const handleMapError = useCallback((e: unknown) => {
+    const { fail, reason } = isMapboxAuthOrStyleError(e, mapLoadedRef.current);
+    if (fail) failMapbox(reason);
+  }, [failMapbox]);
+
+  const handleMapLoaded = useCallback(() => {
+    mapLoadedRef.current = true;
+    setMapLoaded(true);
+  }, []);
+
+  // 10 s load timeout: if Mapbox never fires onLoad, fall back to MapLibre.
+  useEffect(() => {
+    // Only start the clock once the canvas is actually mounted (data finished loading).
+    if (resolved.kind !== 'mapbox' || loading || mapboxFailed || mapLoaded) return;
+    const id = setTimeout(() => failMapbox('timeout'), MAPBOX_LOAD_TIMEOUT_MS);
+    return () => clearTimeout(id);
+  }, [resolved.kind, loading, mapboxFailed, mapLoaded, failMapbox]);
 
   // Company of the signed-in user (needed for the realtime filter).
   useEffect(() => {
@@ -173,6 +207,9 @@ export function TechnicianMap({ client }: { client?: SupabaseClient } = {}) {
               mapboxAccessToken={provider.kind === 'mapbox' ? provider.token : undefined}
               technicians={canvasTechs}
               jobs={canvasJobs}
+              {...(provider.kind === 'mapbox'
+                ? { onError: handleMapError, onMapLoaded: handleMapLoaded }
+                : {})}
             />
           )}
           {!loading && canvasTechs.length === 0 && (
