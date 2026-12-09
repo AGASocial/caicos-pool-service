@@ -61,3 +61,4 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-217](https://agasocial.atlassian.net/browse/KAN-217) | [`KAN-217-ops-agent-mentions/`](./KAN-217-ops-agent-mentions/) | @mentions in Preguntar a Cadenza | Built |
 | [KAN-272](https://agasocial.atlassian.net/browse/KAN-272) | [`KAN-272-trial-30-days/`](./KAN-272-trial-30-days/) | 30-day free trial on paid plans (no card, pause at end) | Built |
 | [KAN-149](https://agasocial.atlassian.net/browse/KAN-149) | [`KAN-149-stripe-link-e2e/`](./KAN-149-stripe-link-e2e/) | E2E Stripe Link checkout (test mode) | Proposed |
+| [KAN-65](https://agasocial.atlassian.net/browse/KAN-65) | [`KAN-65-playwright-e2e-previews/`](./KAN-65-playwright-e2e-previews/) | Playwright E2E against Vercel previews | Proposed |
