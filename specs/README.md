@@ -50,7 +50,7 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-154](https://agasocial.atlassian.net/browse/KAN-154) | [`KAN-154-monday-digest/`](./KAN-154-monday-digest/) | Monday digest of open issues | Built |
 | [KAN-155](https://agasocial.atlassian.net/browse/KAN-155) | [`KAN-155-shared-properties/`](./KAN-155-shared-properties/) | Shared properties and last-service summary | Built |
 | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) | [`KAN-156-pricing-model/`](./KAN-156-pricing-model/) | Property pricing model (customer price + technician pay) | Built |
-| [KAN-157](https://agasocial.atlassian.net/browse/KAN-157) | [`KAN-157-priced-extras/`](./KAN-157-priced-extras/) | Priced extras on ad-hoc jobs | Approved |
+| [KAN-157](https://agasocial.atlassian.net/browse/KAN-157) | [`KAN-157-priced-extras/`](./KAN-157-priced-extras/) | Priced extras on ad-hoc jobs | Accepted |
 | [KAN-158](https://agasocial.atlassian.net/browse/KAN-158) | [`KAN-158-payroll-export/`](./KAN-158-payroll-export/) | Payroll export by technician, date range, and route | Built |
 | [KAN-159](https://agasocial.atlassian.net/browse/KAN-159) | [`KAN-159-billing-exceptions/`](./KAN-159-billing-exceptions/) | Billing exceptions audit | Built |
 | [KAN-160](https://agasocial.atlassian.net/browse/KAN-160) | [`KAN-160-excel-import/`](./KAN-160-excel-import/) | Excel import of properties and prices | Built |
