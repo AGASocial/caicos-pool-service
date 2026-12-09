@@ -1,12 +1,12 @@
 # KAN-161 — Decision log
 
-ADR-style entries. Chronological. All ADRs are **Proposed** until Gabriel approves `spec.md`.
+ADR-style entries. Chronological. All ADRs are **Accepted** (Gabriel approved the code-scope templates via Cadenza, 8 Dec 2026; shipped to production 9 Dec 2026).
 
 ---
 
 ## ADR-001: Scope is Supabase Auth SMTP configuration only
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -30,7 +30,7 @@ Option 1 (proposed). The app key is a separate follow-up under the same standing
 
 ## ADR-002: Provider is Resend SMTP in the cadenza Resend account
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -56,7 +56,7 @@ Option 1 (proposed).
 
 ## ADR-003: Dedicated Resend API key for Supabase SMTP
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -80,7 +80,7 @@ Option 1 (proposed).
 
 ## ADR-004: Gabriel creates and enters every secret; verification is by masked screenshot
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -104,7 +104,7 @@ Option 1 (proposed). No production SMTP change without Gabriel's explicit OK.
 
 ## ADR-005: Sender address
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -128,7 +128,7 @@ Option 1 (proposed). Same domain, no extra cost, and users can tell account emai
 
 ## ADR-006: Controlled test send only
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -152,7 +152,7 @@ Option 1 (proposed). If "Confirm email" is off, use the QA password reset.
 
 ## ADR-007: Templates — branded, bilingual in one email
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
@@ -177,7 +177,7 @@ Option 1 (proposed).
 
 ## ADR-008: Keep the 30/hour Auth email rate limit
 
-**Status:** Proposed
+**Status:** Accepted
 
 ### Context
 
