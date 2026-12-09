@@ -3,8 +3,8 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-157 |
-| **Status** | Approved |
-| **PR** | _(link when open)_ |
+| **Status** | Accepted |
+| **PR** | [#121](https://github.com/AGASocial/caicos-pool-service/pull/121) → `develop`; [#122](https://github.com/AGASocial/caicos-pool-service/pull/122) → `main` |
 
 > Privacy: no customer data in this file. Details in Jira.
 
@@ -219,9 +219,18 @@ Mapped to tests below. Every AC must have an automated test.
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** job-level extra customer price and extra technician pay on ad-hoc (and any) jobs — office-only create/edit, en/es fields on the existing new-job / dispatch form and job detail (no new nav), payroll JSON/CSV columns for the job's `scheduled_date`, independent of `has_paid_extras` / `send_paid_extra_report`.
+- **PRs / commits:**
+  - Feature: [#121](https://github.com/AGASocial/caicos-pool-service/pull/121) squash `ad76c3d` → `develop` (9 Dec 2026). Admin squash after known flaky CI (`billing-dunning:274`, `billing-stripe:300` #5, `full-flow:330`) failed twice.
+  - Release: [#122](https://github.com/AGASocial/caicos-pool-service/pull/122) merge `83bcec0` → `main` (9 Dec 2026). Also carried `docs(KAN-161): As built` (#120).
+- **Production deploy:** Vercel `cadenza.app` `dpl_6dUxmWMB2eVLQpm79hiqRWHfcUfs` → **Ready** (aliases include `admin.cadenzaops.com`). Smoke (9 Dec 2026 CT): `/es/auth/login` HTTP 200; `/api/billing/plans` HTTP 200.
+- **Migration:** `supabase/migrations/20261129220000_job_priced_extras.sql` (`job_priced_extras`) — already applied on the shared Supabase DB before merge; rollback `supabase/migrations/rollback/20261129220000_job_priced_extras_rollback.sql`. Not re-applied at release.
+- **E2E video:** https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-157-priced-extras.mp4
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-157
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:**
+  - Payroll CSV/JSON also include KAN-158 route, property rates, and totals; the two extra columns sit between rates and totals (ADR-003 still holds: extras come from job columns).
+  - Local Playwright `e2e/priced-extras.spec.ts` 7/7 against Development (QA tenants only, no real charges).
+
+| Job detail extras (1280) | Dispatch form (1280) | 375 px |
+|---|---|---|
+| ![](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-157-1280.png) | ![](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-157-dispatch-1280.png) | ![](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-157-375.png) |
