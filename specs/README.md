@@ -66,3 +66,4 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-67](https://agasocial.atlassian.net/browse/KAN-67) | [`KAN-67-ci-gates-branch-protection/`](./KAN-67-ci-gates-branch-protection/) | CI gates and develop branch protection | Proposed |
 | [KAN-68](https://agasocial.atlassian.net/browse/KAN-68) | [`KAN-68-maestro-eas-native/`](./KAN-68-maestro-eas-native/) | Maestro native tests via EAS pre-release | Proposed |
 | [KAN-69](https://agasocial.atlassian.net/browse/KAN-69) | [`KAN-69-vercel-bypass-secret/`](./KAN-69-vercel-bypass-secret/) | Vercel Protection Bypass secret for E2E | Proposed |
+| [KAN-150](https://agasocial.atlassian.net/browse/KAN-150) | [`KAN-150-e2e-video-pr-process/`](./KAN-150-e2e-video-pr-process/) | E2E video / PR media process (rescope) | Proposed |
