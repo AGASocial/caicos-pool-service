@@ -92,12 +92,15 @@ export function JobExtraAmounts({ values, onChange, idPrefix = 'job', disabled }
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
                 <Input
                   id={inputId}
+                  name={field}
                   type="number"
                   inputMode="decimal"
                   min="0"
                   step="0.01"
+                  autoComplete="off"
+                  spellCheck={false}
                   className="pl-7"
-                  placeholder="0.00"
+                  placeholder="0.00…"
                   value={values[field]}
                   disabled={disabled}
                   onChange={(e) => onChange(field, e.target.value)}

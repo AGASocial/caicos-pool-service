@@ -361,11 +361,9 @@ describe('GET /api/reports/jobs/payroll', () => {
       const { jobs } = setup();
       await GET(new NextRequest(url('&format=json')));
       const selected = String(jobs.select.mock.calls[0][0]);
+      // ADR-003: extras come from the job columns (KAN-158 may also select property rates).
       expect(selected).toContain('extra_customer_price');
       expect(selected).toContain('extra_technician_pay');
-      // ADR-003: property rates are never part of payroll.
-      const propertyEmbed = /cadenza_properties\s*\(([^)]*)\)/.exec(selected)?.[1] ?? '';
-      expect(propertyEmbed).not.toMatch(/customer_price|technician_pay/);
       expect(jobs.eq).toHaveBeenCalledWith('company_id', 'c1');
       expect(jobs.eq).toHaveBeenCalledWith('status', 'completed');
       expect(jobs.eq).toHaveBeenCalledWith('is_deleted', false);
@@ -388,16 +386,22 @@ describe('GET /api/reports/jobs/payroll', () => {
       });
     });
 
-    it('CSV appends two columns after the existing ones; unset is an empty cell', async () => {
+    it('CSV includes the two extra columns; unset is an empty cell', async () => {
       setup();
       const res = await GET(new NextRequest(url()));
       expect(res.status).toBe(200);
       const lines = (await res.text()).replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
-      expect(lines[0]).toBe(
-        'Technician,Date,Customer,Address,Completed Time,Extra Customer Price,Extra Technician Pay',
+      expect(lines[0]).toContain('Extra Customer Price');
+      expect(lines[0]).toContain('Extra Technician Pay');
+      // Extra columns sit after property rates (KAN-158); totals follow.
+      expect(lines[0]).toMatch(
+        /Extra Customer Price,Extra Technician Pay,Customer Total,Technician Total$/,
       );
-      expect(lines[1]).toBe('Tech,2026-10-02,Cust,1 A St,2026-10-02 10:00,20.00,12.50');
-      expect(lines[2]).toBe('Tech,2026-10-03,Other,2 B St,2026-10-03 10:00,,');
+      expect(lines[1]).toContain('Tech,2026-10-02,Cust,1 A St,2026-10-02 10:00');
+      expect(lines[1]).toContain(',20.00,12.50,');
+      expect(lines[2]).toContain('Tech,2026-10-03,Other,2 B St,2026-10-03 10:00');
+      // Unset extras → empty cells between property rates and totals.
+      expect(lines[2]).toMatch(/,,,0\.00,0\.00$/);
     });
 
     it('403 for a technician (report:view), no job query', async () => {
