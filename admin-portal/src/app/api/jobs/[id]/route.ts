@@ -11,6 +11,13 @@ import {
 import { attachSignedPhotoUrls } from '@/lib/photo-urls';
 import { jobMatchesTechnicianScope, resolveTechnicianScope } from '@/lib/technician-scope';
 import { processCustomerReportForJob } from '@/lib/customer-reports/process';
+import { isOfficeRole } from '@/lib/entitlements';
+import {
+  JOB_EXTRA_SELECT,
+  bodyHasJobExtras,
+  parseJobExtrasInput,
+  sanitizeJobForRole,
+} from '@/lib/job-extras';
 
 export async function GET(
   _request: NextRequest,
@@ -42,6 +49,8 @@ export async function GET(
       visit_kind_id,
       has_paid_extras,
       send_paid_extra_report,
+      extra_customer_price,
+      extra_technician_pay,
       created_at,
       updated_at,
       property:cadenza_properties!property_id(id, customer_name, address, customer_phone, city, customer_email),
@@ -89,9 +98,12 @@ export async function GET(
     .limit(1)
     .maybeSingle();
 
+  // KAN-157: extra amounts are office-only; technicians never receive them.
+  const job = sanitizeJobForRole(data as unknown as Record<string, unknown>, profile?.role as string | undefined);
+
   if (!reportRow) {
     return NextResponse.json({
-      ...data,
+      ...job,
       service_report: null,
       report_photos: [],
     });
@@ -105,7 +117,7 @@ export async function GET(
   });
 
   return NextResponse.json({
-    ...data,
+    ...job,
     service_report,
     report_photos,
   });
@@ -177,6 +189,30 @@ export async function PATCH(
       }
     }
 
+    // KAN-157: office-only extra amounts (never touches has_paid_extras / send_paid_extra_report).
+    let callerRole: string | null | undefined;
+    let roleLoaded = false;
+    const loadRole = async () => {
+      if (!roleLoaded) {
+        const { data: roleRow } = await client
+          .from('cadenza_profiles')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+        callerRole = (roleRow?.role as string | undefined) ?? null;
+        roleLoaded = true;
+      }
+      return callerRole;
+    };
+
+    if (bodyHasJobExtras(body)) {
+      const extras = parseJobExtrasInput(body, await loadRole());
+      if (!extras.ok) {
+        return NextResponse.json({ error: extras.error }, { status: extras.status });
+      }
+      Object.assign(updates, extras.provided);
+    }
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
     }
@@ -191,22 +227,26 @@ export async function PATCH(
       previousStatus = (before?.status as string | undefined) ?? null;
     }
 
+    const patchSelect: string =
+      'id, property_id, technician_id, scheduled_date, scheduled_time, status, has_paid_extras, send_paid_extra_report, updated_at';
+    const isOffice = isOfficeRole(await loadRole());
     const { data, error } = await client
       .from('cadenza_service_jobs')
       .update(updates)
       .eq('id', id)
-      .select(
-        'id, property_id, technician_id, scheduled_date, scheduled_time, status, has_paid_extras, send_paid_extra_report, updated_at',
-      )
+      .select(isOffice ? `${patchSelect}, ${JOB_EXTRA_SELECT}` : patchSelect)
       .single();
 
+    if (error?.code === 'PGRST116') {
+      return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+    }
     if (error) {
       console.error('Supabase error updating job:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     if (
-      data?.status === 'completed' &&
+      (data as { status?: string } | null)?.status === 'completed' &&
       previousStatus != null &&
       previousStatus !== 'completed'
     ) {
@@ -220,7 +260,9 @@ export async function PATCH(
       }
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json(
+      data ? sanitizeJobForRole(data as unknown as Record<string, unknown>, callerRole) : data,
+    );
   } catch (e) {
     console.error('PATCH /api/jobs/[id] error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

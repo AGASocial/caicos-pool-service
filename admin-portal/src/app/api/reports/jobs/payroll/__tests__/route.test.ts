@@ -327,4 +327,94 @@ describe('GET /api/reports/jobs/payroll', () => {
     expect(update).not.toHaveBeenCalled();
     expect(del).not.toHaveBeenCalled();
   });
+  describe('KAN-157 priced extras', () => {
+    const jobRows = [
+      {
+        id: 'j1', scheduled_date: '2026-10-02', technician_id: 't',
+        extra_customer_price: 20, extra_technician_pay: '12.50',
+        technician: { full_name: 'Tech' }, property: { customer_name: 'Cust', address: '1 A St' },
+        reports: [{ departure_time: '2026-10-02T15:00:00Z' }],
+      },
+      {
+        id: 'j2', scheduled_date: '2026-10-03', technician_id: 't',
+        extra_customer_price: null, extra_technician_pay: null,
+        technician: { full_name: 'Tech' }, property: { customer_name: 'Other', address: '2 B St' },
+        reports: [{ departure_time: '2026-10-03T15:00:00Z' }],
+      },
+    ];
+
+    function setup(role = 'admin', rows: unknown[] = jobRows) {
+      const profile = chain({ data: { company_id: 'c1', role }, error: null });
+      const jobs = chain({ data: rows, error: null });
+      const from = jest.fn((t: string) => (t === 'cadenza_profiles' ? profile : jobs));
+      const rpc = jest.fn().mockResolvedValue({
+        data: { byTechnician: [{ technicianId: 't', fullName: 'Tech', total: rows.length, completed: rows.length }] },
+        error: null,
+      });
+      mockCreate.mockResolvedValue({ supabase: { from, rpc }, user: { id: 'u' } });
+      return { jobs };
+    }
+    const url = (extra = '') =>
+      `http://x/api/reports/jobs/payroll?date_from=2026-10-01&date_to=2026-10-07${extra}`;
+
+    it('selects the two job columns and filters by scheduled_date, company, completed, assigned', async () => {
+      const { jobs } = setup();
+      await GET(new NextRequest(url('&format=json')));
+      const selected = String(jobs.select.mock.calls[0][0]);
+      // ADR-003: extras come from the job columns (KAN-158 may also select property rates).
+      expect(selected).toContain('extra_customer_price');
+      expect(selected).toContain('extra_technician_pay');
+      expect(jobs.eq).toHaveBeenCalledWith('company_id', 'c1');
+      expect(jobs.eq).toHaveBeenCalledWith('status', 'completed');
+      expect(jobs.eq).toHaveBeenCalledWith('is_deleted', false);
+      expect(jobs.gte).toHaveBeenCalledWith('scheduled_date', '2026-10-01');
+      expect(jobs.lte).toHaveBeenCalledWith('scheduled_date', '2026-10-07');
+      expect(jobs.not).toHaveBeenCalledWith('technician_id', 'is', null);
+    });
+
+    it('JSON rows include both amounts for the job date; unset is null', async () => {
+      setup();
+      const res = await GET(new NextRequest(url('&format=json')));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.rows).toHaveLength(2);
+      expect(body.rows[0]).toMatchObject({
+        date: '2026-10-02', customer: 'Cust', extra_customer_price: 20, extra_technician_pay: 12.5,
+      });
+      expect(body.rows[1]).toMatchObject({
+        date: '2026-10-03', extra_customer_price: null, extra_technician_pay: null,
+      });
+    });
+
+    it('CSV includes the two extra columns; unset is an empty cell', async () => {
+      setup();
+      const res = await GET(new NextRequest(url()));
+      expect(res.status).toBe(200);
+      const lines = (await res.text()).replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
+      expect(lines[0]).toContain('Extra Customer Price');
+      expect(lines[0]).toContain('Extra Technician Pay');
+      // Extra columns sit after property rates (KAN-158); totals follow.
+      expect(lines[0]).toMatch(
+        /Extra Customer Price,Extra Technician Pay,Customer Total,Technician Total$/,
+      );
+      expect(lines[1]).toContain('Tech,2026-10-02,Cust,1 A St,2026-10-02 10:00');
+      expect(lines[1]).toContain(',20.00,12.50,');
+      expect(lines[2]).toContain('Tech,2026-10-03,Other,2 B St,2026-10-03 10:00');
+      // Unset extras → empty cells between property rates and totals.
+      expect(lines[2]).toMatch(/,,,0\.00,0\.00$/);
+    });
+
+    it('403 for a technician (report:view), no job query', async () => {
+      const { jobs } = setup('technician');
+      const res = await GET(new NextRequest(url('&format=json')));
+      expect(res.status).toBe(403);
+      expect(jobs.select).not.toHaveBeenCalled();
+    });
+
+    it('401 when unauthenticated (json and csv)', async () => {
+      mockCreate.mockResolvedValue({ supabase: {}, user: null });
+      expect((await GET(new NextRequest(url('&format=json')))).status).toBe(401);
+      expect((await GET(new NextRequest(url()))).status).toBe(401);
+    });
+  });
 });

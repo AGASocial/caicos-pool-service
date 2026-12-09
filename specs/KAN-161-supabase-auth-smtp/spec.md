@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-161 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | App-sent email through Resend (billing [KAN-148](https://agasocial.atlassian.net/browse/KAN-148), customer reports [KAN-151](https://agasocial.atlassian.net/browse/KAN-151), Monday digest [KAN-154](https://agasocial.atlassian.net/browse/KAN-154)). Branded Auth template `docs/branding/email-confirm-signup.html`. The standing rule on the Resend API key (see "Credentials and the Resend key rule"). |
-| **Status** | Drafted — awaiting Gabriel's approval |
-| **PR** | — (docs on `docs/kan-161-supabase-auth-smtp`; no PR, same as the KAN-32 and KAN-64 spec drafts) |
+| **Status** | Built — templates on `develop` Dec 8, 2026; production Dec 9, 2026 (SMTP paste still Gabriel / dashboard) |
+| **PR** | [#117](https://github.com/AGASocial/caicos-pool-service/pull/117) → `develop`; [#119](https://github.com/AGASocial/caicos-pool-service/pull/119) → `main` |
 
 > Privacy: no customer or staff data in this file. Details in Jira. This repo is public.
 >
@@ -289,16 +289,19 @@ No automated tests or E2E video are planned: this is dashboard configuration, no
 ## As built
 
 Code scope only (approved by Gabriel via Cadenza, 8 Dec 2026). Templates and docs in the repo; **no** Supabase Auth/SMTP/dashboard
-change, no Resend key, no Vercel change, no email sent.
+change, no Resend key, no Vercel env change, no email sent by this ticket.
 
-- **Templates (bilingual, English first then Spanish, ADR-007):**
+- **What shipped:** branded bilingual Supabase Auth email templates (Confirm signup + Reset password) under `supabase/templates/`, plus the apply guide `docs/setup/supabase-auth-email-templates.md`.
   - Confirm signup — subject `supabase/templates/confirm-signup.subject.txt` (`Confirm your Cadenza account / Confirma tu cuenta de Cadenza`), body `supabase/templates/confirm-signup.html`.
   - Reset password — subject `supabase/templates/reset-password.subject.txt` (`Reset your Cadenza password / Restablece tu contraseña de Cadenza`), body `supabase/templates/reset-password.html`.
-  - Variables: `{{ .ConfirmationURL }}`, `{{ .Email }}`. Tables + inline styles, Outlook VML button, mobile media query. Same look as `docs/branding/email-confirm-signup.html` (linen, ink, brass).
-  - Accessibility: button uses brand dark teal `#0E7490` (white text 5.4:1) instead of `#0891B2` (3.7:1); footer `#475569`.
-- **Docs:** `docs/setup/supabase-auth-email-templates.md` — how Gabriel applies them in Supabase → Authentication → Emails → Templates, target SMTP values (setting names only), controlled test send, rollback.
-- **Previews:** `supabase/templates/previews/{confirm-signup,reset-password}-{desktop,mobile}.png` plus `.preview.html` (sample values, placeholder Supabase host). Rendered with Chromium at 800 px and 375 px; no horizontal scroll.
-- **Review:** web-design-guidelines applied to both templates (see PR).
-- **Not done (Gabriel, dashboard, after his OK):** SMTP settings, pasting the templates, controlled test send.
-- **Follow-up Jira:** KAN-278 (portal "Forgot password" screen), KAN-279 (hard-coded English "check your email" toast).
+  - Variables: `{{ .ConfirmationURL }}`, `{{ .Email }}`. Tables + inline styles, Outlook VML button, mobile media query. Same look as `docs/branding/email-confirm-signup.html` (linen, ink, brass). ADR-007.
+  - Accessibility: button brand dark teal `#0E7490` (white text 5.4:1); footer `#475569`.
+  - Previews: `supabase/templates/previews/{confirm-signup,reset-password}-{desktop,mobile}.png` (+ `.preview.html`). Chromium 800 px / 375 px; no horizontal scroll.
+- **Guide:** `docs/setup/supabase-auth-email-templates.md` — paste into Supabase → Authentication → Emails → Templates, target SMTP setting names only, controlled test send, rollback.
+- **PRs / commits:**
+  - Feature: [#117](https://github.com/AGASocial/caicos-pool-service/pull/117) squash `eff00b0` → `develop` (8 Dec 2026).
+  - Release: [#119](https://github.com/AGASocial/caicos-pool-service/pull/119) merge `a5b178a` → `main` (9 Dec 2026). Release also carried already-approved `docs(KAN-272): As built` (#116 / `c3b1ff4`).
+- **Production deploy:** Vercel `cadenza.app` `dpl_AmUmopAzvtxTh1oAdzjdKsHC7Tja` → **Ready** (aliases include `admin.cadenzaops.com`). `cadenza.web` `dpl_DTsXE3vJCMwRrv2akrAiCW2RpTLm` → **Ready**. Smoke (9 Dec 2026): `/es/auth/login` HTTP 200; `/api/billing/plans` HTTP 200 JSON.
+- **Not done (Gabriel, dashboard, after his OK):** enable/paste SMTP + templates in Supabase, controlled test send. No migration; no Vercel env change.
+- **Known limitation (scoped to [KAN-278](https://agasocial.atlassian.net/browse/KAN-278)):** after the user clicks Confirm / Reset, Supabase can land on the Site URL with the session in the **URL fragment** (`#access_token=…`). The portal does not consume that fragment yet, so the user is not signed in / cannot set a new password from the email link alone. KAN-278 owns the shared callback + portal forgot-password flow. KAN-279 owns the hard-coded English register toast.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-161

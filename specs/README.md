@@ -50,9 +50,11 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-154](https://agasocial.atlassian.net/browse/KAN-154) | [`KAN-154-monday-digest/`](./KAN-154-monday-digest/) | Monday digest of open issues | Built |
 | [KAN-155](https://agasocial.atlassian.net/browse/KAN-155) | [`KAN-155-shared-properties/`](./KAN-155-shared-properties/) | Shared properties and last-service summary | Built |
 | [KAN-156](https://agasocial.atlassian.net/browse/KAN-156) | [`KAN-156-pricing-model/`](./KAN-156-pricing-model/) | Property pricing model (customer price + technician pay) | Built |
+| [KAN-157](https://agasocial.atlassian.net/browse/KAN-157) | [`KAN-157-priced-extras/`](./KAN-157-priced-extras/) | Priced extras on ad-hoc jobs | Approved |
 | [KAN-158](https://agasocial.atlassian.net/browse/KAN-158) | [`KAN-158-payroll-export/`](./KAN-158-payroll-export/) | Payroll export by technician, date range, and route | Built |
 | [KAN-159](https://agasocial.atlassian.net/browse/KAN-159) | [`KAN-159-billing-exceptions/`](./KAN-159-billing-exceptions/) | Billing exceptions audit | Built |
 | [KAN-160](https://agasocial.atlassian.net/browse/KAN-160) | [`KAN-160-excel-import/`](./KAN-160-excel-import/) | Excel import of properties and prices | Built |
+| [KAN-161](https://agasocial.atlassian.net/browse/KAN-161) | [`KAN-161-supabase-auth-smtp/`](./KAN-161-supabase-auth-smtp/) | Supabase Auth email templates (branded bilingual; SMTP paste still dashboard) | Built |
 | [KAN-162](https://agasocial.atlassian.net/browse/KAN-162) | [`KAN-162-mapbox-technician-map/`](./KAN-162-mapbox-technician-map/) | Hoy technician map: Mapbox with automatic MapLibre fallback | Built |
 | [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) | [`KAN-202-ops-agent/`](./KAN-202-ops-agent/) | Ops-agent Phase A: read-only operations copilot | Built |
 | [KAN-203](https://agasocial.atlassian.net/browse/KAN-203) | [`KAN-203-ai-gateway/`](./KAN-203-ai-gateway/) | Migrate voice-notes AI to Vercel AI Gateway | Built |
