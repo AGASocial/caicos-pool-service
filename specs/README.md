@@ -59,3 +59,4 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-212](https://agasocial.atlassian.net/browse/KAN-212) | [`KAN-212-admin-portal-ux/`](./KAN-212-admin-portal-ux/) | Admin portal UX quick fixes and UX tooling | Built |
 | [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) | [`KAN-213-navigation/`](./KAN-213-navigation/) | Admin portal navigation and information architecture | Approved |
 | [KAN-217](https://agasocial.atlassian.net/browse/KAN-217) | [`KAN-217-ops-agent-mentions/`](./KAN-217-ops-agent-mentions/) | @mentions in Preguntar a Cadenza | Built |
+| [KAN-272](https://agasocial.atlassian.net/browse/KAN-272) | [`KAN-272-trial-30-days/`](./KAN-272-trial-30-days/) | 30-day free trial on paid plans (no card, pause at end) | Built |

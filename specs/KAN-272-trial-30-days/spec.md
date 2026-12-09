@@ -5,8 +5,8 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-272 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-29](https://agasocial.atlassian.net/browse/KAN-29) (checkout flow); [KAN-147](https://agasocial.atlassian.net/browse/KAN-147) (Free expiry → read-only + banner); [KAN-148](https://agasocial.atlassian.net/browse/KAN-148) (dunning, 14-day grace) |
-| **Status** | Drafted — awaiting Gabriel's approval |
-| **PR** | — (docs only) |
+| **Status** | Built — approved by Gabriel Dec 8, 2026; in production Dec 8, 2026 |
+| **PR** | [#114](https://github.com/AGASocial/caicos-pool-service/pull/114) → `develop`; [#115](https://github.com/AGASocial/caicos-pool-service/pull/115) → `main` |
 
 > Privacy: no customer or staff data in this file. This repo is public.
 >
@@ -282,4 +282,23 @@ Applied only after Gabriel approves this spec, with backup/rollback ready, test 
 
 ## As built
 
-_(empty — spec stage)_
+- **What shipped:** a 30-day free trial on Standard and Pro with no card up front. At day 30 without a card the subscription pauses: the company goes read-only and keeps its data. Adding a card resumes it at once.
+  - **Trial start:** both paths, the onboarding Checkout Session and `/billing/plans` (Subscription API). `trial_period_days` comes from `features.trial_days` (30 on `plan_necessary_month` and `plan_pro_month`), with `payment_method_collection=if_required` and `trial_settings.end_behavior.missing_payment_method=pause`. `src/lib/billing/trial.ts` (`getPlanTrialDays`, `isTrialEligible`, `computeTrialBanner`). One trial per company. Companies that already paid get none. Callers can opt out with `trial: false` (the existing billing E2E do).
+  - **Webhooks:** Stripe `paused` → `paused`. `customer.subscription.paused/resumed` are handled as updates. A $0 trial checkout (`no_payment_required`, or `paid` with `amount_total = 0` on older API versions) → `trialing`. Checkout-derived events no longer overwrite the status of an existing row, because `customer.subscription.*` is authoritative. A $0 trial-opening `invoice.paid` no longer flips `trialing` → `active`.
+  - **Paused:** `TRIAL_PAUSED` read-only in `company-access.ts`, 402 on writes. `/api/billing/access-mode` returns `code`.
+  - **Resume:** adding a card (`/api/billing/payment-methods`, or `payment_method.attached`) calls `subscriptions.resume` (`billing_cycle_anchor=now`). Stripe leaves the resume invoice unattempted with a pending update, so the adapter pays it immediately and access returns without waiting about an hour.
+  - **UI:** `TrialBanner` for owner/admin in the existing layout, en/es: info from day 1, prominent from day 23, red `role=alert` for the last 3 days, plus a paused state with **Add card** → `/billing`. Trial copy on onboarding, plans and billing. No new menu items.
+  - **Reminders:** daily cron `/api/cron/process-trial-reminders` (`0 14 * * *`, `CRON_SECRET`) for days 23 and 28, behind `BILLING_TRIAL_EMAILS_ENABLED` (**off**). `trial_will_end` emails are gated by the same flag. No customer emails were sent.
+  - **Migration:** `supabase/migrations/20261208190002_billing_trial_paused_status.sql` adds `paused` to the status CHECK and sets `trial_days=30`. Applied via Supabase MCP on Dec 8, 2026 at 1:00 PM CT (shared DB). Rollback: `supabase/migrations/rollback/20261208190002_billing_trial_paused_status_rollback.sql`. Resolve any `paused` rows before running it.
+- **PR:** [#114](https://github.com/AGASocial/caicos-pool-service/pull/114) squash `acd83f3` → `develop`. [#115](https://github.com/AGASocial/caicos-pool-service/pull/115) merge `8e10eb1` → `main`.
+- **Jira:** https://agasocial.atlassian.net/browse/KAN-272
+- **E2E recording:** https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-272-trial-30-days.mp4
+- **Tests:** Jest 131 suites / 1142 tests. `e2e/billing-trial.spec.ts` 2/2 locally against Development (Stripe test mode, `pm_card_visa`, throwaway `qa-billing-trial*` owners). Regression `billing-stripe` + `billing-dunning` 10/10 locally. CI on #114 and #115 was green, with no `--admin`.
+- **Notes / deltas from this spec:**
+  - Test clocks were not used. The E2E backdates the QA row for the day-23/28 banners and ends the trial with `trial_end=now` to pause it.
+  - An admin (non-owner) who adds a card attaches it to their own Stripe customer (existing per-user customer design). Resume applies to the company's billing user.
+  - For production, the Stripe webhook endpoint must send `customer.subscription.paused`, `customer.subscription.resumed` and `payment_method.attached`.
+
+| Onboarding | Last 3 days | Paused | 375 px (es) |
+|---|---|---|---|
+| ![](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-272-trial-30-days-onboarding-1280.png) | ![](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-272-trial-30-days-1280.png) | ![](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-272-trial-30-days-paused-1280.png) | ![](https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-272-trial-30-days-375-es.png) |

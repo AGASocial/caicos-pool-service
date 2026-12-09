@@ -1,0 +1,151 @@
+<!--
+  Cadenza — Supabase Auth "Confirm signup" email template (bilingual: English first, Spanish below)
+  Paste into: Supabase Dashboard → Authentication → Emails → Templates → Confirm signup → Message body
+  Variables: https://your-project.supabase.co/auth/v1/verify?token=PREVIEW-SAMPLE-TOKEN&type=signup&redirect_to=https%3A%2F%2Fexample.com%2Fcallback, preview.user@example.com
+  Do not apply from code: this file is a source for the dashboard only. See docs/setup/supabase-auth-email-templates.md
+  Brand: docs/branding/BRAND-IDENTITY.md (linen, ink, brass, teal CTA)
+-->
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light only" />
+  <title>Confirm your Cadenza account / Confirma tu cuenta de Cadenza</title>
+  <!--[if mso]>
+  <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+  <![endif]-->
+  <style>
+    @media only screen and (max-width: 620px) {
+      .email-container { width: 100% !important; }
+      .content-pad { padding-left: 24px !important; padding-right: 24px !important; }
+      .cta-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#FAF7F2;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <!-- Preheader (hidden preview text) -->
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+    Confirm your email to finish setting up Cadenza &middot; Confirma tu correo para terminar de configurar Cadenza&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FAF7F2;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+
+        <table role="presentation" class="email-container" width="600" cellspacing="0" cellpadding="0" border="0" style="width:600px;max-width:600px;">
+
+          <!-- Header -->
+          <tr>
+            <td align="center" bgcolor="#0F172A" style="background-color:#0F172A;border-radius:12px 12px 0 0;padding:28px 32px 24px 32px;">
+              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:500;letter-spacing:0.3px;line-height:1;color:#FAF7F2;" translate="no">
+                Cadenza
+              </p>
+              <p style="margin:10px 0 14px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#C7A85F;">
+                Service Management, Synchronized
+              </p>
+              <table role="presentation" width="48" cellspacing="0" cellpadding="0" border="0" align="center">
+                <tr><td bgcolor="#C7A85F" style="height:2px;background-color:#C7A85F;font-size:0;line-height:0;">&nbsp;</td></tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Body card -->
+          <tr>
+            <td bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:0 0 12px 12px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+
+                <!-- English -->
+                <tr>
+                  <td class="content-pad" lang="en" style="padding:32px 40px 4px 40px;">
+                    <h1 style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:24px;font-weight:600;line-height:1.3;color:#0F172A;">
+                      Confirm your email address
+                    </h1>
+                    <p style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:400;line-height:1.6;color:#475569;">You&rsquo;re one step away from your Cadenza account. Confirm <strong style="color:#0F172A;font-weight:600;">preview.user@example.com</strong> to finish signing up and start coordinating your team.</p>
+                    <p style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:400;line-height:1.6;color:#475569;">This link expires soon for your security. If you didn&rsquo;t create an account, you can safely ignore this email.</p>
+                  </td>
+                </tr>
+
+                <!-- Divider -->
+                <tr>
+                  <td class="content-pad" style="padding:10px 40px 0 40px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr><td style="border-top:1px solid #E2E8F0;font-size:0;line-height:0;">&nbsp;</td></tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Spanish -->
+                <tr>
+                  <td class="content-pad" lang="es" style="padding:32px 40px 4px 40px;">
+                    <h1 style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:24px;font-weight:600;line-height:1.3;color:#0F172A;">
+                      Confirma tu correo electrónico
+                    </h1>
+                    <p style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:400;line-height:1.6;color:#475569;">Estás a un paso de tu cuenta de Cadenza. Confirma <strong style="color:#0F172A;font-weight:600;">preview.user@example.com</strong> para terminar de registrarte y empezar a coordinar a tu equipo.</p>
+                    <p style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:400;line-height:1.6;color:#475569;">Por seguridad, este enlace caduca pronto. Si no creaste una cuenta, puedes ignorar este correo.</p>
+                  </td>
+                </tr>
+
+                <!-- CTA (both languages) -->
+                <tr>
+                  <td class="content-pad" align="center" style="padding:18px 40px 32px 40px;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                      <tr>
+                        <td align="center" bgcolor="#0E7490" style="border-radius:10px;background-color:#0E7490;">
+                          <!--[if mso]>
+                          <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="https://your-project.supabase.co/auth/v1/verify?token=PREVIEW-SAMPLE-TOKEN&type=signup&redirect_to=https%3A%2F%2Fexample.com%2Fcallback" style="height:48px;v-text-anchor:middle;width:360px;" arcsize="20%" stroke="f" fillcolor="#0E7490">
+                            <w:anchorlock/>
+                            <center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:14px;font-weight:bold;">Confirm email address / Confirmar correo electr&oacute;nico &rarr;</center>
+                          </v:roundrect>
+                          <![endif]-->
+                          <!--[if !mso]><!-->
+                          <a href="https://your-project.supabase.co/auth/v1/verify?token=PREVIEW-SAMPLE-TOKEN&type=signup&redirect_to=https%3A%2F%2Fexample.com%2Fcallback" class="cta-btn" style="display:inline-block;padding:15px 30px;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;letter-spacing:0.02em;text-decoration:none;color:#FFFFFF;line-height:1.3;border-radius:10px;">
+                            Confirm email address / Confirmar correo electr&oacute;nico &rarr;
+                          </a>
+                          <!--<![endif]-->
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Fallback link -->
+                <tr>
+                  <td class="content-pad" style="padding:0 40px 32px 40px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr><td style="border-top:1px solid #F1F5F9;font-size:0;line-height:0;">&nbsp;</td></tr>
+                    </table>
+                    <p style="margin:24px 0 8px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13px;font-weight:500;line-height:1.5;color:#475569;">
+                      Button not working? Copy and paste this link into your browser:<br /><span lang="es">¿El botón no funciona? Copia y pega este enlace en tu navegador:</span>
+                    </p>
+                    <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:12px;font-weight:400;line-height:1.6;word-break:break-all;">
+                      <a href="https://your-project.supabase.co/auth/v1/verify?token=PREVIEW-SAMPLE-TOKEN&type=signup&redirect_to=https%3A%2F%2Fexample.com%2Fcallback" style="color:#0E7490;text-decoration:underline;">https://your-project.supabase.co/auth/v1/verify?token=PREVIEW-SAMPLE-TOKEN&type=signup&redirect_to=https%3A%2F%2Fexample.com%2Fcallback</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:28px 16px 8px 16px;">
+              <p style="margin:0 0 8px 0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13px;font-weight:400;line-height:1.5;color:#475569;">
+                Questions? Contact us at <a href="mailto:info@cadenzaops.com" style="color:#0E7490;text-decoration:underline;">info@cadenzaops.com</a><br />
+                ¿Preguntas? Escríbenos a <a href="mailto:info@cadenzaops.com" style="color:#0E7490;text-decoration:underline;">info@cadenzaops.com</a>
+              </p>
+              <p style="margin:0;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;font-weight:400;line-height:1.5;color:#475569;" translate="no">
+                &copy; Cadenza &middot; <a href="https://cadenzaops.com" style="color:#475569;text-decoration:underline;">cadenzaops.com</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
