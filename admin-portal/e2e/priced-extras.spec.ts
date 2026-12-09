@@ -481,14 +481,17 @@ test('AC-2: payroll JSON and CSV carry the amounts for the job date; other compa
   expect(csvRes.status()).toBe(200);
   expect(csvRes.headers()['content-type']).toContain('text/csv');
   const lines = (await csvRes.text()).replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
-  expect(lines[0]).toBe(
-    'Technician,Date,Customer,Address,Completed Time,Extra Customer Price,Extra Technician Pay',
+  // KAN-158 prepends Route + property rates and appends totals; extras stay in the middle.
+  expect(lines[0]).toContain('Extra Customer Price');
+  expect(lines[0]).toContain('Extra Technician Pay');
+  expect(lines[0]).toMatch(
+    /Extra Customer Price,Extra Technician Pay,Customer Total,Technician Total$/,
   );
   const mineCsv = lines.slice(1).filter((l) => l.includes(propertyName));
   expect(mineCsv).toHaveLength(3);
-  expect(mineCsv.some((l) => l.endsWith(',45.50,26.00'))).toBe(true);
-  expect(mineCsv.some((l) => l.endsWith(',,15.00'))).toBe(true);
-  expect(mineCsv.some((l) => l.endsWith(',,'))).toBe(true);
+  expect(mineCsv.some((l) => /,,,45\.50,26\.00,45\.50,26\.00$/.test(l))).toBe(true);
+  expect(mineCsv.some((l) => /,,,,15\.00,0\.00,15\.00$/.test(l))).toBe(true);
+  expect(mineCsv.some((l) => /,,,,0\.00,0\.00$/.test(l))).toBe(true);
   expect(lines.join('\n')).not.toContain('QA Extras Foreign');
 
   // Payroll keys off the job date: a different day has none of these rows.
