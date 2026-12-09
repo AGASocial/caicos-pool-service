@@ -63,3 +63,4 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-149](https://agasocial.atlassian.net/browse/KAN-149) | [`KAN-149-stripe-link-e2e/`](./KAN-149-stripe-link-e2e/) | E2E Stripe Link checkout (test mode) | Proposed |
 | [KAN-65](https://agasocial.atlassian.net/browse/KAN-65) | [`KAN-65-playwright-e2e-previews/`](./KAN-65-playwright-e2e-previews/) | Playwright E2E against Vercel previews | Proposed |
 | [KAN-66](https://agasocial.atlassian.net/browse/KAN-66) | [`KAN-66-qa-seed-cleanup/`](./KAN-66-qa-seed-cleanup/) | QA seed/cleanup scoped to QA company | Proposed |
+| [KAN-67](https://agasocial.atlassian.net/browse/KAN-67) | [`KAN-67-ci-gates-branch-protection/`](./KAN-67-ci-gates-branch-protection/) | CI gates and develop branch protection | Proposed |
