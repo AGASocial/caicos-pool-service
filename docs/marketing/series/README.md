@@ -8,7 +8,7 @@ Documentación de la serie de marketing de Cadenza para Instagram.
 La biblia completa de la serie: premisa, personajes, tono, continuidad con _La Ruta_, arco narrativo de los 6 capítulos de la temporada 1, reglas visuales, estructura de captions y CTA. Este es el documento maestro que define qué es la serie y cómo se produce.
 
 ### `arco-personajes.md`
-Desarrollo de personajes a lo largo de la temporada. Define el formato fijo de cada capítulo (comedia + producto + avance de personaje) y el arco emocional de Doña Linda (viuda que usa el chisme como compañía), Rafa (el que se queda un minuto más) y Don Mario (el que aprende a dejarle sus minutos). Incluye guía de producción para las pistas visuales de duelo.
+Desarrollo de personajes a lo largo de la temporada. Define el formato fijo de cada capítulo (comedia + producto + avance de personaje) y el arco emocional de Doña Linda (viuda que usa el chisme como compañía), Rafa (el que se queda un minuto más) y Don Mario (el que aprende a dejarle sus minutos). Incluye guía de producción para las pistas visuales de duelo. **Ahora incluye Temporada 2 "El hijo": Don Mario es hijo de Doña Linda. Los cambios correspondientes a la biblia están pendientes.**
 
 ### `pipeline-runway.md`
 Pipeline técnico de producción con Runway ML: reglas obligatorias (vertical 9:16, QC, contenido), IDs de assets canónicos (hojas de personajes, retratos, keyframes de locaciones), bloques de prompt, pasos por episodio (guion → voces → keyframes → clips → montaje → QC), helpers y costos en créditos. Documento de referencia para el agente de producción.

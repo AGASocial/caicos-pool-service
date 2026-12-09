@@ -37,7 +37,7 @@ Estructura de tiempo:
 
 ### Doña Linda: "La que no deja que nadie se vaya"
 
-- **Quién es.** Mujer de unos 60 años, rubia, con camisa de hibiscos rosados, visera blanca con un flamenco y lentes oscuros grandes que se baja despacio cuando el chisme se pone bueno. Es teatral, desconfiada y vanidosa con ternura.
+- **Quién es.** Mujer de unos 60 años en la biblia (la sección "Temporada 2" propone subirla a unos 70), rubia, con camisa de hibiscos rosados, visera blanca con un flamenco y lentes oscuros grandes que se baja despacio cuando el chisme se pone bueno. Es teatral, desconfiada y vanidosa con ternura.
 - **Verdad escondida.** Es viuda de **Héctor**, un nombre ficticio del que solo se usa el nombre de pila. Se casaron **después de 1994**, así que ese año ella estaba soltera y pudo creer que el hombre de los jueves la cortejaba. Héctor murió hace unos años, tranquilo y fuera de cuadro. Desde entonces, los jueves son los días más largos, y hablar es su forma de que Rafa se quede.
 - **Cómo la ve el público:**
   - Capítulos 1–2: nos reímos de "la vecina chismosa".
@@ -151,3 +151,106 @@ Siempre son iguales para que el público los reconozca:
 - Cada pista es un plano de **1.5 s o menos**, o un gesto dentro de un plano con diálogo. No se agregan líneas que expliquen la pista.
 - En las pistas baja el sonido ambiente. No lleva música triste; como mucho, una nota suave que se corta con el siguiente gag.
 - Todos los planos se generan en **vertical 9:16**.
+
+---
+
+## Pistas para la temporada 2 sembradas en la temporada 1
+
+Estas pistas preparan el giro de la temporada 2: **Don Mario es hijo de Doña Linda**. En la temporada 1 no se explican. Son detalles de un segundo que, vistos después, tienen sentido. Ninguna lleva diálogo que la explique ni cambia la comedia.
+
+| Capítulo T1 | Pista sutil y releíble |
+|---|---|
+| 1 — El jueves de siempre | Remate: al ver la foto de 5875 Palm Ct, Don Mario hace una **sonrisa distinta**, más suave y más larga que la de las otras paradas. Mira un segundo más la esquina de la foto donde se asoma Linda. |
+| 2 — El sobre del cajón | En el escritorio de Mario, al fondo y desenfocada, hay una **foto vieja de la misma piscina de hace años**, tomada desde el mismo ángulo. Se ve en el mismo plano del remate, sin plano nuevo. |
+| 3 — No se lo digas a Maribel | **Solo Rafa toma esa ruta.** Otro técnico pasa por la oficina con una lista y Mario le quita la parada de Palm Ct con un gesto tranquilo, sin decir por qué. |
+| 4 — Las dos hermanas | Rafa ve que Don Mario "casi lo llama" por tardar, pero no lo hace. Visto después: no le molesta que Rafa se quede más con ella; le gusta. |
+| 5 — Don Ernesto de enfrente | La llamada de la mamá: "Sí, mamá, el domingo voy… sí, me quedo a comer." Visto después, era Linda. Por teléfono, al final del plano, **agita con la cucharita un café** y le echa dos cucharadas de azúcar sin pensarlo: así le gusta a ella, aunque él lo tome solo. |
+| 6 — El jueves de las tres | "A esa parada déjale sus minutos." Junto a la foto vieja de la piscina aparece, medio tapada, una **foto de una mujer joven con un niño de pelo rizado**, que casi no se distingue. |
+
+## Temporada 2: "El hijo"
+
+### Premisa
+
+Después de treinta años de chisme resuelto y de las dos hermanas en paz, la serie descubre algo que siempre estuvo frente a nuestros ojos. **El dueño de la empresa de piscinas, Don Mario, es hijo de Doña Linda.** Desde que murió Héctor, él está pendiente de su mamá sin decirlo. No la visita tanto como quisiera: el trabajo, la ruta y un poco de timidez. Pero se asegura de que todos los jueves alguien pase por su casa. Por eso 5875 Palm Ct es siempre la primera parada, por eso solo Rafa toma esa ruta y por eso pide la foto de cada visita: quiere ver si ella está bien, si comió, si sonríe. **El chisme de Linda y la foto de Mario son lo mismo visto desde dos lados: dos maneras de no dejar sola a la misma persona.**
+
+Se mantiene el formato fijo de la serie:
+
+- **Comedia de piscinas:** Rafa trabaja mientras Linda dramatiza.
+- **Cadenza como remate:** la foto con dirección GPS y hora, la ruta en la app y Don Mario en la oficina.
+- **Un avance de trama o de personaje** en cada video, marcado abajo como "Avance de personaje".
+
+El tono es tierno y apto para toda la familia. Nada de drama pesado, y Linda nunca es el blanco del chiste.
+
+### Cronología: la solución
+
+**El problema.** Con Linda de unos 60 años y Mario de unos 50, ella lo habría tenido a los 10. Además, si Héctor es el papá y se casó con ella después de 1994, Mario tendría menos de 32 años.
+
+**Lo que decidí:**
+
+- **Doña Linda tiene unos 70 años.** Tuvo a Mario de muy joven, a los 20, de un **primer matrimonio**. Ese primer esposo se fue de sus vidas cuando Mario era niño; no se cuenta cómo ni se hace drama. En pantalla Linda se ve igual que en la temporada 1: misma cara, mismo pelo rubio-miel y mismo vestuario canon. En los prompts solo se cambia "woman in her 60s" por "woman in her early 70s, youthful and lively".
+- **Héctor llegó a la vida de Linda después de 1994 y la conoció siendo mamá soltera de un muchacho ya grande.** Se casaron hacia 1997, y Héctor quiso a Mario como hijo propio. Mario lo llamaba "papá Héctor". Así Héctor no es el padre biológico de Mario y no hay contradicción de fechas.
+- **En 1994 Linda tenía unos 38 años y ya era mamá de un adolescente.** Esto no contradice el malentendido de Tomás y Gloria: las dos hermanas podían creer que Tomás las cortejaba. Además le da una capa tierna al chisme, porque en esa época Linda criaba sola a su hijo.
+- **Maribel sigue siendo la hermana menor**, de unos 60–65. No hace falta cambiarla.
+- **Coherencia con la viudez de la temporada 1:** los "jueves largos" de Linda son ahora dobles. Falta Héctor, y su hijo trabaja lejos. Por eso los jueves de Rafa, que su hijo mandó, son su compañía.
+
+**Cambios necesarios a la biblia de la temporada 1** (no los apliqué; quedan para que los apruebe Gabriel):
+
+| Dónde | Cambio |
+|---|---|
+| §4, Doña Linda | "Mujer de unos 60 años" → "Mujer de unos 70 años, juvenil y vivaz" (en el texto y en el bloque para prompts) |
+| §4, Doña Linda (nuevo) | Añadir: "Viuda de Héctor (casados hacia 1997). Madre de Don Mario, de un primer matrimonio; lo tuvo a los 20." |
+| §4, Maribel | Revisar "hermana menor": puede quedar en "de unos 60 a 65" |
+| §4, Don Mario (nuevo) | Añadir en la temporada 2: "Hijo de Doña Linda. Héctor fue su padrastro y lo crió como propio." En la temporada 1 esto **no** se escribe en pantalla. |
+| §6, capítulo 5 | La llamada "Sí, mamá…" queda como está; con este documento pasa a ser pista de la temporada 2. |
+
+### Qué sabe Rafa
+
+- **Temporada 1:** no sabe nada. Cree que Palm Ct es "una clienta exigente" a la que el jefe le tiene paciencia.
+- **Temporada 2, capítulos 1–3:** nota cosas raras (solo él va, Mario siempre pregunta "¿cómo estaba ella?") pero no las entiende.
+- **Capítulo 4:** Mario se lo cuenta en la oficina, pidiéndole que no le diga nada a Linda. Rafa guarda el secreto. A partir de ahí su "quedarse un minuto más" tiene un significado nuevo: cuida a la mamá de su jefe y ya lo sabe.
+- **Regla:** Rafa nunca revela el secreto. Es leal a los dos.
+
+### Cómo reacciona Linda
+
+- Linda **sabe** que Mario es su hijo; eso no es un secreto para ella. **No sabe** que él mandó a Rafa, ni que mira cada foto para ver si está bien. Cree que Rafa es "el muchacho de la piscina" y que la empresa es de "un señor de la oficina".
+- Cuando se entera (capítulo 5), se baja los lentes como siempre, esta vez muy despacio. Se le humedecen los ojos un segundo y enseguida, teatral y orgullosa: "¡Ay, ese muchacho! Salió a su papá Héctor, que también era de los que cuidan sin decir nada." No hay llanto largo ni drama.
+
+### Capítulos de la temporada 2
+
+Título de trabajo de la temporada: **"El piscinero de los jueves"**.
+
+#### Capítulo 1: "La ruta de Rafa"
+- **Trama.** Otro jueves, otra piscina. Linda le cuenta a Rafa un chisme nuevo del barrio y él trabaja tranquilo. En la oficina, otro técnico quiere cambiar de ruta y Mario le dice, sin explicar: "Palm Ct es de Rafa."
+- **Cadenza.** Rafa toma la foto con dirección GPS y hora y la manda a la oficina.
+- **Cliffhanger.** En la oficina, Mario abre la foto, la amplía para ver a Linda al fondo y sonríe.
+- **Avance de personaje:** se presenta el misterio de la temporada. ¿Por qué a Mario le importa tanto esa parada? Rafa se da cuenta de que siempre le toca a él.
+
+#### Capítulo 2: "El cafecito"
+- **Trama.** Linda le ofrece café a Rafa "como se lo tomaba Héctor: con dos de azúcar". Rafa lo prueba y pone cara de susto cómico, pero se lo toma.
+- **Cadenza.** Remate: Mario recibe la foto y, sin pensarlo, le echa dos cucharadas de azúcar a su café.
+- **Cliffhanger.** Rafa lo ve por la ventana de la oficina y frunce el ceño.
+- **Avance de personaje:** Mario y Linda comparten un gesto, el café con dos de azúcar, y el público empieza a sospechar.
+
+#### Capítulo 3: "La foto vieja"
+- **Trama.** Linda le enseña a Rafa una foto vieja de su piscina "cuando era nueva", con un muchacho flaco de pelo rizado al borde. "Este era un travieso." No dice quién es.
+- **Cadenza.** La foto del día de Rafa sale desde el mismo ángulo que la foto vieja.
+- **Cliffhanger.** En la oficina, la misma foto vieja está en el escritorio de Mario, junto a la del día.
+- **Avance de personaje:** el muchacho de pelo rizado es Mario. Quien vuelva a ver la temporada 1 reconoce la foto de su escritorio.
+
+#### Capítulo 4: "El secreto de la oficina"
+- **Trama.** Linda sigue con su chisme nuevo y se queja, con cariño, de que "mi hijo no viene tanto como antes". Es la primera vez que menciona a un hijo; no dice el nombre.
+- **Cadenza.** Mario le cuenta a Rafa en la oficina: "Doña Linda es mi mamá. Desde que papá Héctor no está, quiero saber que está bien. Por eso te mando a ti."
+- **Cliffhanger.** Rafa, ya en la camioneta, mira la foto del día antes de mandarla.
+- **Avance de personaje:** **se revela el secreto, pero solo a Rafa y al público.** Linda todavía no sabe que su hijo la cuida por medio del piscinero.
+
+#### Capítulo 5: "Lo que Rafa no dijo"
+- **Trama.** Rafa llega a Palm Ct y Linda nota que la mira distinto. Sospecha, en modo metiche: "Usted me está escondiendo un chisme." Rafa, fiel a su estilo, contesta seco: "Yo no chismeo, Doña Linda." Pero en la foto del día se ve, apoyada en la sombrilla, una tarjeta que Rafa dejó "sin querer": "Para mi mamá. Los jueves son tuyos. M."
+- **Cadenza.** La foto con dirección GPS y hora llega a la oficina… con la tarjeta dentro.
+- **Cliffhanger.** Linda toma la tarjeta y se queda quieta.
+- **Avance de personaje:** Linda descubre que Mario la cuida a través de Rafa. Se baja los lentes muy despacio y dice la línea de "papá Héctor" (ver "Cómo reacciona Linda").
+
+#### Capítulo 6: "Los jueves de los tres"
+- **Trama.** Mario llega en persona a Palm Ct un jueves a las once, con un café con dos de azúcar para su mamá. Linda se hace la ofendida un segundo ("¡Mira quién apareció!") y enseguida lo abraza. Rafa trabaja, sonriendo, como uno más de la familia.
+- **Cadenza.** La foto del día: la piscina limpia y, al fondo, madre e hijo brindando con sus cafés. Mario la ve en su teléfono y dice: "A esta parada déjale todos los minutos que quiera."
+- **Cierre y semilla:** Linda, bajándose los lentes: "La semana que viene te cuento cómo era este de chiquito… y de quién sacó los rizos." CTA: Comenta CHISME. 30 días gratis en cadenzaops.com.
+- **Avance de personaje:** la soledad de Linda queda rodeada: su hijo, Rafa y su hermana. Mario pasa de cuidar a distancia a estar presente. Rafa se queda a propósito, y esta vez nadie se tiene que ir.
