@@ -6,7 +6,8 @@
  * directly. Seeded properties have no customer email and the paid-extras flags stay off, so no
  * customer email is sent; nothing is charged. Skips cleanly when env vars are missing or the
  * KAN-157 migration (cadenza_service_jobs.extra_customer_price / extra_technician_pay) is not
- * applied. Set RECORD_VIDEO=1 to save a video to test-results/kan157-video.
+ * applied. Set RECORD_VIDEO=1 (and optionally PLAYWRIGHT_VIDEO=on) to save video;
+ * default dir is test-results/kan157-video (symlink/redirect onto /Volumes/extension locally).
  *
  * AC coverage: AC-1 (office sets amounts at create / dispatch and on the job detail, saved while
  * closing and after close, cleared back to null; technician cannot see or change them),
@@ -89,7 +90,10 @@ async function ownerPage(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({
     ...(process.env.RECORD_VIDEO
       ? {
-          recordVideo: { dir: 'test-results/kan157-video', size: { width: 1280, height: 800 } },
+          recordVideo: {
+            dir: process.env.KAN157_VIDEO_DIR || 'test-results/kan157-video',
+            size: { width: 1280, height: 800 },
+          },
           viewport: { width: 1280, height: 800 },
         }
       : {}),
