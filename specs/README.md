@@ -65,3 +65,4 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-66](https://agasocial.atlassian.net/browse/KAN-66) | [`KAN-66-qa-seed-cleanup/`](./KAN-66-qa-seed-cleanup/) | QA seed/cleanup scoped to QA company | Proposed |
 | [KAN-67](https://agasocial.atlassian.net/browse/KAN-67) | [`KAN-67-ci-gates-branch-protection/`](./KAN-67-ci-gates-branch-protection/) | CI gates and develop branch protection | Proposed |
 | [KAN-68](https://agasocial.atlassian.net/browse/KAN-68) | [`KAN-68-maestro-eas-native/`](./KAN-68-maestro-eas-native/) | Maestro native tests via EAS pre-release | Proposed |
+| [KAN-69](https://agasocial.atlassian.net/browse/KAN-69) | [`KAN-69-vercel-bypass-secret/`](./KAN-69-vercel-bypass-secret/) | Vercel Protection Bypass secret for E2E | Proposed |
