@@ -2,19 +2,22 @@
 
 Jira: https://agasocial.atlassian.net/browse/KAN-68
 
-> Status: **Proposed — awaiting Gabriel's approval.** Docs-only on this branch.
+> Status: **PO-reviewed — pending Gabriel's approval for code.** Docs-only on this branch.
 
 ## Docs (this branch)
 
 - [x] Inventory sim-company Maestro, photoOverlay, eas.json, QA.md native section
 - [x] Spec / plan / decisions / tasks
-- [ ] **Gabriel approves `spec.md`** (questions 1–5)
+- [x] PO answers recorded (questions 1–5; ADR-005..009), AC-7..8 added
+- [ ] **Gabriel approves `spec.md`** (final go for code)
 
 ## Implementation (only after approval)
 
-- [ ] Extend Maestro flows for camera / stamp / GPS gaps
+- [ ] Extend Maestro flows for gallery photos + overlay count / GPS gaps against the `qa-sim-*` tenant
+- [ ] Try live camera on Simulator (best effort); document the outcome and limits
 - [ ] Document release gate (no ASC submit without Maestro green)
-- [ ] Optional submit wrapper; EAS Workflow only if cost approved
+- [ ] Release checklist + local wrapper that blocks `eas submit` if the last Maestro run failed (person still submits)
+- [ ] No paid EAS / no EAS Workflow
 - [ ] Artifacts on `/Volumes/extension` (or configured external root)
 - [ ] PR → `develop`; fill As built; set Built
 - [ ] No migration; no admin menu; no customer data

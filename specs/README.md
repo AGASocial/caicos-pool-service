@@ -65,6 +65,6 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-65](https://agasocial.atlassian.net/browse/KAN-65) | [`KAN-65-playwright-e2e-previews/`](./KAN-65-playwright-e2e-previews/) | Playwright E2E against Vercel previews | PO-reviewed — pending Gabriel's approval for code |
 | [KAN-66](https://agasocial.atlassian.net/browse/KAN-66) | [`KAN-66-qa-seed-cleanup/`](./KAN-66-qa-seed-cleanup/) | QA seed/cleanup scoped to QA company | PO-reviewed — pending Gabriel's approval for code |
 | [KAN-67](https://agasocial.atlassian.net/browse/KAN-67) | [`KAN-67-ci-gates-branch-protection/`](./KAN-67-ci-gates-branch-protection/) | CI gates and develop branch protection | PO-reviewed — pending Gabriel's approval for code |
-| [KAN-68](https://agasocial.atlassian.net/browse/KAN-68) | [`KAN-68-maestro-eas-native/`](./KAN-68-maestro-eas-native/) | Maestro native tests via EAS pre-release | Proposed |
+| [KAN-68](https://agasocial.atlassian.net/browse/KAN-68) | [`KAN-68-maestro-eas-native/`](./KAN-68-maestro-eas-native/) | Maestro native tests via EAS pre-release | PO-reviewed — pending Gabriel's approval for code |
 | [KAN-69](https://agasocial.atlassian.net/browse/KAN-69) | [`KAN-69-vercel-bypass-secret/`](./KAN-69-vercel-bypass-secret/) | Vercel Protection Bypass secret for E2E | Proposed |
 | [KAN-150](https://agasocial.atlassian.net/browse/KAN-150) | [`KAN-150-e2e-video-pr-process/`](./KAN-150-e2e-video-pr-process/) | E2E video / PR media process (rescope) | Proposed |
