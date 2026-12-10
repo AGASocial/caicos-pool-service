@@ -5,9 +5,11 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-65 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-66](https://agasocial.atlassian.net/browse/KAN-66) seed/cleanup; [KAN-67](https://agasocial.atlassian.net/browse/KAN-67) CI gates; [KAN-69](https://agasocial.atlassian.net/browse/KAN-69) bypass secret; [KAN-149](https://agasocial.atlassian.net/browse/KAN-149) Stripe Link; [KAN-150](https://agasocial.atlassian.net/browse/KAN-150) video process |
-| **Status** | Proposed |
+| **Status** | PO-reviewed — pending Gabriel's approval for code |
 | **PR** | _(docs-only on this branch; follow-up PR only for documented gaps)_ |
 
+> **PO review (Cadenza), 2026-12-10:** questions 1–5 answered by the PO (see *Preguntas* below and `decisions.md` ADR-005..009). Gabriel still approves `spec.md` before code.
+>
 > Privacy: no customer data. QA emails (`qa-admin@` / `qa-tech@cadenzaops.com`) and QA company id are test fixtures already documented in `docs/QA.md`.
 >
 > No secrets in this file — env var **names** only.
@@ -96,8 +98,9 @@ KAN-65’s Definition of Done is a stable Playwright suite on every `develop` PR
 ### In scope
 
 - Confirm / complete admin + tech flows listed in Jira against Development / preview:
-  - Admin: login, view properties/routes (seeded OK), jobs assigned to qa-tech, review reports/photos.
-  - Tech (Expo web): login, today’s jobs, status transitions (`pending` → `en_route` → `in_progress` → `completed` / `skipped` as supported), fill `cadenza_service_reports`.
+  - Admin: login, view properties/routes (**seeded data**; no create/assign through the UI), jobs assigned to qa-tech, review reports/photos.
+  - Admin CI smoke (PO, question 1): with a signed-in session, open the **Properties** list and the **Routes** list and assert they render the seeded rows.
+  - Tech (Expo web): login, today’s jobs, status transitions through `completed` in CI (`pending` → `en_route` → `in_progress` → `completed`), fill `cadenza_service_reports`. `skipped` is **not** run in CI (question 4).
 - Keep CI workflow: wait for preview, bypass header, seed → test → cleanup, HTML artifact, PR comment, retries.
 - Document required vs optional Playwright files for CI.
 - Align `docs/QA.md` with current secret-safe Playwright settings and video rule (pointer to KAN-150).
@@ -107,6 +110,8 @@ KAN-65’s Definition of Done is a stable Playwright suite on every `develop` PR
 - New admin menu items or product features.
 - Native camera/GPS (KAN-68 Maestro).
 - Branch protection admin clicks (KAN-67) beyond documenting required check names.
+- Creating or assigning properties / routes / jobs through the UI in CI (seed covers it).
+- Adding feature specs to the CI allowlist (they run locally or by dispatch).
 - Creating/rotating the bypass secret (KAN-69).
 - Stripe Link (KAN-149).
 - Migrations; production Vercel env (Gabriel only).
@@ -120,8 +125,8 @@ KAN-65’s Definition of Done is a stable Playwright suite on every `develop` PR
 4. **Data:** seed before / cleanup after (KAN-66); no writes outside QA company id.
 5. **Stability:** `retries: 2` in CI; `workers: 1`; serial where shared state; document flake playbook (re-run job; do not disable required check).
 6. **Artifacts:** Playwright HTML + screenshots uploaded; PR comment updated in place; secret scan on artifacts (already in workflow).
-7. **Coverage decision:** either (A) extend `full-flow` / add a thin CI spec for properties/routes/assign if missing, or (B) explicitly accept seed-backed coverage and document that UI create/assign is out of CI — Gabriel picks (question 1).
-8. **Local target:** Development / local servers; never prod URL as default.
+7. **Coverage (PO decision, question 1):** CI uses **seed data + a light smoke** that opens the Properties and Routes lists with a signed-in session (extend `full-flow` or a thin spec in the existing allowlist). **No creating or assigning through the UI.** Document that UI create/assign is out of CI.
+8. **Local target:** the default base URL is Development or localhost — **never prod** (question 5). Any helper that builds a base URL must refuse the production host or require an explicit opt-in that is not the default.
 9. **Video:** CI video stays off; large-feature MP4 is KAN-150 / per-feature, not this ticket.
 
 ## Acceptance criteria
@@ -133,6 +138,10 @@ KAN-65’s Definition of Done is a stable Playwright suite on every `develop` PR
 - **AC-5:** Tests abort or no-op outside QA company scoping (enforced via seed/helpers; deepen under KAN-66).
 - **AC-6:** `docs/QA.md` lists how to run locally, required secrets (**names** only), CI file allowlist, and flake handling.
 - **AC-7:** No new admin-portal menu items; no migrations; no prod E2E.
+- **AC-8:** CI runs a smoke that, signed in as the QA admin, opens the Properties list and the Routes list and asserts seeded rows render. It performs no create/assign action through the UI.
+- **AC-9:** The CI Playwright allowlist stays `full-flow` + `billing-*`; every other spec runs locally or by `workflow_dispatch`. The allowlist is documented in `docs/QA.md`.
+- **AC-10:** `skipped` is not exercised in CI; `docs/QA.md` says it is covered locally / by Maestro (KAN-68).
+- **AC-11:** The default base URL is Development or localhost; no helper or doc defaults to the production URL.
 - **AC-UX-1…5:** N/A, no UI.
 
 ## Data model & API
@@ -152,35 +161,42 @@ KAN-65’s Definition of Done is a stable Playwright suite on every `develop` PR
 - Expo web build succeeds without tsc (documented) — typecheck is a separate matrix job.
 - Billing specs use throwaway tenants; full-flow uses shared QA company — cleanup order matters.
 - Ops-agent and flag-gated suites stay local-only when flags are off on preview.
+- Properties/Routes smoke depends on seed rows; if seed is empty the smoke fails (not silent), same as tech tests.
 
-## Preguntas para Gabriel
+## Preguntas — respondidas por el PO
 
-1. **Properties / routes / job assign in CI:** seed-backed only, or add UI E2E that creates/assigns?
-   **Recommendation:** **Seed-backed for CI** (fast/stable). Add a thin UI smoke (open Properties list + Routes list authenticated) without full create forms unless bugs show up there.
+> Answered by **PO (Cadenza), 2026-12-10**. Recorded as ADR-005..009 in `decisions.md`. None stays open for Gabriel; he still approves `spec.md` before code.
 
-2. **Which `e2e/*.spec.ts` files are required in CI besides current allowlist?**
-   **Recommendation:** Keep **full-flow + billing-*** as required. Feature specs stay local/`workflow_dispatch` unless they protect billing/access. Avoid 25-file CI wall-clock blowups.
+1. **Properties / routes / job assign in CI:** seed-backed only, or add UI E2E that creates/assigns? — **Answered.**
+   **PO answer:** In CI: seed data plus a light smoke test that opens the Properties and Routes lists with a signed-in session. No creating or assigning through the UI. (AC-8)
 
-3. **Is KAN-65 closable once docs + AC-2 smoke + allowlist are explicit, given the pipeline already exists?**
-   **Recommendation:** **Yes** — treat as gap-close / documentation ticket; open small follow-up PRs only for missing smokes.
+2. **Which `e2e/*.spec.ts` files are required in CI besides the current allowlist?** — **Answered.**
+   **PO answer:** Keep the current list (`full-flow` and `billing-*`). Everything else runs locally or by dispatch. (AC-9)
 
-4. **Technician `skipped` status in CI?**
-   **Recommendation:** Cover `completed` in CI (already); add `skipped` only if cheap/stable, else document as Maestro/native or local.
+3. **Is KAN-65 closable once docs + AC-2 smoke + allowlist are explicit, given the pipeline already exists?** — **Answered.**
+   **PO answer:** Yes, close it as a gaps-and-docs ticket.
 
-5. **Default local base URL remains Development / localhost, never production?**
-   **Recommendation:** **Yes** — enforce in docs and any helper that builds base URL.
+4. **Technician `skipped` status in CI?** — **Answered.**
+   **PO answer:** `skipped` does not run in CI. (AC-10)
+
+5. **Default local base URL remains Development / localhost, never production?** — **Answered.**
+   **PO answer:** The default base URL is Development or localhost, never prod. (AC-11)
 
 ## AC → test traceability
 
 | AC | Test / check |
 |----|----------------|
 | AC-1 | `.github/workflows/e2e-qa.yml` — wait-for-vercel + playwright step |
-| AC-2 | `admin-portal/e2e/full-flow.spec.ts` (+ optional properties/routes smoke) |
+| AC-2 | `admin-portal/e2e/full-flow.spec.ts` |
 | AC-3 | `report-results` job PR comment + artifacts |
 | AC-4 | `playwright.config.ts` retries; artifact secret scan step |
 | AC-5 | `scripts/qa-seed-cleanup.ts` + helpers (KAN-66) |
 | AC-6 | `docs/QA.md` updates |
 | AC-7 | Code review / grepping nav config in follow-up PR |
+| AC-8 | Properties + Routes list smoke (in `full-flow.spec.ts` or a thin spec in the CI allowlist) |
+| AC-9 | `e2e-qa.yml` Playwright file list + `docs/QA.md` allowlist section |
+| AC-10 | `docs/QA.md` note; no `skipped` test in CI allowlist |
+| AC-11 | Base-URL helper / `playwright.config.ts` default + `docs/QA.md` |
 | AC-UX-1…5 | N/A |
 
 ## As built

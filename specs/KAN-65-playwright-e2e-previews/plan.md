@@ -3,13 +3,13 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-65 |
-| **Status** | Proposed |
+| **Status** | PO-reviewed — pending Gabriel's approval for code |
 
 Docs first. **No product code or migration from this docs branch.** Follow-up PRs only for agreed gaps.
 
 ## Approach
 
-Treat KAN-65 as **gap-close on an existing pipeline**: inventory in `spec.md`, get Gabriel’s answers on CI allowlist and properties/routes depth, then a small docs (+ optional smoke) PR.
+Treat KAN-65 as **gap-close on an existing pipeline**: inventory in `spec.md`, the PO has settled the CI allowlist and properties/routes depth (ADR-005..009); after Gabriel approves `spec.md`, a small docs + smoke PR.
 
 ## Components
 
@@ -18,16 +18,17 @@ Treat KAN-65 as **gap-close on an existing pipeline**: inventory in `spec.md`, g
 | DB / migrations | None |
 | API / cron | None |
 | Admin UI / Mobile | None (tests only) |
-| Workflow | Possibly extend Playwright file list after approval |
-| Docs | `docs/QA.md` — CI allowlist, flake playbook, video rule pointer |
+| Workflow | Allowlist unchanged (`full-flow` + `billing-*`); the list smoke lives in one of those files (or a thin spec added to the list) |
+| E2E | Properties + Routes list smoke with signed-in QA admin (AC-8); no create/assign |
+| Docs | `docs/QA.md` — CI allowlist, flake playbook, video rule pointer, `skipped` not in CI, base URL never prod |
 | Secrets | Names only; values via Gabriel / GitHub Secrets (KAN-69) |
 
 ## Sequencing (after approval)
 
 1. Confirm GitHub required checks names match `docs/QA.md` (coordinate with KAN-67).
-2. Optional: add Properties/Routes authenticated smoke to `full-flow` or `dashboard.spec.ts`.
-3. Document CI allowlist explicitly.
-4. Close ticket when ACs met; leave feature-spec sprawl out of CI.
+2. Add the Properties/Routes authenticated list smoke (seed rows, no create/assign) to `full-flow` or a thin spec inside the allowlist.
+3. Document CI allowlist, `skipped` not in CI, and the never-prod base URL default.
+4. Close ticket as gaps-and-docs when ACs met; leave feature-spec sprawl out of CI.
 
 ## Risks & mitigations
 
