@@ -5,9 +5,11 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-69 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-65](https://agasocial.atlassian.net/browse/KAN-65) E2E; [KAN-67](https://agasocial.atlassian.net/browse/KAN-67) gates |
-| **Status** | Proposed |
+| **Status** | PO-reviewed — pending Gabriel's approval for code |
 | **PR** | _(docs-only on this branch)_ |
 
+> **PO review (Cadenza), 2026-12-10:** questions 1–5 answered by the PO (see *Preguntas* below and `decisions.md` ADR-004..008). Gabriel still approves `spec.md` before code, and still performs the Vercel-UI confirmation.
+>
 > Privacy: no customer data.
 >
 > **Never print secret values** in specs, logs, PR bodies, or chat. Env var **name** only: `VERCEL_AUTOMATION_BYPASS_SECRET`.
@@ -18,7 +20,7 @@
 
 | Piece | Today | Gap |
 |-------|-------|-----|
-| **GitHub Secret** | `VERCEL_AUTOMATION_BYPASS_SECRET` **exists** on `AGASocial/caicos-pool-service` (name confirmed via `gh secret list`; value never read) | Confirm Vercel project note/label still matches; rotation/revocation runbook incomplete |
+| **GitHub Secret** | `VERCEL_AUTOMATION_BYPASS_SECRET` **exists** on the repository (name confirmed via `gh secret list`; value never read) | **Gabriel confirms in the Vercel UI that the bypass is still valid** (verify only, no rotation); leak-response runbook incomplete |
 | **Playwright** | `playwright.config.ts` sends `x-vercel-protection-bypass` + `x-vercel-set-bypass-cookie: true` when env set | OK |
 | **Workflow** | `e2e-qa.yml` passes secret to wait-for-vercel + Playwright; billing specs avoid sending bypass to Stripe origins | OK |
 | **Docs** | `docs/QA.md` explains how to generate/store | Add **rotation / revocation** procedure and “never log” rules |
@@ -86,11 +88,12 @@ Protected previews need a bypass for automation. Wiring already exists and the G
 
 ### In scope
 
-- Confirm Vercel Automation Bypass exists for the Cadenza project (Gabriel).
+- **Verify only (PO, question 1):** Gabriel confirms in the Vercel UI that the Automation Bypass for the Cadenza project is still valid. **No rotation** as part of this ticket.
 - Confirm GitHub secret name `VERCEL_AUTOMATION_BYPASS_SECRET` (already listed).
 - Keep Playwright + workflow header usage.
-- Document creation, rotation, revocation, and leak response.
+- Document creation, revocation, and the **leak response** (rotation only on a suspected leak — no scheduled rotation).
 - Verify E2E can reach a protected preview without Vercel login UI.
+- One bypass secret covers previews and QA (PO, question 3).
 
 ### Non-goals
 
@@ -98,15 +101,18 @@ Protected previews need a bypass for automation. Wiring already exists and the G
 - Changing production app env vars beyond Gabriel’s process.
 - Migrations; menu items; Stripe.
 - Replacing Deployment Protection (keep protection on).
+- Rotating the secret now, or on a schedule.
+- A separate bypass for production, or any change to production protection/env (**don’t touch prod**).
 
 ## Requirements
 
 1. Secret exists in Vercel Protection Bypass for Automation; note mentions QA/Playwright.
 2. Same secret in GitHub Actions as `VERCEL_AUTOMATION_BYPASS_SECRET`.
 3. Playwright and `wait-for-vercel-preview` consume it via header(s) documented by Vercel.
-4. Docs: rotate (generate new → update GH → verify E2E → invalidate old), revoke (delete GH secret + Vercel bypass), leak response (rotate immediately, scrub logs if needed).
+4. Docs: **no scheduled rotation.** Rotate **only on a suspected leak**, in this order: **(1) Vercel** (regenerate/replace the bypass), **(2) GitHub** (update `VERCEL_AUTOMATION_BYPASS_SECRET`), **(3) re-run E2E** to confirm. Also document revoke (delete GH secret + Vercel bypass) and leak response (scrub logs/artifacts if needed). **Only Gabriel sees the value; it is never printed.**
 5. CI artifact secret scan remains; never echo the bypass value in workflow steps.
 6. Do not send bypass headers to third-party origins (Stripe Checkout).
+7. **One bypass** for previews and QA. Production Deployment Protection and production env are **not touched** by this ticket.
 
 ## Acceptance criteria
 
@@ -114,7 +120,10 @@ Protected previews need a bypass for automation. Wiring already exists and the G
 - **AC-2:** Secret value never appears in repo files, workflow logs, Playwright reports, or chat.
 - **AC-3:** `docs/QA.md` (or `docs/SECRETS.md`) includes rotation and revocation steps (names only).
 - **AC-4:** GitHub secret name `VERCEL_AUTOMATION_BYPASS_SECRET` is the single documented Actions name.
-- **AC-5:** No new admin menu; no migration; production Vercel app env changes only by Gabriel if ever needed.
+- **AC-5:** No new admin menu; no migration; production Vercel app env and production protection are not touched.
+- **AC-6:** Gabriel confirms in the Vercel UI that the bypass is still valid (verify only; no rotation performed). The confirmation is recorded in As built **without** the value.
+- **AC-7:** Docs state: no scheduled rotation; rotate only on a suspected leak, in the order Vercel → GitHub → re-run E2E; one bypass for previews and QA.
+- **AC-8:** Only Gabriel sees the secret value; it never appears in specs, logs, artifacts, PR bodies, Jira, or chat.
 - **AC-UX-1…5:** N/A, no UI.
 
 ## Data model & API
@@ -129,24 +138,27 @@ Protected previews need a bypass for automation. Wiring already exists and the G
 
 - Local runs against localhost do not need the secret.
 - Local runs against a protected preview URL do.
-- Rotating without updating GitHub breaks all PR E2E until fixed.
+- Rotating without updating GitHub breaks all PR E2E until fixed — hence the fixed order (Vercel → GitHub → re-run E2E) and doing it only on a suspected leak.
+- Vercel bypass found invalid during verification → that is a finding, not an automatic rotation; Gabriel decides and then follows the leak-response order.
 
-## Preguntas para Gabriel
+## Preguntas — respondidas por el PO
 
-1. **Is the Vercel-side bypass still valid and labeled for QA Playwright?**
-   **Recommendation:** Confirm in Vercel UI; rotate if age/unknown provenance.
+> Answered by **PO (Cadenza), 2026-12-10**. Recorded as ADR-004..008 in `decisions.md`. None stays open for Gabriel; he still approves `spec.md` before code and performs the Vercel-UI confirmation.
 
-2. **Scheduled rotation cadence?**
-   **Recommendation:** Rotate on leak suspicion or annually; document ad hoc rotate anytime.
+1. **Is the Vercel-side bypass still valid and labeled for QA Playwright?** — **Answered.**
+   **PO answer:** Gabriel confirms in the Vercel UI that the bypass is still valid. Verify only, no rotation. (AC-6)
 
-3. **Separate bypass for production Deployment Protection vs previews?**
-   **Recommendation:** Keep **one** automation bypass for previews/QA; do not weaken prod auth beyond current protection settings you already chose.
+2. **Scheduled rotation cadence?** — **Answered.**
+   **PO answer:** No scheduled rotation. Only on a suspected leak, in this order: Vercel, then GitHub, then re-run E2E. (AC-7)
 
-4. **Can this ticket close as “docs + verify” given wiring exists?**
-   **Recommendation:** **Yes**, after you confirm Vercel side + rotation docs land.
+3. **Separate bypass for production Deployment Protection vs previews?** — **Answered.**
+   **PO answer:** One bypass for previews and QA. Don’t touch prod. (AC-5, AC-7)
 
-5. **Who may read the secret value?**
-   **Recommendation:** **Gabriel only**; agents/CI use GitHub Secrets injection without printing.
+4. **Can this ticket close as “docs + verify” given wiring exists?** — **Answered.**
+   **PO answer:** Yes, close it as docs plus verification.
+
+5. **Who may read the secret value?** — **Answered.**
+   **PO answer:** Only Gabriel sees the value, and it is never printed. (AC-8)
 
 ## AC → test traceability
 
@@ -157,6 +169,9 @@ Protected previews need a bypass for automation. Wiring already exists and the G
 | AC-3 | Docs section |
 | AC-4 | `gh secret list` shows name only |
 | AC-5 | Review |
+| AC-6 | Gabriel’s Vercel-UI confirmation noted in As built (no value) |
+| AC-7 | `docs/QA.md` leak-response section (order Vercel → GitHub → re-run E2E; no schedule) |
+| AC-8 | Artifact secret scan + review (no echo/print anywhere) |
 | AC-UX-1…5 | N/A |
 
 ## As built
