@@ -82,6 +82,7 @@ export const es = {
     statusCancelled: 'Cancelado',
     statusInProgress: 'En progreso',
     statusPending: 'Pendiente',
+    statusEnRoute: 'En camino',
     noJobsScheduled: 'No hay trabajos programados',
     dayLabels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
   },

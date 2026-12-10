@@ -11,7 +11,8 @@
     "ios:screenshots:ipad": "expo run:ios --configuration Release --device '069A17F7-3D1E-4CD1-93D7-F5698D6B0A7A'",
     "screenshot": "bash scripts/capture-screenshot.sh",
     "screenshot:ipad": "bash scripts/capture-screenshot.sh --ipad",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test:unit": "node --test \"lib/__tests__/*.test.ts\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

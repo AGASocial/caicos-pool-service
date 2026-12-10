@@ -9,6 +9,7 @@ import { useI18n } from '@/lib/i18n';
 import { JobCardFooter } from '@/components/JobCardFooter';
 import { useAppColors } from '@/lib/theme';
 import { carryForwardCountsByJob, fetchOpenIssuesForProperties } from '@/lib/carryForward';
+import { OPEN_JOB_STATUSES } from '@/lib/jobStatusDisplay';
 
 /** Today in local time as YYYY-MM-DD (avoids UTC date being wrong in Americas etc.) */
 function getLocalDateString(d: Date): string {
@@ -52,7 +53,7 @@ export default function JobsScreen() {
         .select('id, status, property_id, scheduled_date, scheduled_time, route_order, estimated_duration_min, cadenza_properties(customer_name, address)')
         .lt('scheduled_date', today)
         .eq('technician_id', userId)
-        .in('status', ['pending', 'in_progress'])
+        .in('status', [...OPEN_JOB_STATUSES])
         .order('scheduled_date', { ascending: false })
         .order('route_order', { nullsFirst: false }),
     ]);
