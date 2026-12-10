@@ -17,10 +17,10 @@
 ## 3. Tests
 
 - [x] 3.1 Unit tests `lib/__tests__/jobStatusDisplay.test.ts` (Node test runner, `npm run test:unit`; the technician app has no Jest): `en_route` is actionable and open, not closed for the day, label key `jobs.statusEnRoute`
-- [ ] 3.2 `JobCardFooter` with `en_route` shows the badge (`testID=job-card-en-route`) and Start service: checked in 3.5, since there is no React Native test harness
+- [x] 3.2 `JobCardFooter` with `en_route` shows the badge (`testID=job-card-en-route`) and Start service: checked in 3.5, since there is no React Native test harness
 - [x] 3.3 i18n parity for `jobs` keys (in the same test file)
 - [x] 3.4 `tsc --noEmit` clean; 5/5 unit tests pass
-- [ ] 3.5 **Open: needs a Mac with full Xcode.** Maestro on iOS Simulator (QA Sim Pools): On My Way → back → card shows On the way + Start service; screenshot
+- [x] 3.5 iOS Simulator, Release build (QA Sim Pools tech1, 10 Dec 2026): On My Way hides itself on detail; today's card and the overdue Dec 8 card show On the way / En camino + Start service. Test jobs restored to pending afterwards
 
 ## 4. Ship
 
