@@ -38,4 +38,4 @@ The database (`20261029200000_live_status_board.sql`) and the admin Live Status 
 
 ## Approval
 
-Waiting for Gabriel's approval before implementation.
+Approved by Gabriel on 10 Dec 2026.

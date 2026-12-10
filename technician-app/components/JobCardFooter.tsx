@@ -37,6 +37,14 @@ export function JobCardFooter({ status, startLabel, continueLabel }: Props) {
           borderColor: c.tint,
         },
         actionText: { fontSize: 14, fontWeight: '600', color: c.tint },
+        enRouteBadge: {
+          marginRight: 8,
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+          borderRadius: 8,
+          backgroundColor: c.onMyWayButton ?? c.info,
+        },
+        enRouteBadgeText: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
         statusBadge: {
           paddingHorizontal: 10,
           paddingVertical: 4,
@@ -63,6 +71,11 @@ export function JobCardFooter({ status, startLabel, continueLabel }: Props) {
         : (startLabel ?? t('jobs.startService'));
     return (
       <View style={styles.footer}>
+        {status === 'en_route' && (
+          <View style={styles.enRouteBadge} testID="job-card-en-route">
+            <Text style={styles.enRouteBadgeText}>{t(jobStatusLabelKey(status))}</Text>
+          </View>
+        )}
         <View style={styles.actionBtn}>
           <Text style={styles.actionText}>{label}</Text>
         </View>
