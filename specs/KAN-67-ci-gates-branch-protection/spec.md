@@ -5,9 +5,11 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-67 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-65](https://agasocial.atlassian.net/browse/KAN-65) E2E workflow; [KAN-69](https://agasocial.atlassian.net/browse/KAN-69) bypass secret |
-| **Status** | Proposed |
+| **Status** | PO-reviewed — pending Gabriel's approval for code |
 | **PR** | _(docs-only on this branch; GitHub settings are manual)_ |
 
+> **PO review (Cadenza), 2026-12-10:** questions 1, 4, 5 answered by the PO; **questions 2 and 3 stay open — Gabriel decides** (PO recommendation written next to each). See *Preguntas* below and `decisions.md` ADR-005..009.
+>
 > Privacy: no customer data. No secrets in this file.
 
 **Docs-only on this branch.** Turning on GitHub branch-protection toggles is a **Gabriel (or admin) console action**, not something CI can merge for itself.
@@ -91,13 +93,17 @@ No.
 - Document the canonical required-check list for `develop`.
 - Specify GitHub branch protection settings to enable: PR required, required checks, strict up-to-date, no force push, no direct push.
 - Document how to re-run checks and handle flakes.
-- Clarify how “admin-portal build” is gated (Vercel preview / optional explicit `next build` job — see questions).
+- Clarify how “admin-portal build” is gated: **the Vercel preview is the build gate; no `next build` job is added** (PO, question 1).
+- Prepare, for Gabriel, an **exact checklist** of the GitHub clicks and a **read-only API verification** (question 5); **revalidate the current protection state first** (see *Checklist* below).
 - Optional tiny workflow/doc PR if check **names** must change for clarity.
 
 ### Non-goals
 
 - Product UI / menu items.
 - Migrations / secrets values.
+- Adding a `next build` job to GitHub Actions.
+- Turning on `enforce_admins` (stays `false`, question 4).
+- The Mac (or any agent) changing GitHub settings: Gabriel does the clicks.
 - Making technician-app lint/tsc blocking if Gabriel wants them soft (today soft in `ci.yml` but hard via e2e matrix names).
 - Changing E2E allowlist (KAN-65).
 - Opening a PR to merge this docs branch into develop as part of “enabling” settings (settings are console).
@@ -110,20 +116,24 @@ No.
    - `Unit Tests`
    - `E2E Tests`
    - `E2E QA Status`
-2. **Admin-portal build:** either (A) treat successful Vercel preview (wait job) as the build gate, or (B) add an explicit `next build` GitHub job and require it — Gabriel chooses.
-3. **Branch protection:** require PR to merge; require the status checks above; **strict** = require branch up to date; disallow force pushes; disallow deletions as today.
+2. **Admin-portal build:** the successful Vercel preview (wait job) is the build gate. **No `next build` job is added** (PO, question 1).
+3. **Branch protection:** require PR to merge; require the status checks above; disallow force pushes; disallow deletions as today. Two settings **stay open for Gabriel**: **strict** (require branch up to date — PO recommends ON, question 2) and **required approvals** (PO recommends PR + checks with 0 approvals, question 3). `enforce_admins` stays `false` (PO, question 4).
 4. **Docs:** `docs/QA.md` (or `docs/CI.md`) — list checks, screenshots/steps for settings, flake playbook (re-run failed jobs up to N; file issue if >N; never delete required check to unblock).
 5. **Verify:** a PR with a deliberately failing check cannot be merged; document the experiment (no need to leave it open).
+6. **Who and how (PO, question 5):** Gabriel does the clicks in GitHub. The Mac prepares an exact checklist and a **read-only** API verification (GET only; no secrets printed), and **revalidates the current protection state before writing the checklist**, because the state may have changed since this inventory.
 
 ## Acceptance criteria
 
-- **AC-1:** A PR to `develop` with any required check failed cannot be merged via GitHub UI.
-- **AC-2:** Direct pushes to `develop` are blocked for non-exempt roles (PR required).
+- **AC-1:** A PR to `develop` with any required check failed cannot be merged via GitHub UI by non-admin roles. (With `enforce_admins: false` an admin can still bypass; accepted by the PO, question 4.)
+- **AC-2:** Direct pushes to `develop` are blocked for non-exempt roles (PR required). Admins stay exempt because `enforce_admins` is `false`.
 - **AC-3:** “Require status checks to pass” includes the documented list; names match workflow job names exactly.
-- **AC-4:** “Require branch to be up to date before merging” is **on** (`strict: true`), unless Gabriel explicitly rejects (question 2).
+- **AC-4:** **Open (Gabriel, question 2).** If Gabriel accepts the PO recommendation, “Require branch to be up to date before merging” is **on** (`strict: true`); if he rejects it, the docs record `strict: false` explicitly.
 - **AC-5:** Repo docs list required checks + how to re-run + flake handling.
-- **AC-6:** Admin-portal build is gated per ADR (preview and/or explicit `next build`).
+- **AC-6:** Admin-portal build is gated by the Vercel preview (wait job); no `next build` job exists or is required.
 - **AC-7:** No new product menu items; no migrations; no secrets printed.
+- **AC-8:** The required-approvals count is whatever Gabriel decides (question 3, **open**); PO recommendation is PR required + checks with **0 approvals**.
+- **AC-9:** `enforce_admins` remains `false` and `docs/QA.md` says so, including the admin-bypass consequence.
+- **AC-10:** The checklist and read-only verification exist (below / `docs/QA.md`), were written **after revalidating the current protection state**, and the verification issues GET requests only and prints no secrets. Gabriel performs the changes.
 - **AC-UX-1…5:** N/A, no UI.
 
 ## Data model & API
@@ -137,25 +147,54 @@ No.
 ## Edge cases
 
 - Renaming a GitHub Actions job breaks required checks until settings updated — document rename procedure.
-- `enforce_admins`: if false, admins can bypass; decide consciously.
+- `enforce_admins`: **stays `false`** (PO). Admins can bypass; this is a conscious, documented choice.
 - Soft-fail technician steps in `ci.yml` vs hard fail in `e2e-qa.yml` matrix — do not duplicate conflicting expectations in docs.
 
-## Preguntas para Gabriel
+## Checklist for Gabriel (draft; revalidate first)
 
-1. **Admin-portal build gate:** rely on Vercel preview (current) or add required `next build` job in GHA?
-   **Recommendation:** **Rely on Vercel preview** (already blocks E2E). Avoid duplicate 2–5 min builds unless preview skips often.
+> **Before using this list, revalidate the live state** with the read-only call below. The inventory above is a snapshot and the state may have changed. This needs an account with admin read access to the repo’s branch settings; a read-only account gets 404.
 
-2. **Turn on `strict` (branch up to date)?**
-   **Recommendation:** **Yes** — matches Jira and prevents merging stale green checks.
+**GitHub → repo → Settings → Branches → rule for `develop`** (classic branch protection; if the repo uses Rulesets, apply the same settings there):
 
-3. **Require PR reviews (approvals) or only require PR existence + checks?**
-   **Recommendation:** **PR required + checks**; approvals optional while solo/small team (0 approvals) unless you want 1 self-merge discipline via rulesets.
+1. Require a pull request before merging — **ON**. Required approvals: **0** *(open, question 3: Gabriel decides)*.
+2. Require status checks to pass before merging — **ON**, with exactly: `Lint & Type Check (admin-portal)`, `Lint & Type Check (technician-app)`, `Unit Tests`, `E2E Tests`, `E2E QA Status`.
+3. Require branches to be up to date before merging (`strict`) — **ON** *(open, question 2: PO recommends ON; Gabriel decides)*.
+4. Do not allow bypassing the above settings (`enforce_admins`) — **OFF** (PO, question 4).
+5. Allow force pushes — **OFF**. Allow deletions — **OFF**.
 
-4. **`enforce_admins: true`?**
-   **Recommendation:** **Yes** eventually so admin bypass cannot skip E2E; enable after confirming emergency break-glass process.
+**Read-only verification** (GET only; prints booleans and check names, never tokens or secrets):
 
-5. **Who clicks GitHub settings?**
-   **Recommendation:** **Gabriel only** (org admin). Spec/PR can update docs; settings are manual. This docs branch does not need to merge for settings to change.
+```bash
+gh api repos/<owner>/<repo>/branches/develop/protection \
+  --jq '{strict: .required_status_checks.strict,
+         checks: [.required_status_checks.checks[].context],
+         pr_required: (.required_pull_request_reviews != null),
+         approvals: .required_pull_request_reviews.required_approving_review_count,
+         enforce_admins: .enforce_admins.enabled,
+         force_push: .allow_force_pushes.enabled,
+         deletions: .allow_deletions.enabled}'
+```
+
+Expected after Gabriel’s changes: `pr_required: true`, `approvals: 0` (or his choice), `strict: true` (or his choice), `enforce_admins: false`, `force_push: false`, `deletions: false`, `checks` = the five names above. The Mac records the before/after output in the PR/docs (no secrets).
+
+## Preguntas — respondidas por el PO / abiertas para Gabriel
+
+> Questions 1, 4, 5: **answered by PO (Cadenza), 2026-12-10** (ADR-005, ADR-008, ADR-009). Questions 2, 3: **stay open — Gabriel decides**; the PO recommendation is recorded in ADR-006 / ADR-007 as **Proposed**.
+
+1. **Admin-portal build gate:** rely on Vercel preview or add required `next build` job in GHA? — **Answered.**
+   **PO answer:** The build gate is the Vercel preview. No `next build` job is added. (AC-6)
+
+2. **Turn on `strict` (branch up to date)?** — **OPEN — Gabriel decides.**
+   **PO recommendation:** strict (ON). Matches Jira and prevents merging stale green checks; cost is occasional rebase/update-branch friction. (AC-4)
+
+3. **Require PR reviews (approvals) or only require PR existence + checks?** — **OPEN — Gabriel decides.**
+   **PO recommendation:** PR plus checks only, **0 approvals**. (AC-8)
+
+4. **`enforce_admins: true`?** — **Answered.**
+   **PO answer:** `enforce_admins` stays `false`. (AC-9)
+
+5. **Who clicks GitHub settings?** — **Answered.**
+   **PO answer:** Gabriel does the clicks. The Mac prepares an exact checklist and a read-only API verification for him, and revalidates the current protection state first. (AC-10)
 
 ## AC → test traceability
 
@@ -164,10 +203,13 @@ No.
 | AC-1 | Manual: PR with failed `E2E QA Status` → Merge disabled |
 | AC-2 | Manual: push to `develop` rejected / PR required |
 | AC-3 | `gh api …/protection` contexts match docs |
-| AC-4 | API `strict: true` |
+| AC-4 | API `strict` matches Gabriel’s answer to question 2 |
 | AC-5 | `docs/QA.md` section |
-| AC-6 | Preview wait job or new build job in workflow |
+| AC-6 | Preview wait job in `e2e-qa.yml`; no `next build` job added |
 | AC-7 | Review |
+| AC-8 | API `required_approving_review_count` matches Gabriel’s answer to question 3 |
+| AC-9 | API `enforce_admins.enabled == false`; `docs/QA.md` note |
+| AC-10 | Checklist + read-only (GET-only) verification exist; before/after output recorded in the PR |
 | AC-UX-1…5 | N/A |
 
 ## As built

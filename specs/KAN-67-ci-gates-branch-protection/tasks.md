@@ -2,20 +2,25 @@
 
 Jira: https://agasocial.atlassian.net/browse/KAN-67
 
-> Status: **Proposed — awaiting Gabriel's approval.** Docs-only on this branch. Branch protection clicks are Gabriel’s.
+> Status: **PO-reviewed — pending Gabriel's approval for code.** Docs-only on this branch. Branch protection clicks are Gabriel’s.
 
 ## Docs (this branch)
 
 - [x] Inventory workflows + live `develop` protection API (`strict: false`, no PR reviews rule)
 - [x] Spec / plan / decisions / tasks
-- [ ] **Gabriel approves `spec.md`** (questions 1–5)
+- [x] PO answers recorded for questions 1, 4, 5 (ADR-005, 008, 009); PO recommendations recorded for 2, 3 (ADR-006, 007)
+- [ ] **Gabriel decides question 2** (`strict`; PO recommends ON)
+- [ ] **Gabriel decides question 3** (approvals; PO recommends 0)
+- [ ] **Gabriel approves `spec.md`** (final go for code)
 
 ## Implementation (only after approval)
 
-- [ ] Gabriel: enable Require PR + required checks + strict up-to-date on `develop`
-- [ ] Optional: `enforce_admins` per question 4
+- [ ] Mac: revalidate current `develop` protection state first (read-only GET)
+- [ ] Mac: prepare exact checklist + read-only API verification for Gabriel
+- [ ] Gabriel: apply the checklist on `develop` (Require PR + required checks; `strict` and approvals per his answers to 2 and 3)
+- [ ] `enforce_admins` stays `false`; document the admin-bypass consequence
 - [ ] Update `docs/QA.md` (check list, flake/re-run, rename procedure)
-- [ ] Optional: explicit `next build` job only if Gabriel picks that ADR
-- [ ] Verify failing PR cannot merge; API readback `strict: true`
+- [ ] No `next build` job (Vercel preview is the build gate)
+- [ ] Mac: re-run read-only verification after Gabriel’s changes; verify failing PR cannot merge
 - [ ] Fill As built; set Built
 - [ ] No migration; no menu items; no secrets in repo
