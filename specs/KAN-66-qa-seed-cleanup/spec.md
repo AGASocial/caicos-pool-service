@@ -5,9 +5,11 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-66 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-65](https://agasocial.atlassian.net/browse/KAN-65) E2E; [KAN-68](https://agasocial.atlassian.net/browse/KAN-68) Maestro (separate sim tenant) |
-| **Status** | Proposed |
+| **Status** | PO-reviewed — pending Gabriel's approval for code |
 | **PR** | _(docs-only on this branch)_ |
 
+> **PO review (Cadenza), 2026-12-10:** questions 1–5 answered by the PO (see *Preguntas* below and `decisions.md` ADR-006..010). Gabriel still approves `spec.md` before code.
+>
 > Privacy: no customer data. The QA company UUID and `qa-*@cadenzaops.com` fixtures are test infrastructure (already in `docs/QA.md`).
 >
 > **Shared DB warning:** prod and develop share one Supabase project. Seed/cleanup must never touch other companies. **No migrations** in this ticket.
@@ -45,7 +47,7 @@ When I run E2E, I want idempotent seed and cleanup that can only mutate the QA c
 1. `npm run qa:seed` (service role) → upsert QA fixtures.
 2. Playwright runs.
 3. `npm run qa:cleanup` → remove/soft-delete only QA-scoped rows (+ QA storage objects if approved).
-4. Guard/dry-run mode can prove zero rows changed for a canary non-QA `company_id`.
+4. A static/unit test proves every mutation goes through `assertQaCompanyId` / `scopedToQa` (no live canary).
 
 ### Dónde vive en la navegación
 
@@ -58,7 +60,8 @@ N/A.
 ```
 qa:seed → [QA company fixtures]
 qa:cleanup → [QA rows/objects only]
-qa:seed --dry-run / guard test → assert other companies unchanged
+qa:cleanup --dry-run → logs QA storage paths (no delete)
+static/unit test → every mutation uses assertQaCompanyId / scopedToQa
 ```
 
 ### Estados: vacío / carga / error
@@ -90,9 +93,10 @@ Prod and develop share Supabase. E2E needs disposable data, but a bug in seed/cl
 ### In scope
 
 - Harden `scripts/qa-seed-cleanup.ts` (and docs): every mutate path scoped to QA `company_id`; abort on mismatch.
-- Cleanup: jobs, reports, photos (DB + **QA objects** in `report-photos` if path-prefixed/owned by QA), routes/stops/schedules, properties (deactivate or as today) — **never** delete QA company or primary qa-admin/qa-tech users.
+- Cleanup: jobs, reports, photos (DB + **QA objects** in `report-photos`, taken **only** from QA `cadenza_report_photos` rows), routes/stops/schedules, properties (deactivate or as today) — **never** delete QA company or primary qa-admin/qa-tech users.
 - Idempotent seed usable before each E2E run; cleanup after.
-- Automated guard (unit/integration with service role against Development): canary count for a non-QA company unchanged across seed+cleanup dry exercise — or a static test that parses/asserts every `.update/.delete/.insert` uses the QA filter helper.
+- Automated guard (PO, question 1): a **static or unit test** that asserts every `.insert/.update/.upsert/.delete` (and storage `remove`) in the scripts goes through `assertQaCompanyId` / `scopedToQa`. **No live canary** against the shared DB.
+- Local friction: `--confirm-shared-db` required when `CI` is unset.
 - Document usage in `docs/QA.md`.
 
 ### Non-goals
@@ -102,6 +106,8 @@ Prod and develop share Supabase. E2E needs disposable data, but a bug in seed/cl
 - Touching sim-company / demo / `qa-billing-*` tenants (separate cleanups).
 - New secrets (uses existing `SUPABASE_*`, `QA_TECH_PASSWORD`).
 - Admin UI / menu items.
+- A lock or lease table for parallel E2E runs (would be a migration; question 5).
+- A live canary check against other companies’ row counts.
 - Deleting auth users qa-admin / qa-tech or the company row.
 
 ## Requirements
@@ -110,19 +116,26 @@ Prod and develop share Supabase. E2E needs disposable data, but a bug in seed/cl
 2. Central helper e.g. `assertQaCompanyId(id)` / `scopedToQa(query)` used by seed and cleanup.
 3. Seed creates/reuses: properties, route, stops, today’s jobs assigned to qa-tech, Pro subscription for plan gating — idempotent.
 4. Cleanup deletes/soft-deletes only QA-scoped operational data; optional qa-tech2/3 removal only when profile.company_id === QA.
-5. Storage: remove objects under QA ownership in `report-photos` (define path convention or join via `cadenza_report_photos`); never recursive-delete the whole bucket.
-6. Guard test in CI or `npm run qa:guard` proving non-QA canary unchanged (see questions).
+5. Storage (PO, question 2): remove objects in `report-photos` **only at paths taken from QA rows of `cadenza_report_photos`**; **log the paths before deleting**; never list+delete or recursive-delete the bucket. The cleanup supports a `--dry-run` that prints those paths and deletes nothing; **the PR must show the dry-run output (paths only, no secrets) before the real delete is run.**
+6. Guard: a static or unit test (runs in the normal unit-test job) failing if any mutation bypasses `assertQaCompanyId` / `scopedToQa`. No live canary.
 7. No migrations; no RLS policy changes.
 8. Logs must never print service role key or passwords.
+9. Subscription (PO, question 3): cleanup keeps deleting the qa-admin subscription **because seed recreates the Pro subscription**; the PR confirms this (seed → cleanup → seed leaves qa-admin on Pro).
+10. Local run (PO, question 4): when `CI` is unset, the scripts refuse to run unless `--confirm-shared-db` is passed. CI sets `CI=true` and needs no flag.
+11. Concurrency (PO, question 5): parallel PR E2E runs on the one QA company are an accepted risk for now (serial workers per workflow). **No lock or lease table**, since that would need a migration; documented in `docs/QA.md`.
 
 ## Acceptance criteria
 
 - **AC-1:** `qa:seed` is idempotent and only inserts/updates rows with QA `company_id` (and QA auth users for tech2/3).
 - **AC-2:** `qa:cleanup` only mutates QA-scoped rows; never deletes the QA company or qa-admin/qa-tech users.
 - **AC-3:** Script aborts if a mutate would apply without QA company scope / on mismatched id.
-- **AC-4:** Guard test or `qa:guard` fails if a non-QA canary company’s row counts change across a seed+cleanup cycle (or equivalent static proof Gabriel accepts).
-- **AC-5:** QA photo files in `report-photos` referenced by QA rows are removed on cleanup (or explicitly deferred with Gabriel OK).
+- **AC-4:** A static or unit test fails if any mutation in the QA scripts does not go through `assertQaCompanyId` / `scopedToQa`. No live canary.
+- **AC-5:** QA photo files in `report-photos` referenced by QA `cadenza_report_photos` rows are removed on cleanup; paths come only from those rows, are logged before deletion, and the bucket is never wiped.
 - **AC-6:** `e2e-qa.yml` keeps using these scripts; docs updated; no migration files added.
+- **AC-7:** The PR shows a `--dry-run` of cleanup listing the storage paths (paths from QA `cadenza_report_photos` rows only) **before** the real delete is performed.
+- **AC-8:** The PR confirms that deleting the qa-admin subscription on cleanup is safe because seed recreates the Pro subscription.
+- **AC-9:** With `CI` unset, `qa:seed` / `qa:cleanup` abort unless `--confirm-shared-db` is given; with `CI=true` they run without it.
+- **AC-10:** No lock or lease table and no migration is added; parallel-run contention is documented as an accepted risk.
 - **AC-UX-1…5:** N/A, no UI.
 
 ## Data model & API
@@ -137,26 +150,29 @@ Prod and develop share Supabase. E2E needs disposable data, but a bug in seed/cl
 ## Edge cases
 
 - Soft-delete vs hard-delete tables (jobs/routes already soft-delete).
-- Cleanup deleting qa-admin subscription → seed must recreate before next full-flow (already does).
-- Parallel CI jobs on two PRs sharing QA company → document serialization risk; recommendation: one QA company is OK with serial E2E workers; optional future lock (out of scope unless Gabriel asks).
+- Cleanup deleting qa-admin subscription → seed must recreate before next full-flow (already does; confirmed in the PR, AC-8).
+- Parallel CI jobs on two PRs sharing QA company → accepted for now (PO); document the serialization risk; no lock/lease table (it would be a migration).
+- A QA photo row whose storage object is already gone → log and continue; never widen the delete.
 - Sim/demo company ids must never appear in mutate filters.
 
-## Preguntas para Gabriel
+## Preguntas — respondidas por el PO
 
-1. **Guard style:** live canary count against Development vs static/lint test that every mutate uses `scopedToQa`?
-   **Recommendation:** **Both light:** helper + a Jest/node test that seed/cleanup functions call `assertQaCompanyId`; optional nightly canary later. Avoid flaky live canary on every PR if counts are noisy.
+> Answered by **PO (Cadenza), 2026-12-10**. Recorded as ADR-006..010 in `decisions.md`. None stays open for Gabriel; he still approves `spec.md` before code.
 
-2. **Storage cleanup for `report-photos`:** implement now vs document defer?
-   **Recommendation:** **Implement** path-safe delete for objects linked from QA `cadenza_report_photos` rows before deleting those rows.
+1. **Guard style:** live canary count against Development vs static/lint test that every mutate uses `scopedToQa`? — **Answered.**
+   **PO answer:** A static or unit test that checks every mutation goes through `assertQaCompanyId` / `scopedToQa`. No live canary. (AC-4)
 
-3. **Keep deleting qa-admin subscription on cleanup?**
-   **Recommendation:** **Yes** only if seed always recreates Pro (today’s behavior); otherwise leave subscription and reset jobs only — prefer current recreate for plan-gating determinism.
+2. **Storage cleanup for `report-photos`:** implement now vs document defer? — **Answered.**
+   **PO answer:** Storage cleanup only on paths taken from QA rows of `cadenza_report_photos`, logging the paths before deleting. The PR must show a dry-run with those paths before the real delete. Never delete the whole bucket. (AC-5, AC-7)
 
-4. **Should cleanup refuse to run when `CI` is unset unless `--i-know-this-is-shared-db`?**
-   **Recommendation:** **Yes** for humans: require `--confirm-shared-db` locally; CI sets `CI=true` and skips the flag. Reduces accidental local wipes… of QA only, but still good friction.
+3. **Keep deleting qa-admin subscription on cleanup?** — **Answered.**
+   **PO answer:** Yes, keep it, because the seed recreates the Pro subscription. Confirm this in the PR. (AC-8)
 
-5. **Parallel PR E2E contention on one QA company — acceptable?**
-   **Recommendation:** Accept for now (serial workers per workflow). Revisit a lease table only if collisions bite.
+4. **Should cleanup refuse to run when `CI` is unset unless `--confirm-shared-db`?** — **Answered.**
+   **PO answer:** Yes, `--confirm-shared-db` is required locally when `CI` is not set. (AC-9)
+
+5. **Parallel PR E2E contention on one QA company — acceptable?** — **Answered.**
+   **PO answer:** Accepted for now. No lock or lease table, because that would be a migration. (AC-10)
 
 ## AC → test traceability
 
@@ -165,9 +181,13 @@ Prod and develop share Supabase. E2E needs disposable data, but a bug in seed/cl
 | AC-1 | Manual/CI seed twice; Jest on seed helpers |
 | AC-2 | Cleanup assertions + code review checklist |
 | AC-3 | Unit tests for `assertQaCompanyId` abort |
-| AC-4 | `qa:guard` or static scope test |
-| AC-5 | Cleanup removes storage objects for QA photo rows |
+| AC-4 | Static/unit test over `scripts/qa-seed-cleanup.ts` (every mutation via `assertQaCompanyId` / `scopedToQa`) |
+| AC-5 | Cleanup removes storage objects for QA photo rows only; unit test on path selection |
 | AC-6 | Workflow still calls `npm run qa:seed` / `qa:cleanup`; no new migration |
+| AC-7 | PR description: `--dry-run` output (paths only) before the real delete |
+| AC-8 | PR description: seed → cleanup → seed leaves qa-admin on Pro |
+| AC-9 | Unit test: abort without `--confirm-shared-db` when `CI` unset; passes when `CI=true` |
+| AC-10 | Code review: no new migration / table; `docs/QA.md` risk note |
 | AC-UX-1…5 | N/A |
 
 ## As built
