@@ -31,3 +31,8 @@ Accepted (10 Dec 2026). Export `OPEN_JOB_STATUSES = ['pending', 'en_route', 'in_
 ## Rollback
 
 Revert the commit. No data or schema changes.
+
+## Implementation notes (10 Dec 2026)
+
+- Verified on the iOS Simulator (Release build, QA Sim Pools). Screenshots are on the `e2e-media` branch under `kan-274/`.
+- Seen but out of scope, pre-existing: after Back from job detail, the jobs list does not refetch until pull-to-refresh. The detail screen also shows the raw value (`Status: en_route`, as it did with `Status: pending`).
