@@ -156,6 +156,17 @@ Rules: **Plan development** (`.cursor/rules/cadenza-plan-development.mdc`) for p
 
 ---
 
+## Specs: OpenSpec
+
+All new work goes through OpenSpec (`openspec/`). For a Jira ticket KAN-xxx:
+
+1. **Propose:** `npx @fission-ai/openspec new change kan-xxx-short-name`, then write `proposal.md`, `specs/<capability>/spec.md` (delta), `design.md` and `tasks.md`. Rules in `openspec/config.yaml` (privacy, UX analysis, en/es, Gabriel approves before code).
+2. **Validate:** `npx @fission-ai/openspec validate kan-xxx-short-name --strict`.
+3. **Apply:** implement the tasks, checking each one off in `tasks.md`.
+4. **Archive after merge:** `npx @fission-ai/openspec archive kan-xxx-short-name` merges the deltas into `openspec/specs/`.
+
+`specs/KAN-xxx-*/` folders are the historical record from before OpenSpec.
+
 ## Specs and schema
 
 - **docs/business/BUSINESS-CONTEXT.md** — Business briefing (workflows, economics, open questions)
