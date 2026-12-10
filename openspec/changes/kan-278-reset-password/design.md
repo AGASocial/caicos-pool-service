@@ -1,19 +1,11 @@
-# KAN-278 — Portal "Forgot password" and "Set new password" screens (+ shared auth callback for email links)
+# Design: KAN-278
 
-| Field | Value |
-|-------|-------|
-| **Jira** | https://agasocial.atlassian.net/browse/KAN-278 |
-| **Related** | [KAN-161](https://agasocial.atlassian.net/browse/KAN-161) (branded bilingual Auth email templates, `supabase/templates/`); [KAN-279](https://agasocial.atlassian.net/browse/KAN-279) (hard-coded English "check your email" toast) |
-| **Status** | Drafted — awaiting Gabriel's approval |
-| **Branch** | `docs/kan-278-reset-password` (docs only) |
+Jira: https://agasocial.atlassian.net/browse/KAN-278
 
-> Privacy: no customer or staff data in this file. This repo is public.
->
-> No secrets here: env var **names** only.
->
-> **No migrations.** Nothing in the database changes. Supabase Auth already stores users and recovery tokens.
+> Privacy: no customer or staff data in this file. This repo is public. No secrets: env var **names** only.
+> **No migrations.** Supabase Auth already stores users and recovery tokens.
 
-## What exists today (inventory, 8 Dec 2026, `origin/develop` `eff00b0`)
+## Context: what exists today (inventory, 8 Dec 2026, `origin/develop` `eff00b0`)
 
 | Area | Today |
 |------|-------|
@@ -34,9 +26,9 @@ The **signup confirmation** link verifies the token. It then lands on `https://a
 
 Likely causes: the email links carry no `redirect_to` that the portal handles (the technician app sends a `cadenza://` link; Supabase falls back to the Site URL when a `redirect_to` is not in the allow-list), and the Supabase verify step returns implicit-flow tokens in the fragment.
 
-## Análisis UX previo
+## UX analysis
 
-### Usuario y momento
+### User and moment
 
 - An **owner or admin** of a pool company opens the portal on desktop or phone, cannot remember the password, and wants to get back in without contacting support.
 - A **new owner** clicks "Confirm your email" in the signup email and expects to land **signed in** in the portal (onboarding), not on a login form.
@@ -46,7 +38,7 @@ Likely causes: the email links carry no `redirect_to` that the portal handles (t
 
 When I forget my password, I want to ask for a reset link from the login page and choose a new password from that link, so that I can get back into Cadenza by myself. When I confirm my signup email, I want to arrive signed in.
 
-### Flujo
+### Flow
 
 **A. Forgot password (portal)**
 1. Login `/[locale]/auth/login` → click **"Forgot password?"** (under the password field) → `/[locale]/auth/forgot-password`.
@@ -64,7 +56,7 @@ When I forget my password, I want to ask for a reset link from the login page an
 1. Click **Confirm email** → shared auth callback → the session is created → redirect to `/[locale]/onboarding` (new owner picks a plan) or `/[locale]/dashboard` if onboarding is already done.
 2. Expired / used link → login with "This confirmation link has expired or was already used." and, if needed, a way to sign in again (signing in after confirming works).
 
-### Dónde vive en la navegación
+### Where it lives in navigation
 
 - **"Forgot password?"** is a text link on the existing login form, right-aligned under the password field. **No new menu item.**
 - New public auth routes, next to the existing `/auth/login` and `/auth/register`, using the same layout (AuthHero left, form card right on desktop; card over the hero on mobile):
@@ -72,7 +64,7 @@ When I forget my password, I want to ask for a reset link from the login page an
   - `/[locale]/auth/reset-password`
   - shared callback: the existing `/[locale]/auth/callback` (client) + `/api/auth/callback` (server) get the new logic (ADR-002).
 
-### Wireframe (texto)
+### Wireframes (text)
 
 **Login, 1280 px** (only change: the "Forgot password?" link)
 
@@ -147,7 +139,7 @@ Expired link (same card):
 
 **375 px**: the AuthHero becomes the background and the form sits in a card with backdrop blur (same as login today). Fields and buttons are full width, stacked. "Forgot password?" stays on the same line as the "Password" label, right-aligned. The show/hide toggle is inside the input, 44×44 px touch target. No horizontal overflow.
 
-### Estados: vacío / carga / error / enlace vencido / éxito
+### States: empty / loading / error / expired link / success
 
 | State | Forgot password | Set new password | Shared callback (signup / recovery) |
 |-------|-----------------|------------------|-------------------------------------|
@@ -188,11 +180,11 @@ Expired link (same card):
 | `authCallbackLoading` | Signing you in… | Iniciando sesión… |
 | `tooManyAttempts` | Too many attempts. Try again in a minute. | Demasiados intentos. Intenta de nuevo en un minuto. |
 
-### ¿Lo puede hacer el agente de operaciones?
+### Can the operations agent do it?
 
 No. Password reset is an unauthenticated, self-service flow. Out of scope.
 
-### Criterios UX
+### UX criteria
 
 - **AC-UX-1 — Where it lives.** "Forgot password?" is a link on the login form under the password field. There are no new menu items. The new routes sit under the existing `/[locale]/auth/` group and reuse the login layout (AuthHero + card).
 - **AC-UX-2 — Flow.** Login → Forgot password → neutral confirmation → email → callback → Set new password → login with success banner. Signup email → callback → signed in → onboarding.
@@ -200,57 +192,113 @@ No. Password reset is an unauthenticated, self-service flow. Out of scope.
 - **AC-UX-4 — Layout.** 1280 and 375 as in the wireframes. No horizontal overflow at 375. Touch targets ≥ 44 px. Labels tied to inputs, errors announced (`aria-live`), visible focus ring.
 - **AC-UX-5 — i18n.** Every new string is a next-intl key with en/es parity. No hard-coded English on the new screens.
 
-## Problem
+## Goals / Non-Goals
 
-Office users (owners/admins) have no self-service password reset in the portal: only the technician app can request a reset email. Even when a reset or signup-confirmation link is clicked, the portal has nowhere to receive the session. Supabase returns implicit-flow tokens in the URL fragment on the Site URL root, and the middleware redirects to login before anything reads them. Result: the user is not signed in, and cannot set a new password.
+**Goals:** self-service reset for portal users; email links (recovery and signup) land signed in on the right screen, in the right language, from any device.
 
-## Scope
+**Non-goals:** KAN-279, SMTP/Resend/template changes, technician app changes, logged-in password change, database changes.
 
-### In scope
-1. **"Forgot password?"** link on the portal login form.
-2. **Forgot password screen** `/[locale]/auth/forgot-password`: email → `resetPasswordForEmail` → neutral confirmation, with resend after 60 s.
-3. **Set new password screen** `/[locale]/auth/reset-password`: new + confirm, rules, `updateUser({ password })`, success → login.
-4. **Shared auth callback** for email links, handling **`type=signup`** (session → onboarding) and **`type=recovery`** (session → set-new-password), for both the fragment (implicit) and `token_hash` / `code` (query) formats.
-5. EN/ES i18n for all new strings.
-6. **Email templates / redirect allow-list:** say what must change (ADR-002). Any Dashboard change is done by Gabriel, with his OK.
+## Decisions
 
-### Non-goals
-- KAN-279 (hard-coded English register toast). Related because it is in the same `auth-form.tsx`; it stays in its own ticket unless Gabriel wants it bundled (question 6).
-- SMTP or Resend changes.
-- Changing the technician app (see "Technician mobile app" below).
-- Password change while logged in (`/api/user/password`).
-- Database changes (**no migration**).
+Gabriel approved on 10 Dec 2026 with the recommended answers: fragment handling on the client callback (no PKCE, no template change), sign out after saving, min 8 / max 100, neutral message even when throttled, KAN-279 separate, no language switcher on the auth pages.
 
-## Requirements
 
-1. **Neutral response.** The forgot-password screen shows the same confirmation for known, unknown, and throttled addresses. Supabase errors other than rate limits are logged server-side only.
-2. **Server route for the request.** `POST /api/auth/forgot-password` calls `resetPasswordForEmail(email, { redirectTo })`, so it can apply the in-app IP rate limit (20 / 60 s) and keep the `redirectTo` construction on the server.
-3. **`redirectTo`.** `https://admin.cadenzaops.com/auth/callback?type=recovery&locale={locale}` in production; the request origin locally. The locale comes from the page the user used (or `NEXT_LOCALE`).
-4. **Recovery session.** The session created by the link is used only to set the new password. After success, `signOut()` and go to login (question 3).
-5. **Password rules.** Min 8, max 100 (same as register), confirmation must match. Supabase errors (`same_password`, `weak_password`) map to translated messages.
-6. **Open redirect safety.** `next` / locale params are sanitized (existing `sanitizeNextPath`; locale ∈ {en, es}).
-7. **Tokens never logged.** No access/refresh tokens or token hashes in logs or analytics. After reading the fragment, the client removes it from the address bar (`history.replaceState`).
+### ADR-001: Routes and entry point
 
-## Acceptance criteria
+**Status:** Accepted (10 Dec 2026)
 
-- **AC-1:** The login page shows **"Forgot password?"** (en) / **"¿Olvidaste tu contraseña?"** (es), right-aligned under the password field, linking to `/{locale}/auth/forgot-password`.
-- **AC-2:** Submitting a valid email on Forgot password calls `POST /api/auth/forgot-password`, which calls `resetPasswordForEmail` with `redirectTo = {origin}/auth/callback?type=recovery&locale={locale}`. The screen then shows the neutral "Check your email" confirmation.
-- **AC-3:** The confirmation is identical for an existing and a non-existing email, and for Supabase `over_email_send_rate_limit` / 60 s per-user cooldown. Only invalid email format and our IP-level 429 show an error.
-- **AC-4:** "Resend link" is disabled for 60 s with a countdown, then enabled.
-- **AC-5:** A valid **recovery** link that lands on the shared callback (fragment `#access_token…&type=recovery`, or `?token_hash=…&type=recovery`, or `?code=`) creates the session and redirects to `/{locale}/auth/reset-password`.
-- **AC-6:** A valid **signup confirmation** link (`type=signup`, fragment or `token_hash`) creates the session and redirects to `/{locale}/onboarding` (or `/{locale}/dashboard` if onboarding is complete), **signed in**. Today it lands on `/es/auth/login` signed out.
-- **AC-7:** On Set new password, a valid new password (≥ 8, matches confirmation) updates the password. The user sees success, the recovery session is signed out, and the login page shows "Password updated. Sign in with your new password." The user can sign in with the new password and not with the old one.
-- **AC-8:** Password < 8 characters, mismatch, or same as the current password → translated inline error, no update.
-- **AC-9:** Expired, used, or tampered link (Supabase `error=access_denied&error_code=otp_expired` in the fragment or query), or visiting Set new password without a recovery session → "This link has expired or was already used." + [Send a new link]. Signup: login with "This confirmation link has expired…".
-- **AC-10:** The callback removes tokens from the URL after reading them, and never logs them. `next`/locale are sanitized (no open redirect).
-- **AC-11:** Existing login, register, Google/Apple sign-in and OAuth callback keep working (no regression). The existing `e2e/auth.spec.ts` passes.
-- **AC-12:** EN/ES parity: every new key exists in `messages/en.json` and `messages/es.json`; the screens render correctly in both locales.
-- **AC-13:** 375 px: no horizontal overflow on login (with link), forgot-password, set-new-password, and the expired-link state. Screenshots at 1280 and 375.
-- **AC-14:** E2E runs locally against **Development** with throwaway QA users (`qa-…@cadenzaops.com`). Reset links are generated with the admin API (`auth.admin.generateLink({ type: 'recovery' | 'signup' })`), so no real inbox is needed and no real user is touched.
+#### Context
+The portal login has no reset entry. Jira says "enlace en `/[locale]/login`", but the real login route is `/[locale]/auth/login`.
 
-## Data model & migration
+#### Options
+1. New routes under the existing auth group: `/[locale]/auth/forgot-password`, `/[locale]/auth/reset-password`.
+2. New top-level routes `/[locale]/forgot-password`, `/[locale]/reset-password`.
 
-**No migrations. No database changes.** Supabase Auth manages users, sessions and recovery tokens. No new tables, columns or RLS.
+#### Decision
+Option 1. The middleware already treats `/auth/*` as public. The layout (AuthHero + card) is shared with login.
+
+#### Consequences
+- Link "Forgot password?" on the login form, under the password label. No new menu item.
+
+
+### ADR-002: Shared auth callback for email links — fragment (implicit) vs PKCE vs `token_hash`
+
+**Status:** Accepted (10 Dec 2026)
+
+#### Context
+Signup confirmation and recovery links are verified by Supabase and redirect to `redirect_to`, or to the Site URL `https://admin.cadenzaops.com`. The re-test shows the session arrives in the **URL fragment** (`#access_token=…&type=signup`), which is the implicit flow. The root redirects (307) to `/es/auth/login`, and no page reads the fragment.
+
+#### Options
+1. **Client-side fragment handling** on `/[locale]/auth/callback` (under `/auth/`, so the middleware does not redirect it): parse `#access_token`, `#refresh_token`, `type`, `error`; `supabase.auth.setSession`; route by `type`. Keep the server `/api/auth/callback` for `?code` and `?token_hash&type`.
+2. **PKCE** (`/auth/callback?code=…`): `exchangeCodeForSession` needs the code verifier stored in the browser that started the flow. Email links are often opened in another browser or device, so it fails there.
+3. **`token_hash` links in the templates:** change the button to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery|signup`. The server verifies with `verifyOtp`. Robust and cross-device, but needs a Dashboard template change (Gabriel) and re-testing of the branded templates.
+
+#### Decision
+**Option 1 as the baseline**, with the existing server path for `token_hash`/`code`. The callback supports all three formats, so a later switch to option 3 needs no app change. **Not PKCE** for email links.
+
+Routing by `type`:
+- `signup` (and `email`, `magiclink`) → `/{locale}/onboarding` (or dashboard if onboarding is complete).
+- `recovery` → `/{locale}/auth/reset-password`.
+- `error` / `otp_expired` → login with the translated expired-link message.
+
+Landing target: the email `redirectTo` should point to the callback, not the root. **Safety net:** the login page (`/[locale]/auth/login`) also checks `window.location.hash` for `access_token` / `error` and forwards to the callback logic. That way a link that falls back to the Site URL (root → login, fragment kept) still works.
+
+#### Consequences
+- No email template change required. Allow-list must include the portal callback (Dashboard, Gabriel).
+- Tokens live briefly in the URL; they are cleared with `history.replaceState` and never logged.
+
+
+### ADR-003: Recovery session handling
+
+**Status:** Accepted (10 Dec 2026)
+
+#### Decision
+The recovery session is a normal Supabase session in cookies. The set-new-password page checks `getUser()`; if there is no user, it shows the expired-link state. After `updateUser({ password })` succeeds → `signOut()` → login `?reset=success`.
+
+#### Consequences
+- No recovery session left open on shared computers. Clear success path.
+
+
+### ADR-004: Password rules
+
+**Status:** Accepted (10 Dec 2026)
+
+#### Options
+1. Min 8 / max 100 (register form, technician app).
+2. Min 6 (`/api/user/password`).
+3. Stronger policy (upper/lower/number/symbol).
+
+#### Decision
+Option 1: min 8, max 100, plus a confirm field. Supabase `weak_password` / `same_password` errors map to translated messages.
+
+
+### ADR-005: Rate limits and error messages
+
+**Status:** Accepted (10 Dec 2026)
+
+#### Decision
+- Request goes through `POST /api/auth/forgot-password` with the existing in-app `RATE_LIMITS.auth` (20 / 60 s per IP).
+- The response to the user is always the **neutral** confirmation, including for unknown emails and Supabase email rate limits. Only invalid format and our IP 429 show an error.
+- Resend button: 60 s cooldown, matching Supabase's per-user cooldown.
+
+
+### ADR-006: i18n
+
+**Status:** Accepted (10 Dec 2026)
+
+#### Decision
+next-intl flat keys in `messages/en.json` / `es.json` (table in `spec.md`). The locale is passed to the callback as `?locale=` in `redirectTo`; fallback `NEXT_LOCALE` cookie, then `es` (default).
+
+
+### ADR-007: KAN-279 relation
+
+**Status:** Accepted (10 Dec 2026)
+
+#### Context
+KAN-279 is the hard-coded English toast "Registration successful! Please check your email to verify your account." in `auth-form.tsx` ~L97. The "Forgot password?" link is added in the same file.
+
+#### Decision
+Out of scope; it stays in its own ticket.
 
 ## Supabase Dashboard settings (Gabriel, only with his OK)
 
@@ -259,18 +307,7 @@ Office users (owners/admins) have no self-service password reset in the portal: 
 | Redirect URLs allow-list | `https://admin.cadenzaops.com/auth/callback`, `https://admin.cadenzaops.com/*/auth/callback`, `http://localhost:*/auth/callback` (plus the existing `cadenza://` for the technician app) | So `redirectTo` is honored instead of falling back to the Site URL. |
 | Email templates (Reset password, Confirm signup) | Option A (recommended): keep `{{ .ConfirmationURL }}` and fix only the allow-list + callback. Option B: change the button to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery` (and `type=signup`). | See ADR-002. |
 
-## Costs
-
-- **Supabase Auth / Resend:** reset and confirmation emails already exist; no new email types. Volume is tiny. **$0.**
-- **Vercel:** two small pages and one small API route. **$0.**
-- **Database:** none. **$0.**
-- **Total: $0/month.**
-
-## Rollback
-
-Revert the product PR. The login page goes back to having no link; the email links behave as today. If Dashboard settings were changed (allow-list / templates), restore the previous values (screenshot before changing). No data to restore.
-
-## Edge cases
+## Risks / Trade-offs
 
 - **Email opened on another device/browser.** With PKCE the `code` can only be exchanged in the browser that requested the reset (it holds the code verifier), so it fails. `token_hash` and implicit fragments work anywhere. This is a reason against PKCE (ADR-002).
 - **Email security scanners** (Outlook Safe Links, etc.) may pre-open links and consume one-time tokens. Keep the link as a button click. If this shows up, consider a "Continue" interstitial on the callback before verifying.
@@ -279,49 +316,11 @@ Revert the product PR. The login page goes back to having no link; the email lin
 - **Locale:** if the email link has no locale, use the `NEXT_LOCALE` cookie, else default `es`.
 - **Technician app deep link** (`cadenza://`): if the technician app is installed and the allow-list has `cadenza://`, its own links open the app. The portal does not change that.
 
-## Technician mobile app
-
+### Technician mobile app
 - **Nothing required for KAN-278.** The app already has a "Forgot password" request screen.
 - **Gap to flag:** the app has no screen to **set** a new password from the email link, and no `PASSWORD_RECOVERY` handling. If its `redirectTo` (`cadenza://…`) is not allowed, Supabase falls back to the Site URL, and after this ticket the technician lands on the **portal** set-new-password page in the browser, which works. So technicians are covered through the portal.
 - **Recommendation:** a follow-up ticket only if we want an in-app "set new password" screen (deep link → recovery session → `updateUser`). Not part of KAN-278.
 
-## Recomendaciones y preguntas para Gabriel
+## Rollback
 
-1. **Shared callback: handle the fragment on the client, or switch to PKCE / `token_hash`?**
-   **Recommendation:** **Client-side fragment handling on the existing `/[locale]/auth/callback`**, plus the server `token_hash`/`code` handling that already exists in `/api/auth/callback`. No template change needed, and it works across devices. Avoid PKCE for email links (fails when the email is opened on another device). Details in ADR-002.
-2. **Change the email templates?**
-   **Recommendation:** **No change now.** Keep `{{ .ConfirmationURL }}`. Only make sure the Supabase **Redirect URLs** allow-list contains the portal callback (`https://admin.cadenzaops.com/auth/callback*`), so Supabase sends the user there instead of the root. Option B (`token_hash` links straight to the portal) is a later hardening if scanners or fragment issues appear.
-3. **After setting the new password: stay signed in, or sign out and go to login?**
-   **Recommendation:** **Sign out and go to login** with "Password updated. Sign in with your new password." It is clearer and avoids leaving a recovery session open.
-4. **Password rules?**
-   **Recommendation:** min **8** / max 100, same as register, plus confirmation. Optionally align `/api/user/password` (min 6) later.
-5. **Neutral message even when rate limited?**
-   **Recommendation:** **Yes**, to avoid revealing accounts. Only our own IP-level limit shows "Too many attempts".
-6. **Bundle KAN-279 (English register toast) in the same PR?**
-   **Recommendation:** Keep it separate unless you prefer one PR. It is one string in the same file, so bundling is trivial and low risk.
-7. **Add a language switcher on the auth pages?**
-   **Recommendation:** Not in this ticket. The locale comes from the URL (`/en`, `/es`) and the email link carries `locale`.
-
-## AC → test traceability
-
-| AC | Tests |
-|----|-------|
-| AC-1 | Component test `auth-form` (login shows link, href `/{locale}/auth/forgot-password`); Playwright: login → click link (en, es) |
-| AC-2 | Jest `POST /api/auth/forgot-password` (`resetPasswordForEmail` called with `redirectTo` incl. `type=recovery&locale`); Playwright (a) submit → neutral confirmation |
-| AC-3 | Jest route: unknown email / rate-limit error → 200 neutral body |
-| AC-4 | Component test resend countdown (fake timers) |
-| AC-5 | Jest callback client: fragment `type=recovery` → `setSession` → `/reset-password`; Jest `/api/auth/callback`: `token_hash` + `type=recovery` → reset-password. Playwright (b): admin `generateLink('recovery')` → open link → set-new-password |
-| AC-6 | Jest callback: fragment `type=signup` → onboarding; Jest route `type=signup`. Playwright (c): admin `generateLink('signup')` → signed in on onboarding |
-| AC-7 | Jest reset form submit → `updateUser` → `signOut` → login `?reset=success`. Playwright (d): set password → login banner → login with new password OK, old password fails |
-| AC-8 | Component test validation (short, mismatch); Jest mapping `same_password` → message |
-| AC-9 | Jest callback parses `#error=access_denied&error_code=otp_expired` → expired card / login message. Playwright (e): reused link → expired state |
-| AC-10 | Jest: `history.replaceState` clears hash; `sanitizeNextPath` rejects `//evil.com` |
-| AC-11 | Existing `e2e/auth.spec.ts` |
-| AC-12 | i18n parity test (keys en == es) |
-| AC-13 | Playwright screenshots 375/1280, `scrollWidth <= clientWidth` |
-| AC-14 | E2E config targets Development; QA users cleaned up |
-| AC-UX-1…5 | Navigation test, state screenshots, i18n parity, web-design-guidelines before the UI PR |
-
-## As built
-
-_(empty — spec stage)_
+Revert the PR. The login page goes back to having no link, and email links behave as today. If the Redirect URLs allow-list was changed, restore the previous values (screenshot before changing). No data to restore.
