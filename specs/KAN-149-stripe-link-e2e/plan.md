@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-149 |
-| **Status** | Proposed |
+| **Status** | PO-reviewed — pending Gabriel's approval for code |
 
 Docs first. **No product code, no migration, no Vercel / Supabase / Stripe Dashboard changes from this docs branch.**
 
@@ -21,22 +21,25 @@ Add a focused Playwright E2E that exercises **Stripe Link** on hosted Checkout i
 | Mobile | None |
 | E2E | New `admin-portal/e2e/billing-stripe-link.spec.ts` (name TBD) |
 | Docs | `docs/QA.md` — Link test OTP, run command, CI limitations |
-| CI | Optional: add file to `e2e-qa.yml` Playwright invocation **after** local green + Gabriel OK |
+| CI | Only after 3 green Mac runs: a **non-blocking `workflow_dispatch`** job in `e2e-qa.yml` (`continue-on-error`). Never a required check, never in the blocking run (PO, ADR-005) |
 | Email / external | Stripe test mode only |
 
 ## Sequencing (after Gabriel approves `spec.md`)
 
 1. Spike locally: open Checkout with `trial: false`, map Link selectors on current Checkout layout (classic vs Payment Element).
 2. Implement Link pay helper (separate from `payOnStripeCheckout` that unchecks Link).
-3. Assert plan + `active`; cleanup.
-4. Document limitations; screenshots to PR (no MP4 by default).
-5. Decide CI inclusion (question 1).
+3. Assert plan + `active`; cleanup **cancels the paid test subscription** (AC-8), then deletes tenant + Stripe test customer.
+4. Spike picks the stable Link variant (default: enrol once per run, OTP `000000`); document the one kept in `docs/QA.md`.
+5. Document limitations; screenshots only to PR (no video).
+6. After 3 green runs on the Mac, add the non-blocking `workflow_dispatch` job (ADR-005).
 
 ## Risks & mitigations
 
 | Risk | Mitigation |
 |------|------------|
-| Link blocked in headless CI | Local-first; skip/dispatch in CI if flaky |
+| Link blocked in headless CI | Local-first; CI only as non-blocking `workflow_dispatch` |
+| Orphaned paid test subscription | Cleanup cancels it, also on failure (AC-8) |
+| Test card leaks into logs | Typed only into Stripe fields; never logged (AC-10) |
 | Accidental live mode | `cs_test_` / `sk_test_` hard abort |
 | Polluting shared QA company | Throwaway `qa-billing-link-*` only |
 | Breaking card E2E | Leave Link unchecked in `billing-stripe` |
@@ -50,5 +53,5 @@ Add a focused Playwright E2E that exercises **Stripe Link** on hosted Checkout i
 
 ## Rollout
 
-- Docs branch → Gabriel approves questions → product PR with E2E only → `develop`.
+- Docs branch → Gabriel approves `spec.md` (questions already answered by the PO) → product PR with E2E only → `develop`.
 - No production env vars. No migration. Stripe Dashboard unchanged.

@@ -31,6 +31,7 @@ Copy from `specs/_template/` when starting a ticket.
 | Status | Meaning |
 |--------|---------|
 | **Draft** | Spec in progress; not ready to build against |
+| **PO-reviewed — pending Gabriel's approval for code** | Product Owner answered the open questions; Gabriel still approves `spec.md` (and any question marked open) before code |
 | **Approved** | Spec agreed; implementation may start |
 | **In progress** | Implementation underway |
 | **Built** | Merged / shipped enough to close the ticket (note any pending release) |
@@ -60,7 +61,7 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) | [`KAN-213-navigation/`](./KAN-213-navigation/) | Admin portal navigation and information architecture | Approved |
 | [KAN-217](https://agasocial.atlassian.net/browse/KAN-217) | [`KAN-217-ops-agent-mentions/`](./KAN-217-ops-agent-mentions/) | @mentions in Preguntar a Cadenza | Built |
 | [KAN-272](https://agasocial.atlassian.net/browse/KAN-272) | [`KAN-272-trial-30-days/`](./KAN-272-trial-30-days/) | 30-day free trial on paid plans (no card, pause at end) | Built |
-| [KAN-149](https://agasocial.atlassian.net/browse/KAN-149) | [`KAN-149-stripe-link-e2e/`](./KAN-149-stripe-link-e2e/) | E2E Stripe Link checkout (test mode) | Proposed |
+| [KAN-149](https://agasocial.atlassian.net/browse/KAN-149) | [`KAN-149-stripe-link-e2e/`](./KAN-149-stripe-link-e2e/) | E2E Stripe Link checkout (test mode) | PO-reviewed — pending Gabriel's approval for code |
 | [KAN-65](https://agasocial.atlassian.net/browse/KAN-65) | [`KAN-65-playwright-e2e-previews/`](./KAN-65-playwright-e2e-previews/) | Playwright E2E against Vercel previews | Proposed |
 | [KAN-66](https://agasocial.atlassian.net/browse/KAN-66) | [`KAN-66-qa-seed-cleanup/`](./KAN-66-qa-seed-cleanup/) | QA seed/cleanup scoped to QA company | Proposed |
 | [KAN-67](https://agasocial.atlassian.net/browse/KAN-67) | [`KAN-67-ci-gates-branch-protection/`](./KAN-67-ci-gates-branch-protection/) | CI gates and develop branch protection | Proposed |
