@@ -3,16 +3,16 @@
 | Field | Value |
 |-------|-------|
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-150 |
-| **Status** | Proposed |
+| **Status** | PO-reviewed — pending Gabriel's approval for code |
 
-Docs-only process change. **Await Gabriel: rescope vs close.**
+Docs-only process change. **Rescoped** (Gabriel’s decision, PO-recorded 2026-12-10); not closed.
 
 ## Approach
 
-1. Gabriel answers question 1 (rescope vs close).
-2. If either path: update `docs/QA.md` with the new video rule (so agents stop following the old DoD).
-3. Grep/remove obsolete “MP4 every PR / bot login” instructions.
-4. No bot-browser GitHub login work; no CI video-on-by-default.
+1. Update `docs/QA.md` with the new video rule (**done in this branch**): large features only; Mac + `PLAYWRIGHT_VIDEO=on`; `/Volumes/extension`; publish via `e2e-media` branch or `gh release upload`; verify playback on github.com; never videos on code branches; never video in CI.
+2. Grep/remove obsolete “MP4 every PR / bot login” instructions.
+3. One dry-run on the next large feature to document the exact commands (no secrets).
+4. No bot-browser GitHub login work; no CI video, ever; old PRs not retrofitted.
 
 ## Components
 
@@ -27,14 +27,16 @@ Docs-only process change. **Await Gabriel: rescope vs close.**
 
 | Risk | Mitigation |
 |------|------------|
-| Agents follow old Jira text | Spec + docs supersede; Gabriel closes or updates Jira |
+| Agents follow old Jira text | Spec + docs supersede; Gabriel updates the Jira description (rescope) |
+| Agents try to attach video with `gh` to the PR | Docs say it cannot; use `e2e-media` or `gh release upload` |
+| Video committed to a code branch | Rule + review: never; publish via the allowed paths |
 | Disk full from videos | Mandate `/Volumes/extension` |
 | Secret leakage in recordings | Mask passwords; trim login; test mode only |
 
 ## Test plan
 
-- Doc review; optional dry-run recording path on external volume.
+- Doc review; one dry-run recording on the external volume, published via `e2e-media` or a release asset, link verified to play on github.com.
 
 ## Rollout
 
-- Docs PR after Gabriel decides. Do not merge this specs branch as a substitute for that decision. No migration. No new secrets.
+- `docs/QA.md` change ships with this docs branch. Do not merge this specs branch as a substitute for Gabriel’s approval. No migration. No new secrets.

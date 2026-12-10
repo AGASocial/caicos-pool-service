@@ -251,7 +251,22 @@ Configure these in **Settings → Branches → Branch protection rules** for `de
 
 1. **PR Comment:** Summary table with pass/fail counts
 2. **Actions Tab:** Full workflow logs and Playwright HTML report
-3. **Artifacts:** Download screenshots and videos (retained 30 days)
+3. **Artifacts:** Download screenshots and the Playwright report (retained 30 days). CI never records video (see below).
+
+### Videos and PR media (KAN-150)
+
+This replaces the old rule “every feature PR embeds an MP4 via the bot’s browser”. That rule is retired, and no GitHub sign-in by a bot browser is needed.
+
+- **Small PRs (the default):** screenshots (375/1280 where relevant) + the E2E QA PR comment. **No video.**
+- **Large features only** get a video. “Large” means new user flows across several screens, billing, or navigation. Copy, docs, tests, and single-endpoint fixes don’t count. The PO decides when assigning the ticket; **if in doubt, it’s small.**
+- **Recording (large features):** on the Mac, run Playwright with `PLAYWRIGHT_VIDEO=on` against Development or localhost (never production), with QA/throwaway tenants only (Stripe test mode for billing). Save the file under `/Volumes/extension/…`, not the internal disk. Don’t show passwords or customer data in the recording.
+- **Publishing:** `gh` cannot attach a video to a PR. Do one of:
+  1. commit the file to the **`e2e-media`** branch and link it from the PR; or
+  2. upload it with `gh release upload` and link the asset from the PR.
+- **Verify it plays on github.com** before asking for review.
+- **Never commit videos to code branches** (feature branches, `develop`, `main`).
+- **Never record video in CI.** `PLAYWRIGHT_VIDEO` stays unset in `e2e-qa.yml`; Playwright defaults to `video: 'off'`.
+- **Old PRs are not retrofitted.**
 
 ## Troubleshooting
 
