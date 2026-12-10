@@ -80,6 +80,7 @@ export const en = {
     statusCancelled: 'Cancelled',
     statusInProgress: 'In progress',
     statusPending: 'Pending',
+    statusEnRoute: 'On the way',
     noJobsScheduled: 'No jobs scheduled',
     dayLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   },

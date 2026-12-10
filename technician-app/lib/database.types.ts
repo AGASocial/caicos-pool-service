@@ -27,7 +27,7 @@ export type ServiceJob = {
   technician_id: string | null;
   scheduled_date: string;
   scheduled_time: string | null;
-  status: 'pending' | 'in_progress' | 'completed' | 'skipped' | 'cancelled';
+  status: 'pending' | 'en_route' | 'in_progress' | 'completed' | 'skipped' | 'cancelled';
   route_order: number | null;
   estimated_duration_min: number;
   properties?: Property | null;
