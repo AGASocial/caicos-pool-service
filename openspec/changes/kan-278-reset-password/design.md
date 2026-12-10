@@ -324,3 +324,12 @@ Out of scope; it stays in its own ticket.
 ## Rollback
 
 Revert the PR. The login page goes back to having no link, and email links behave as today. If the Redirect URLs allow-list was changed, restore the previous values (screenshot before changing). No data to restore.
+
+## Implementation notes (10 Dec 2026)
+
+- `redirectTo` for the recovery email is `{origin}/{locale}/auth/callback?type=recovery&locale={locale}` (locale in the path as well as the query), so the middleware never has to add a locale prefix.
+- Pure routing helpers live in `admin-portal/src/lib/auth-callback.ts`, shared by the client page and the server route.
+- When there is no locale in the link or cookie, the server callback now defaults to `es` (was `/en`), matching the middleware default.
+- Out-of-scope fix: the Spanish Google button label ("Inicio con Google (próximamente)") pushed login and register 3 px wider than a 375 px screen. The button now wraps.
+- Known, pre-existing: `AuthHero` picks a random photo at module load, which causes a hydration warning in dev; and `e2e/auth.spec.ts` asserts raw message keys and fails on develop.
+- Remaining: Gabriel adds the portal callback to the Supabase Redirect URLs allow-list (task 7.3).
