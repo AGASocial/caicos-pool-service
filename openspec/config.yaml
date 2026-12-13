@@ -1,0 +1,36 @@
+schema: spec-driven
+
+# Cadenza: pool service SaaS (admin portal in Next.js, technician app in Expo, Supabase).
+# OpenSpec is the spec-driven workflow for all new work (replaces the older specs/KAN-xxx/ folders).
+context: |
+  This repository is public. Artifacts must not contain customer or staff data:
+  no company names, people names, addresses, routes, interview notes or business figures.
+  Describe requirements generically and link Jira for private detail:
+  https://agasocial.atlassian.net/browse/KAN-xxx
+  No secrets in artifacts: environment variable names only.
+  Every change is tied to one Jira ticket. Name changes `kan-<number>-<short-name>`.
+  Gabriel approves the proposal before implementation starts.
+  User-facing copy is bilingual (en/es, next-intl keys in admin-portal/messages/).
+  Multi-tenant isolation by company_id with Supabase RLS is never bypassed.
+  Supabase Dashboard, Vercel and other production settings are changed only by Gabriel, with his OK.
+
+rules:
+  proposal:
+    - Start with the Jira link and list related tickets
+    - Always state what is out of scope (non-goals)
+    - Say whether a database migration is needed, and the monthly cost
+  design:
+    - For user-facing changes, include a "UX analysis" section first - user and moment, job story, flow, where it lives in navigation, a text wireframe at 1280 and 375 px, empty / loading / error / success states, en/es copy table
+    - Record decisions ADR-style (context, options, decision, consequences)
+    - Include rollback steps
+  specs:
+    - Every scenario must be testable; reference the test that covers it in tasks.md
+  tasks:
+    - Include tests that map to the spec scenarios, and screenshots at 1280 and 375 px for UI changes
+    - List any Dashboard or production setting change as a separate task owned by Gabriel
+
+operations:
+  archive:
+    guidance:
+      - Add the PR link and anything that differed from the plan to the change's design.md before archiving
+      - Move the Jira ticket to Done only after the PR is merged

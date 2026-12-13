@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { Link as IntlLink } from "@/i18n/navigation"
 import Image from "next/image"
 import { useTranslations, useLocale } from "next-intl"
 import { APP_VERSION } from "@/lib/app-version"
@@ -202,7 +203,7 @@ export function AuthForm({ type, inviteCode }: AuthFormProps) {
       <Button
         type="button"        
         variant="outline"
-        className="w-full max-w-[300px] mx-auto flex items-center justify-center gap-2"
+        className="w-full max-w-[300px] mx-auto flex h-auto min-h-9 items-center justify-center gap-2 whitespace-normal text-center"
         onClick={handleGoogleSignIn}
         disabled={isLoading || true}
       >
@@ -310,7 +311,19 @@ export function AuthForm({ type, inviteCode }: AuthFormProps) {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t("password")}</FormLabel>
+                {type === "login" ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <FormLabel>{t("password")}</FormLabel>
+                    <IntlLink
+                      href="/auth/forgot-password"
+                      className="text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:underline"
+                    >
+                      {t("forgotPasswordLink")}
+                    </IntlLink>
+                  </div>
+                ) : (
+                  <FormLabel>{t("password")}</FormLabel>
+                )}
                 <FormControl>
                   <Input placeholder="••••••••" type="password" autoComplete={type === "login" ? "current-password" : "new-password"} {...field} />
                 </FormControl>
