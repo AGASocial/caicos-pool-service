@@ -1,5 +1,7 @@
 # Spec-Driven Development (SDD)
 
+> **New work uses OpenSpec** (since 10 Dec 2026). Each Jira ticket becomes a change in `openspec/changes/kan-<number>-<short-name>/` (proposal, design, delta specs, tasks). Run `npx @fission-ai/openspec list` to see changes, `npx @fission-ai/openspec validate <change> --strict` before a PR, and `npx @fission-ai/openspec archive <change>` after merge, which merges the delta into `openspec/specs/`. Project rules live in `openspec/config.yaml`. The folders below are the historical record of earlier tickets and are not updated anymore.
+
 This folder holds product/engineering specs for Cadenza work. **Write specs before (or with) code.** Customer-facing detail that must stay private lives in Jira, not here.
 
 ## Privacy (public repository)
