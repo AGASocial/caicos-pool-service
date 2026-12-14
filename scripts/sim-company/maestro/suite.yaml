@@ -1,8 +1,13 @@
-# Full technician day suite. Params via `maestro test -e KEY=value`:
+# Full technician-app Maestro suite (KAN-68). Params via `maestro test -e KEY=value`:
 #   TECH_EMAIL, TECH_PASSWORD, OUT
+# Tenant: qa-sim-* only (never shared qa-tech@ / production customer data).
 appId: social.aga.cadenza
 ---
 - runFlow: 01-login.yaml
 - runFlow: 02-today-route.yaml
+- runFlow: 05-tabs-smoke.yaml
 - runFlow: 03-visit.yaml
 - runFlow: 04-close-day.yaml
+- runFlow: 06-settings-language.yaml
+- runFlow: 07-logout.yaml
+- runFlow: 08-forgot-password.yaml

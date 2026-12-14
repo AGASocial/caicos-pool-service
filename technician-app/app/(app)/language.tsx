@@ -40,7 +40,7 @@ export default function LanguageScreen() {
   );
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} testID="tech-language-screen">
       <View style={styles.content}>
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>

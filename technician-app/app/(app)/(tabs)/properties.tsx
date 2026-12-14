@@ -182,14 +182,14 @@ export default function PropertiesScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={styles.center} testID="tech-properties-loading">
         <Text style={{ color: c.text }}>{t('common.loadingProperties')}</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} testID="tech-properties-screen">
       <FlatList
         data={properties}
         keyExtractor={(item) => item.id}

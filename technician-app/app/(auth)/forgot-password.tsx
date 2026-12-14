@@ -128,12 +128,14 @@ export default function ForgotPasswordScreen() {
           <Text style={styles.headerSubtitle}>{t('auth.resetPassword')}</Text>
         </View>
 
-        <View style={styles.card}>
+        <View style={styles.card} testID="forgot-password-screen">
           <Text style={styles.title}>{t('auth.forgotTitle')}</Text>
           <Text style={styles.subtitle}>{t('auth.forgotSubtitle')}</Text>
 
           {sent ? (
-            <Text style={styles.success}>{t('auth.forgotSuccess', { email: email.trim() })}</Text>
+            <Text style={styles.success} testID="forgot-password-success">
+              {t('auth.forgotSuccess', { email: email.trim() })}
+            </Text>
           ) : (
             <>
               <Text style={styles.fieldLabel}>{t('auth.emailAddress')}</Text>
@@ -146,11 +148,16 @@ export default function ForgotPasswordScreen() {
                 autoCapitalize="none"
                 keyboardType="email-address"
                 editable={!loading}
+                testID="forgot-password-email"
+                accessibilityLabel={t('auth.emailAddress')}
               />
               <Pressable
                 style={[styles.button, loading && styles.buttonDisabled]}
                 onPress={() => void handleReset()}
                 disabled={loading}
+                testID="forgot-password-submit"
+                accessibilityRole="button"
+                accessibilityLabel={t('auth.sendResetLink')}
               >
                 {loading ? (
                   <ActivityIndicator color="#1a1407" size="small" />
@@ -162,7 +169,7 @@ export default function ForgotPasswordScreen() {
           )}
 
           <Link href="/(auth)/login" asChild>
-            <Pressable>
+            <Pressable testID="forgot-password-back">
               <Text style={styles.backLink}>{t('auth.backToSignInLink')}</Text>
             </Pressable>
           </Link>

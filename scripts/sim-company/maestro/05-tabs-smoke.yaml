@@ -1,0 +1,32 @@
+# Smoke-check Calendar and Properties tabs, then return to Jobs.
+# Params: OUT
+appId: social.aga.cadenza
+---
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 30000
+
+- tapOn:
+    id: "tech-tab-calendar"
+- extendedWaitUntil:
+    visible:
+      id: "tech-calendar-screen"
+    timeout: 20000
+- takeScreenshot: 05-calendar
+
+- tapOn:
+    id: "tech-tab-properties"
+- extendedWaitUntil:
+    visible:
+      id: "tech-properties-screen"
+    timeout: 20000
+- takeScreenshot: 05-properties
+
+- tapOn:
+    id: "tech-tab-jobs"
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 20000
+- takeScreenshot: 05-back-jobs

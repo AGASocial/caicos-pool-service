@@ -1,0 +1,104 @@
+# Lightweight exploratory pass (post-suite). Assumes app is installed; clears state and logs in.
+# Params: TECH_EMAIL, TECH_PASSWORD
+# Covers checklist edges that Maestro can drive safely on Simulator (QA Sim only).
+appId: social.aga.cadenza
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "login-email"
+    timeout: 60000
+
+# Edge: empty submit
+- tapOn:
+    id: "login-submit"
+- takeScreenshot: exp-login-empty
+- assertVisible:
+    id: "login-email"
+
+# Happy login
+- tapOn:
+    id: "login-email"
+- eraseText
+- inputText: ${TECH_EMAIL}
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "login-password"
+- inputText: ${TECH_PASSWORD}
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: "login-submit"
+- extendedWaitUntil:
+    visible: "Save Password?"
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      visible: "Save Password?"
+    commands:
+      - tapOn: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "tech-jobs-screen"
+    timeout: 60000
+- takeScreenshot: exp-jobs
+
+# Tabs rapid switch
+- tapOn:
+    id: "tech-tab-calendar"
+- assertVisible:
+    id: "tech-calendar-screen"
+- tapOn:
+    id: "tech-tab-properties"
+- assertVisible:
+    id: "tech-properties-screen"
+- tapOn:
+    id: "tech-tab-settings"
+- assertVisible:
+    id: "tech-settings-screen"
+- takeScreenshot: exp-settings
+
+# Language switch + back
+- tapOn:
+    id: "settings-language"
+- assertVisible:
+    id: "tech-language-screen"
+- tapOn:
+    id: "language-option-es"
+- takeScreenshot: exp-lang-es
+- tapOn:
+    id: "language-option-en"
+- tapOn:
+    id: "BackButton"
+- assertVisible:
+    id: "tech-settings-screen"
+
+# Logout
+- tapOn:
+    id: "settings-logout"
+- extendedWaitUntil:
+    visible:
+      id: "login-email"
+    timeout: 30000
+- takeScreenshot: exp-logged-out
+
+# Forgot password reachability
+- tapOn:
+    id: "login-forgot-password"
+- assertVisible:
+    id: "forgot-password-screen"
+- takeScreenshot: exp-forgot
+- tapOn:
+    id: "forgot-password-back"
+- assertVisible:
+    id: "login-email"

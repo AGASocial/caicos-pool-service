@@ -83,6 +83,7 @@ export function LanguageSelector({ variant = 'default', style }: Props) {
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             accessibilityLabel={label}
+            testID={`language-option-${value}`}
           >
             <Text
               style={[
