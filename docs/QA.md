@@ -275,47 +275,58 @@ Configure these in **Settings → Branches → Branch protection rules** for `de
 - Check `admin-portal/test-results/` directory
 - Ensure `screenshot: 'only-on-failure'` in playwright.config.ts
 
-## Native Mobile Testing (Future)
+## Native Mobile Testing (KAN-68)
 
-For **pre-release validation** of native features (camera, GPS, photo stamp), use **Maestro**:
+Two layers for the **technician app** on iOS Simulator. Official App Store / TestFlight gate = **Mac + Simulator** ($0). **No** Maestro in CI. **No** paid EAS device cloud.
 
-### Setup Maestro (KAN-68)
+| Layer | What | Command / doc |
+|-------|------|----------------|
+| **1. Automated** | Full Maestro suite (login → tabs → visits with gallery photos → day done → settings/language → logout → forgot password). JUnit + screenshots. | `npm run qa:ios` |
+| **2. Exploratory** | Manual / exploratory checklist per screen + edge cases | [`docs/qa/app-tecnico.md`](./qa/app-tecnico.md), prompt [`docs/qa/exploratory-prompt.md`](./qa/exploratory-prompt.md) |
+
+### Tenant (required)
+
+- Use **QA Sim Pools** only (`qa-sim-*` users from `~/.cadenza-sim/qa-sim.env`).
+- **Never** the shared Playwright company (`qa-tech@cadenzaops.com`) for Maestro.
+- Never production / customer data.
+
+Setup, seed, and device notes: [`scripts/sim-company/README.md`](../scripts/sim-company/README.md).
+
+### Run the Maestro suite
 
 ```bash
-# Install Maestro CLI
+# Install Maestro once
 curl -Ls "https://get.maestro.mobile.dev" | bash
+export PATH="$PATH:$HOME/.maestro/bin"
 
-# Run on iOS simulator
-maestro test maestro/flows/service-completion.yaml --device "iPhone 16 Pro Max"
+# One-time: full seed + Release simulator .app (see scripts/sim-company/README.md)
+# Then:
+npm run qa:ios
+# equivalent: bash scripts/sim-company/technician-day.sh --no-video
 
-# Run on Android emulator
-maestro test maestro/flows/service-completion.yaml --device emulator-5554
+# Optional: record video too (omit --no-video)
+bash scripts/sim-company/technician-day.sh --tech 1 --device "iPhone 17 Pro Max"
 ```
 
-### Maestro Flow Example
+Outputs under `QA_SIM_OUTPUT_ROOT` (prefer `/Volumes/extension/…`): `junit.xml`, `screenshots/`, `summary.md`, `maestro-debug/`, plus `last-maestro-run.json` for the submit gate.
 
-```yaml
-# maestro/flows/service-completion.yaml
-appId: com.cadenza.technician
----
-- launchApp
-- tapOn: "Sign in"
-- inputText: "qa-tech@cadenzaops.com"
-- tapOn: "Password"
-- inputText: "${QA_TECH_PASSWORD}"
-- tapOn: "Sign in"
-- assertVisible: "Today's Jobs"
-- tapOn: "123 Test St"
-- tapOn: "Start Service"
-- tapOn: "Take Photo"
-- takeScreenshot: before-photo
-- tapOn: "Capture"
-- assertVisible: "Photo added"
-- tapOn: "Complete"
-- assertVisible: "Service completed"
+Live camera on Simulator is **best effort** and does not fail the gate; gallery + photo count does. See [`scripts/sim-company/maestro/LIVE-CAMERA.md`](../scripts/sim-company/maestro/LIVE-CAMERA.md).
+
+### Release gate (before App Store / TestFlight submit)
+
+1. Checklist: Maestro suite green on Simulator + exploratory pass as needed.
+2. Local wrapper — blocks submit if the last Maestro run failed or is missing:
+
+```bash
+npm run qa:ios:gate
+# used automatically by scripts/publish-technician-app.sh before `eas submit`
 ```
 
-**Note:** Maestro tests are **manual only** (run locally or via EAS). They do **not** run in CI because they require physical devices or configured simulators.
+A **person** still runs submit. The wrapper never submits by itself. **No** EAS Maestro Workflow.
+
+### Bundle id
+
+`social.aga.cadenza` (not a legacy `com.cadenza.technician` id).
 
 ## Related Documentation
 
@@ -331,7 +342,7 @@ appId: com.cadenza.technician
   - [KAN-65](https://your-jira.atlassian.net/browse/KAN-65) — E2E test infrastructure
   - [KAN-66](https://your-jira.atlassian.net/browse/KAN-66) — Admin + tech user flows
   - [KAN-67](https://your-jira.atlassian.net/browse/KAN-67) — CI/CD integration
-  - [KAN-68](https://your-jira.atlassian.net/browse/KAN-68) — Maestro native flows (future)
+  - [KAN-68](https://agasocial.atlassian.net/browse/KAN-68) — Maestro native suite + exploratory QA
 
 ## Billing E2E (Stripe test mode)
 

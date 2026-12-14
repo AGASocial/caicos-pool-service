@@ -88,12 +88,22 @@ PORTAL_URL=http://localhost:3100 node scripts/sim-company/marketing-shots-web.cj
 # Put the owner back on Free (cancels ONLY the fake seeded sub) before a real Stripe TEST-mode Checkout
 npm run sim:seed -- --billing-free
 
-# Full simulator day (seed + install + Maestro + video + summary)
-bash scripts/sim-company/technician-day.sh --tech 1 --device "iPhone 17 Pro"
+# Full simulator day (KAN-68 gate): seed + install + Maestro + JUnit + screenshots (no video)
+npm run qa:ios
+# equivalent:
+bash scripts/sim-company/technician-day.sh --tech 1 --device "iPhone 17 Pro Max" --no-video
+
+# With video recording
+bash scripts/sim-company/technician-day.sh --tech 1 --device "iPhone 17 Pro Max"
 bash scripts/sim-company/technician-day.sh --tech 2 --skip-seed
+
+# Before App Store submit (blocks if last Maestro failed/missing)
+npm run qa:ios:gate
 ```
 
-`technician-day.sh` options: `--tech 1|2`, `--device`, `--app`, `--out-root`, `--env-file`, `--skip-seed`.
+`technician-day.sh` options: `--tech 1|2`, `--device`, `--app`, `--out-root`, `--env-file`, `--skip-seed`, `--no-video`.
+
+Exploratory checklist: [`docs/qa/app-tecnico.md`](../../docs/qa/app-tecnico.md). Exploratory prompt: [`docs/qa/exploratory-prompt.md`](../../docs/qa/exploratory-prompt.md).
 
 ## Where things live
 

@@ -1,0 +1,53 @@
+# Settings → language en/es → back to Jobs. Params: OUT
+appId: social.aga.cadenza
+---
+- tapOn:
+    id: "tech-tab-settings"
+- extendedWaitUntil:
+    visible:
+      id: "tech-settings-screen"
+    timeout: 20000
+- takeScreenshot: 06-settings
+
+- tapOn:
+    id: "settings-language"
+- extendedWaitUntil:
+    visible:
+      id: "tech-language-screen"
+    timeout: 15000
+- takeScreenshot: 06-language
+
+- tapOn:
+    id: "language-option-es"
+- waitForAnimationToEnd
+- takeScreenshot: 06-language-es
+
+- tapOn:
+    id: "language-option-en"
+- waitForAnimationToEnd
+- takeScreenshot: 06-language-en
+
+# Navigate back to settings via the stack header (Expo uses accessibility id BackButton)
+- runFlow:
+    when:
+      visible:
+        id: "BackButton"
+    commands:
+      - tapOn:
+          id: "BackButton"
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Settings.*"
+    commands:
+      - tapOn: ".*Settings.*"
+    optional: true
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible:
+      id: "tech-settings-screen"
+    timeout: 20000
+- takeScreenshot: 06-settings-done
+
+# Stay on Settings for 07-logout (do not require Jobs tab here)

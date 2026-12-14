@@ -1,0 +1,16 @@
+# Sign out from Settings and land on login. Params: OUT
+appId: social.aga.cadenza
+---
+- tapOn:
+    id: "tech-tab-settings"
+- extendedWaitUntil:
+    visible:
+      id: "tech-settings-screen"
+    timeout: 20000
+- tapOn:
+    id: "settings-logout"
+- extendedWaitUntil:
+    visible:
+      id: "login-email"
+    timeout: 30000
+- takeScreenshot: 07-logged-out

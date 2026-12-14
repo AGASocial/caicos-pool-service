@@ -153,7 +153,7 @@ export default function SettingsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={styles.center} testID="tech-settings-loading">
         <Text style={{ color: c.text }}>{t('common.loading')}</Text>
       </View>
     );
@@ -162,7 +162,7 @@ export default function SettingsScreen() {
   const profileSummary = fullName.trim() || t('common.technician');
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} testID="tech-settings-screen">
       <View style={styles.profileHeader}>
         <View style={styles.avatarOuter}>
           {userId ? (
@@ -187,7 +187,11 @@ export default function SettingsScreen() {
 
       <View style={styles.content}>
         <View style={styles.sectionCard}>
-          <Pressable style={styles.menuItem} onPress={() => router.push('/(app)/personal-information')}>
+          <Pressable
+            style={styles.menuItem}
+            onPress={() => router.push('/(app)/personal-information')}
+            testID="settings-personal-information"
+          >
             <View style={styles.menuItemLeft}>
               <View style={styles.menuIcon}>
                 <Text style={styles.menuIconText}>P</Text>
@@ -204,6 +208,7 @@ export default function SettingsScreen() {
           <Pressable
             style={styles.menuItem}
             onPress={() => router.push('/(app)/password-security')}
+            testID="settings-password-security"
           >
             <View style={styles.menuItemLeft}>
               <View style={styles.menuIcon}>
@@ -213,7 +218,11 @@ export default function SettingsScreen() {
             </View>
             <Text style={styles.menuChevron}>{'>'}</Text>
           </Pressable>
-          <Pressable style={styles.menuItem} onPress={() => router.push('/(app)/language')}>
+          <Pressable
+            style={styles.menuItem}
+            onPress={() => router.push('/(app)/language')}
+            testID="settings-language"
+          >
             <View style={styles.menuItemLeft}>
               <View style={styles.menuIcon}>
                 <Text style={styles.menuIconText}>L</Text>
@@ -225,7 +234,11 @@ export default function SettingsScreen() {
               <Text style={styles.menuChevron}>{'>'}</Text>
             </View>
           </Pressable>
-          <Pressable style={[styles.menuItem, styles.menuItemLast]} onPress={() => router.push('/(app)/notifications')}>
+          <Pressable
+            style={[styles.menuItem, styles.menuItemLast]}
+            onPress={() => router.push('/(app)/notifications')}
+            testID="settings-notifications"
+          >
             <View style={styles.menuItemLeft}>
               <View style={styles.menuIcon}>
                 <Text style={styles.menuIconText}>N</Text>
@@ -238,7 +251,7 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.actions}>
-          <Pressable style={styles.logoutBtn} onPress={handleSignOut}>
+          <Pressable style={styles.logoutBtn} onPress={handleSignOut} testID="settings-logout">
             <Text style={styles.logoutBtnText}>{t('settings.logout')}</Text>
           </Pressable>
         </View>

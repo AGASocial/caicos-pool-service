@@ -289,7 +289,7 @@ export default function LoginScreen() {
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, styles.fieldLabelInline]}>{t('auth.password')}</Text>
                 <Link href="/(auth)/forgot-password" asChild>
-                  <Pressable hitSlop={8}>
+                  <Pressable hitSlop={8} testID="login-forgot-password">
                     <Text style={styles.forgotLink}>{t('auth.forgotPassword')}</Text>
                   </Pressable>
                 </Link>

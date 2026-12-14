@@ -53,6 +53,16 @@ if [[ "$BUILD_ONLY" -eq 1 ]]; then
   exit 0
 fi
 
+# KAN-68: refuse submit unless the last local Maestro suite passed.
+GATE="$ROOT/scripts/sim-company/check-maestro-gate.sh"
+if [[ -x "$GATE" ]] || [[ -f "$GATE" ]]; then
+  echo "Checking Maestro release gate…"
+  bash "$GATE"
+else
+  echo "Error: Maestro gate script missing: $GATE" >&2
+  exit 1
+fi
+
 echo "Submitting latest build to App Store Connect..."
 eas submit --platform ios --profile production --latest --non-interactive
 
