@@ -88,6 +88,17 @@ function CadenzaTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           }
         };
 
+        const tabTestId =
+          route.name === 'index'
+            ? 'tech-tab-jobs'
+            : route.name === 'calendar'
+              ? 'tech-tab-calendar'
+              : route.name === 'properties'
+                ? 'tech-tab-properties'
+                : route.name === 'settings'
+                  ? 'tech-tab-settings'
+                  : `tech-tab-${route.name}`;
+
         return (
           <Pressable
             key={route.key}
@@ -95,6 +106,7 @@ function CadenzaTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             accessibilityState={focused ? { selected: true } : {}}
             onPress={onPress}
             style={styles.tabItem}
+            testID={tabTestId}
           >
             {options.tabBarIcon?.({ focused, color, size: 22 })}
             <Text style={[styles.tabLabel, { color }]}>{label}</Text>

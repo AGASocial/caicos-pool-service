@@ -1251,34 +1251,49 @@ export default function JobDetailScreen() {
                 </Pressable>
               </View>
               {pendingOverlay != null && (
-                <PhotoWithOverlay
-                  uri={pendingOverlay.uri}
-                  width={pendingOverlay.width}
-                  height={pendingOverlay.height}
-                  overlay={pendingOverlay.overlay}
-                  onCaptured={(uri) => {
-                    setPhotos((prev) => [...prev, { uri }]);
-                    setPendingOverlay(null);
-                  }}
-                  onError={() => {
-                    setPhotos((prev) => [...prev, { uri: pendingOverlay.uri }]);
-                    setPendingOverlay(null);
-                  }}
-                />
+                <View
+                  testID="job-photo-overlay-pending"
+                  accessible
+                  accessibilityLabel={`overlay:${pendingOverlay.overlay.timestamp}|lines:${pendingOverlay.overlay.addressLines.length}`}
+                >
+                  <PhotoWithOverlay
+                    uri={pendingOverlay.uri}
+                    width={pendingOverlay.width}
+                    height={pendingOverlay.height}
+                    overlay={pendingOverlay.overlay}
+                    onCaptured={(uri) => {
+                      setPhotos((prev) => [...prev, { uri }]);
+                      setPendingOverlay(null);
+                    }}
+                    onError={() => {
+                      setPhotos((prev) => [...prev, { uri: pendingOverlay.uri }]);
+                      setPendingOverlay(null);
+                    }}
+                  />
+                </View>
               )}
               {photos.length > 0 && (
-                <ScrollView horizontal style={styles.photoThumbs} contentContainerStyle={styles.photoThumbsContent}>
-                  {photos.map((photo, index) => (
-                    <View key={photo.id ?? `new-${index}`} style={styles.thumbWrap}>
-                      <Pressable onPress={() => setPhotoFullScreenIndex(index)}>
-                        <Image source={{ uri: photo.uri }} style={styles.thumb} />
-                      </Pressable>
-                      <Pressable style={styles.removeThumb} onPress={() => confirmRemovePhoto(index)}>
-                        <Text style={styles.removeThumbText}>{'\u00d7'}</Text>
-                      </Pressable>
-                    </View>
-                  ))}
-                </ScrollView>
+                <View
+                  testID="job-photos-count"
+                  accessible
+                  accessibilityLabel={`photos:${photos.length}`}
+                >
+                  <Text style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}>
+                    {photos.length}
+                  </Text>
+                  <ScrollView horizontal style={styles.photoThumbs} contentContainerStyle={styles.photoThumbsContent}>
+                    {photos.map((photo, index) => (
+                      <View key={photo.id ?? `new-${index}`} style={styles.thumbWrap} testID="job-photo-thumb">
+                        <Pressable onPress={() => setPhotoFullScreenIndex(index)}>
+                          <Image source={{ uri: photo.uri }} style={styles.thumb} />
+                        </Pressable>
+                        <Pressable style={styles.removeThumb} onPress={() => confirmRemovePhoto(index)}>
+                          <Text style={styles.removeThumbText}>{'\u00d7'}</Text>
+                        </Pressable>
+                      </View>
+                    ))}
+                  </ScrollView>
+                </View>
               )}
             </View>
 

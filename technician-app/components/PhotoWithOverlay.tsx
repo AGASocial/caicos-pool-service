@@ -57,6 +57,9 @@ export function PhotoWithOverlay({ uri, width, height, overlay, onCaptured, onEr
       ref={viewRef}
       style={[styles.container, { width: w, height: h }]}
       collapsable={false}
+      testID="photo-with-overlay"
+      accessible
+      accessibilityLabel={`photo-overlay:${overlay.timestamp}`}
     >
       <Image
         source={{ uri }}

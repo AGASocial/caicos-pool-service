@@ -273,7 +273,9 @@ export default function JobsScreen() {
   if (loading) {
     return (
       <View style={styles.center} testID="tech-jobs-screen">
-        <Text style={{ color: c.text }}>{t('common.loadingJobs')}</Text>
+        <Text style={{ color: c.text }} testID="tech-jobs-loading">
+          {t('common.loadingJobs')}
+        </Text>
       </View>
     );
   }
@@ -327,7 +329,11 @@ export default function JobsScreen() {
           </View>
         </>
       }
-      ListEmptyComponent={<Text style={styles.empty}>{t('jobs.noJobsToday')}</Text>}
+      ListEmptyComponent={
+        <Text style={styles.empty} testID="tech-jobs-empty">
+          {t('jobs.noJobsToday')}
+        </Text>
+      }
       ListFooterComponent={
         overdueJobs.length > 0 ? (
           <View style={styles.overdueSection}>

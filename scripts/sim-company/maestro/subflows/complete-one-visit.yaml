@@ -30,6 +30,15 @@ appId: social.aga.cadenza
       - tapOn:
           id: "job-on-my-way"
       - takeScreenshot: visit-${output.visit}-on-my-way
+      # GPS / en_route: status text or list badge when product shows it
+      - runFlow:
+          when:
+            visible:
+              id: "job-status"
+          commands:
+            - assertVisible:
+                id: "job-status"
+          optional: true
     optional: true
 
 - extendedWaitUntil:
@@ -75,6 +84,14 @@ appId: social.aga.cadenza
     visible:
       id: "tech-job-detail"
     timeout: 15000
+# Gallery path gate: at least one attached photo (accessibilityLabel photos:N).
+# Overlay burn-in is camera-only; see LIVE-CAMERA.md. Thumb testID is not always exposed.
+- extendedWaitUntil:
+    visible:
+      id: "job-photos-count"
+    timeout: 20000
+- assertVisible:
+    id: "job-photos-count"
 - takeScreenshot: visit-${output.visit}-photo
 
 # Checklist: visit extra, equipment status, water chemistry
@@ -127,7 +144,7 @@ appId: social.aga.cadenza
     timeout: 10000
 - takeScreenshot: visit-${output.visit}-checklist
 
-# Office note
+# Office note (avoid hideKeyboard — flaky with custom RN inputs on Simulator)
 - scrollUntilVisible:
     element:
       id: "job-notes"
@@ -136,7 +153,14 @@ appId: social.aga.cadenza
 - tapOn:
     id: "job-notes"
 - inputText: "QA Sim visit note — chemicals balanced, water clear."
-- hideKeyboard
+- pressKey: Enter
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Follow-up needed.*"
+    commands:
+      - tapOn: "Follow-up needed.*"
+    optional: true
 - takeScreenshot: visit-${output.visit}-notes
 
 # Voice note: hold-to-record is flaky on Simulator mic; attempt briefly, then continue
@@ -175,18 +199,12 @@ appId: social.aga.cadenza
 - tapOn:
     id: "job-complete"
 - takeScreenshot: visit-${output.visit}-completing
-# If the save was rejected (photo / validation), the error banner is at the top of the screen.
+# Real save errors: still on job detail with the error banner (not the jobs list).
 - runFlow:
     when:
       visible:
-        id: "job-complete"
+        id: "job-action-error"
     commands:
-      - scrollUntilVisible:
-          element:
-            id: "job-action-error"
-          direction: UP
-          timeout: 5000
-          optional: true
       - takeScreenshot: visit-${output.visit}-save-error
     optional: true
 

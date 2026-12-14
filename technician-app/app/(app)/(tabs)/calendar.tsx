@@ -232,7 +232,7 @@ export default function CalendarScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} testID="tech-calendar-screen">
       {/* Week navigation */}
       <View style={styles.weekNav}>
         <Pressable style={styles.weekNavArrow} onPress={goToPrevWeek}>

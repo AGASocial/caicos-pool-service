@@ -9,13 +9,14 @@ MAESTRO_DIR="$SIM_DIR/maestro"
 ASSETS_DIR="$SIM_DIR/assets"
 BUNDLE_ID="social.aga.cadenza"
 DEFAULT_ENV="${HOME}/.cadenza-sim/qa-sim.env"
-DEFAULT_DEVICE="iPhone 17 Pro"
+DEFAULT_DEVICE="iPhone 17 Pro Max"
 
 TECH_N=1
 DEVICE="$DEFAULT_DEVICE"
 APP_PATH=""
 OUT_ROOT=""
 SKIP_SEED=0
+NO_VIDEO=0
 ENV_FILE="$DEFAULT_ENV"
 
 usage() {
@@ -23,11 +24,12 @@ usage() {
 Usage: scripts/sim-company/technician-day.sh [options]
 
   --tech 1|2          Technician account (default 1)
-  --device NAME       Simulator device name (default "iPhone 17 Pro")
+  --device NAME       Simulator device name (default "iPhone 17 Pro Max")
   --app PATH          Path to social.aga.cadenza .app
   --out-root DIR      Output root (default QA_SIM_OUTPUT_ROOT or ~/cadenza-sim-runs)
   --env-file PATH     Credentials file (default ~/.cadenza-sim/qa-sim.env)
   --skip-seed         Do not run seed --today --reset-today
+  --no-video          Skip simctl screen recording (screenshots + JUnit only)
   -h, --help          Show help
 EOF
 }
@@ -40,6 +42,7 @@ while [[ $# -gt 0 ]]; do
     --out-root) OUT_ROOT="${2:?}"; shift 2 ;;
     --env-file) ENV_FILE="${2:?}"; shift 2 ;;
     --skip-seed) SKIP_SEED=1; shift ;;
+    --no-video) NO_VIDEO=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -203,7 +206,16 @@ fi
 
 STATE="$(xcrun simctl list devices | grep "$UDID" | grep -oE '\((Booted|Shutdown|Shutting Down)\)' | tr -d '()' || true)"
 if [[ "$STATE" != "Booted" ]]; then
-  open -a Simulator || true
+  # Prefer Simulator.app next to the selected DEVELOPER_DIR (Xcode on external volumes).
+  SIM_APP="${DEVELOPER_DIR%/Contents/Developer}/Contents/Developer/Applications/Simulator.app"
+  if [[ ! -d "$SIM_APP" ]]; then
+    SIM_APP="/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app"
+  fi
+  if [[ -d "$SIM_APP" ]]; then
+    open "$SIM_APP" || true
+  else
+    open -a Simulator 2>/dev/null || true
+  fi
   xcrun simctl boot "$UDID" 2>/dev/null || true
   # wait until booted
   for _ in $(seq 1 60); do
@@ -218,9 +230,13 @@ echo "  udid: $UDID"
 
 # Privacy grants (idempotent)
 xcrun simctl privacy "$UDID" grant photos "$BUNDLE_ID" 2>/dev/null || true
+xcrun simctl privacy "$UDID" grant camera "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl privacy "$UDID" grant location "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl privacy "$UDID" grant location-always "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl privacy "$UDID" grant microphone "$BUNDLE_ID" 2>/dev/null || true
+
+# Simulated GPS (Providenciales-ish fictional coords for stamp / distance — QA Sim only)
+xcrun simctl location "$UDID" set 21.7730,-72.2659 2>/dev/null || true
 
 # Clean install
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2>/dev/null || true
@@ -231,8 +247,8 @@ for img in "$ASSETS_DIR"/*.jpg; do
   with_timeout 60 xcrun simctl addmedia "$UDID" "$img" || echo "  warning: addmedia timed out for $(basename "$img")"
 done
 
-# Start screen recording (SIGINT to finalize)
-RECORDING="$OUT/recording.mp4"
+# Optional screen recording (default on; --no-video for screenshot/JUnit-only runs)
+RECORDING=""
 REC_PID=""
 cleanup_recording() {
   if [[ -n "${REC_PID:-}" ]] && kill -0 "$REC_PID" 2>/dev/null; then
@@ -242,9 +258,14 @@ cleanup_recording() {
 }
 trap cleanup_recording EXIT
 
-xcrun simctl io "$UDID" recordVideo --codec h264 "$RECORDING" &
-REC_PID=$!
-sleep 1
+if [[ "$NO_VIDEO" -eq 0 ]]; then
+  RECORDING="$OUT/recording.mp4"
+  xcrun simctl io "$UDID" recordVideo --codec h264 "$RECORDING" &
+  REC_PID=$!
+  sleep 1
+else
+  echo "Skipping video (--no-video)"
+fi
 
 # Maestro
 MAESTRO_BIN="${MAESTRO_BIN:-}"
@@ -367,6 +388,30 @@ for ok, name, t in rows:
 lines += ['', f'Tests: {tests}, failures: {failures}, errors: {errors}, skipped: {skipped}', '']
 open(summary, 'w').write('\n'.join(lines))
 print(f'Wrote {summary}')
+PY
+
+# Last-run marker for the App Store submit gate wrapper (no secrets).
+MARKER_DIR="${QA_SIM_LAST_RUN_DIR:-$OUT_ROOT}"
+mkdir -p "$MARKER_DIR"
+MARKER="$MARKER_DIR/last-maestro-run.json"
+PASS_FLAG=0
+if [[ "$MAESTRO_STATUS" -eq 0 ]]; then PASS_FLAG=1; fi
+python3 - "$MARKER" "$OUT" "$JUNIT_OUT" "$PASS_FLAG" "$MAESTRO_STATUS" "$STAMP" <<'PY'
+import json, sys, os, time
+marker, out, junit, passed, status, stamp = sys.argv[1:7]
+payload = {
+    "passed": passed == "1",
+    "exitStatus": int(status),
+    "finishedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    "runDir": out,
+    "junit": junit if os.path.isfile(junit) else None,
+    "stamp": stamp,
+    "suite": "scripts/sim-company/maestro/suite.yaml",
+}
+with open(marker, "w") as f:
+    json.dump(payload, f, indent=2)
+    f.write("\n")
+print(f"Wrote {marker}")
 PY
 
 echo "Done. Summary: $OUT/summary.md"
