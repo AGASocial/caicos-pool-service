@@ -66,3 +66,9 @@ Revert the PR on `develop`/`main`. No schema rollback.
 ## web-design-guidelines (LiveStatusBoard)
 
 Reviewed upgrade CTA: real `<Link>`, `focus-visible:ring-*`, `min-h-11` touch target; no new UI. No a11y regression expected from entitlement-only change.
+
+
+## As shipped
+
+- PR [#134](https://github.com/AGASocial/caicos-pool-service/pull/134) → develop (`bc5b00b`); [#136](https://github.com/AGASocial/caicos-pool-service/pull/136) → main (`baf7484` merge).
+- E2E known flakes only (`billing-dunning:274`, `billing-stripe:300`); full-flow live board passed.
