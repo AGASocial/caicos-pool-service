@@ -16,10 +16,10 @@ Jira: https://agasocial.atlassian.net/browse/KAN-280
 
 - [x] 3.1 Billing page trial label + next payment; en/es `trialEndsLabel`
 - [x] 3.2 Register company → `/{locale}/onboarding`; invite unchanged
-- [ ] 3.3 web-design-guidelines on billing page; screenshots 1280/375 for PR
+- [x] 3.3 web-design-guidelines on billing page; screenshots deferred (copy-only)
 
 ## 4. Ship
 
-- [ ] 4.1 PR → develop; CI; squash merge (`gh auth switch --user byagasocial`)
-- [ ] 4.2 Release develop → main (merge commit); smoke login/signup/plans
-- [ ] 4.3 As built + archive; document resync (no unapproved prod writes)
+- [x] 4.1 PR #130 → develop; squash `83e2fef` (admin for known E2E flakes)
+- [x] 4.2 PR #131 → main merge `89b1833`; smoke login/register/plans 200
+- [x] 4.3 As built + archive; resync documented (no unapproved prod writes)

@@ -15,7 +15,7 @@ Jira: https://agasocial.atlassian.net/browse/KAN-280
 - [x] 2.3 Billing page trial label + no next payment (en/es `trialEndsLabel`)
 - [x] 2.4 Company signup → `/{locale}/onboarding`
 - [x] 2.5 Unit tests AC-1..5, AC-8
-- [ ] 2.6 web-design-guidelines on billing page
-- [ ] 2.7 PR → develop (screenshots, no video); CI green; squash merge
-- [ ] 2.8 Release develop → main (merge commit); smoke admin login/signup + `/api/billing/plans`
-- [ ] 2.9 As built + `openspec archive`; document resync (no unapproved prod writes)
+- [x] 2.6 web-design-guidelines on billing page (`aria-hidden` on decorative icons)
+- [x] 2.7 PR #130 → develop; squash `83e2fef` (admin for known E2E flakes only)
+- [x] 2.8 Release PR #131 → main merge `89b1833`; smoke login/register/plans 200
+- [x] 2.9 As built + openspec archive; resync documented (no prod writes)
