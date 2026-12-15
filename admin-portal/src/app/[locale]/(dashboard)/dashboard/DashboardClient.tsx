@@ -11,6 +11,7 @@ import type { DashboardIssueJob, DashboardJob } from '@/lib/server-data';
 import { NoAssignedRoute } from '@/components/NoAssignedRoute';
 import { LiveStatusBoard } from '@/components/dashboard/LiveStatusBoard';
 import { TechnicianMap } from '@/components/dashboard/TechnicianMap';
+import { SetupProgressCard } from '@/components/dashboard/SetupProgressCard';
 
 type DashboardStats = {
   totalJobs: number;
@@ -155,6 +156,8 @@ export default function DashboardClient({
   return (
     <div className="flex-1 space-y-8">
       <PageHeader title={t('dashboard')} description={t('dashboardOverview')} />
+
+      {!isTechnicianView && <SetupProgressCard />}
 
       <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
         {statCards.map((item, i) => (

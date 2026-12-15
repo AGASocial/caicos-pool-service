@@ -182,6 +182,8 @@ No DB schema change.
 
 ## As built
 
-- **What shipped:** _(filled after merge)_
-- **PR:** …
+- **What shipped:** Stripe card errors → PaymentGatewayError CARD_DECLINED; POST/PATCH payment-methods return 422 + declineCode; AddPaymentMethodForm EN/ES map; subscription.default_payment_method on attach; orphan detach on setDefault decline.
+- **PR:** https://github.com/AGASocial/caicos-pool-service/pull/135 (squash `922b20c` on develop)
+- **Release:** https://github.com/AGASocial/caicos-pool-service/pull/139 (pending/main)
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-283
+- **Delta:** Open questions applied (422, subscription default, detach orphan). Resume soft-fail unchanged.
