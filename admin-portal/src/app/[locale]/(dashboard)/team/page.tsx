@@ -10,6 +10,12 @@ import { UserPlus, Users, Copy, Check, Link2, AlertTriangle, Wallet } from 'luci
 import { Switch } from '@/components/ui/switch';
 import { useTeam, useSetTeamMemberActive, useSeats, type TeamMember } from '@/lib/team';
 import { usePendingInvites, buildInviteRegisterUrl, type InviteCode } from '@/lib/invite-codes';
+import {
+  formatInviteExpiry,
+  INVITE_ROLE_TRANSLATION_KEYS,
+  normalizeInviteRole,
+  type InviteRoleKey,
+} from '@/lib/invite-display';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -19,22 +25,15 @@ import { useIsReadOnly } from '@/lib/company-access-queries';
 import { PageHeader } from '@/components/ui/page-header';
 
 /** Roles that can appear as team cards. Matches invite/API roles. */
-type RoleKey = 'technician' | 'admin' | 'operations';
+type RoleKey = InviteRoleKey;
 
 /** Order of role cards on the page. Change this array to reorder cards. */
 const ROLE_CARD_ORDER: RoleKey[] = ['admin', 'operations', 'technician'];
 
-const ROLE_TRANSLATION_KEYS: Record<RoleKey, string> = {
-  admin: 'roleAdmin',
-  operations: 'roleOperations',
-  technician: 'roleTechnician',
-};
+const ROLE_TRANSLATION_KEYS = INVITE_ROLE_TRANSLATION_KEYS;
 
 function normalizeRole(role: string | undefined): RoleKey {
-  if (!role) return 'technician';
-  const r = role.toLowerCase();
-  if (r === 'admin' || r === 'operations') return r;
-  return 'technician';
+  return normalizeInviteRole(role);
 }
 
 function groupByRole(teamMembers: TeamMember[]): Record<RoleKey, TeamMember[]> {
@@ -52,6 +51,7 @@ function groupByRole(teamMembers: TeamMember[]): Record<RoleKey, TeamMember[]> {
 
 function PendingInvitationsCard({ invites }: { invites: InviteCode[] }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   function copyInviteLink(code: string) {
@@ -84,7 +84,7 @@ function PendingInvitationsCard({ invites }: { invites: InviteCode[] }) {
                     ({t('pending')})
                   </span>
                   <p className="text-sm text-muted-foreground mt-0.5">
-                    {t('expiresAt')}: {new Date(invite.expires_at).toLocaleDateString()}
+                    {t('expiresAt')}: {formatInviteExpiry(invite.expires_at, locale)}
                   </p>
                 </div>
                 <Button
