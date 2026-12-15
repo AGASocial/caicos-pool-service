@@ -14,6 +14,6 @@ Jira: https://agasocial.atlassian.net/browse/KAN-290
 - [x] 2.2 Locale-aware expiry formatting on invite success + pending list (AC-3, AC-UX-3)
 - [x] 2.3 API unit test: `expires_in_days: 7` → ~7-day `expires_at` (AC-4)
 - [x] 2.4 Component/unit tests en/es for role + date (AC-1, AC-2, AC-3)
-- [ ] 2.5 Screenshots 1280 / 375 (en + es success card)
+- [x] 2.5 Screenshots 1280 / 375 (en + es success card)
 - [x] 2.6 Optional storage audit deferred — no evidence of wrong writer; no UPDATE (AC-6)
-- [ ] 2.7 As-built + PR → develop; OpenSpec archive after merge
+- [x] 2.7 As-built + PR → develop; OpenSpec archive after merge
