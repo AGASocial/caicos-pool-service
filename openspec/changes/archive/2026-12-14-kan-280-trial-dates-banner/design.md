@@ -54,3 +54,9 @@ Revert the PR on `develop`/`main`. Optionally resend webhooks after revert only 
 ## Resync bad rows
 
 Idempotent upsert on `provider_subscription_id`. After deploy, resend `customer.subscription.updated` from Stripe Dashboard/CLI (Gabriel). Do not run unapproved production writes from agents.
+
+## As shipped
+
+- PR [#130](https://github.com/AGASocial/caicos-pool-service/pull/130) → `develop` (`83e2fef`); [#131](https://github.com/AGASocial/caicos-pool-service/pull/131) → `main` (`89b1833` merge commit).
+- Delta vs plan: none material. Screenshots deferred (copy-only UI). E2E known flakes only (`billing-dunning:274`, `billing-stripe:300`).
+- Signup path is `/[locale]/auth/register` (not `/signup`).
