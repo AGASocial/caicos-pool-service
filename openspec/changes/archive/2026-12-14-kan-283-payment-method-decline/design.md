@@ -27,3 +27,8 @@ Revert the PR. No schema rollback.
 ## web-design-guidelines
 
 AddPaymentMethodForm: labeled card field (`sr-only` + `htmlFor`), `min-h-11` submit, toast for async errors. No new layout.
+
+
+## As shipped
+
+- PR [#135](https://github.com/AGASocial/caicos-pool-service/pull/135) → develop (`922b20c`); release [#139](https://github.com/AGASocial/caicos-pool-service/pull/139).
