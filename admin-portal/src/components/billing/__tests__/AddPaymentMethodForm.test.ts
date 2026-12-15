@@ -6,8 +6,8 @@ import { mapPaymentMethodApiError } from '../AddPaymentMethodForm';
 import en from '../../../../messages/en.json';
 import es from '../../../../messages/es.json';
 
-const tEn = (key: string) => (en as Record<string, string>)[key] ?? key;
-const tEs = (key: string) => (es as Record<string, string>)[key] ?? key;
+const tEn = (key: string) => (en as unknown as Record<string, string>)[key] ?? key;
+const tEs = (key: string) => (es as unknown as Record<string, string>)[key] ?? key;
 
 describe('mapPaymentMethodApiError (KAN-283 AC-5)', () => {
   it('maps CARD_DECLINED + insufficient_funds to friendly EN', () => {
