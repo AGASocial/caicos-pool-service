@@ -13,7 +13,30 @@ import {
   errorResponse,
   successResponse,
 } from '@/lib/billing/server';
-import type { AttachPaymentMethodRequest } from '@/lib/billing';
+import { BillingError, type AttachPaymentMethodRequest } from '@/lib/billing';
+import { CARD_DECLINED_CODE } from '@/lib/billing/stripe-card-errors';
+
+function mapAttachError(error: unknown, fallback: string) {
+  if (error instanceof BillingError && error.code === CARD_DECLINED_CODE) {
+    return errorResponse(error.message, 422, {
+      code: CARD_DECLINED_CODE,
+      ...(error.declineCode ? { declineCode: error.declineCode } : {}),
+    });
+  }
+  if (error instanceof BillingError) {
+    const status =
+      error.code === 'PAYMENT_METHOD_NOT_FOUND'
+        ? 404
+        : error.code === 'PAYMENT_METHOD_UNSUPPORTED'
+          ? 400
+          : 500;
+    return errorResponse(error.message, status, { code: error.code });
+  }
+  return errorResponse(
+    error instanceof Error ? error.message : fallback,
+    500,
+  );
+}
 
 export async function GET() {
   try {
@@ -62,10 +85,7 @@ export async function POST(request: NextRequest) {
     return successResponse(result, 201);
   } catch (error) {
     console.error('Error attaching payment method:', error);
-    return errorResponse(
-      error instanceof Error ? error.message : 'Failed to attach payment method',
-      500
-    );
+    return mapAttachError(error, 'Failed to attach payment method');
   }
 }
 
@@ -89,10 +109,7 @@ export async function PATCH(request: NextRequest) {
     return successResponse({ success: true });
   } catch (error) {
     console.error('Error setting default payment method:', error);
-    return errorResponse(
-      error instanceof Error ? error.message : 'Failed to set default payment method',
-      500
-    );
+    return mapAttachError(error, 'Failed to set default payment method');
   }
 }
 

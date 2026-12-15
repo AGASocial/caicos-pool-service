@@ -276,7 +276,8 @@ export class BillingError extends Error {
   constructor(
     message: string,
     public code: string,
-    public provider?: PaymentProvider
+    public provider?: PaymentProvider,
+    public declineCode?: string,
   ) {
     super(message);
     this.name = 'BillingError';
@@ -284,8 +285,13 @@ export class BillingError extends Error {
 }
 
 export class PaymentGatewayError extends BillingError {
-  constructor(message: string, provider: PaymentProvider, code = 'GATEWAY_ERROR') {
-    super(message, code, provider);
+  constructor(
+    message: string,
+    provider: PaymentProvider,
+    code = 'GATEWAY_ERROR',
+    declineCode?: string,
+  ) {
+    super(message, code, provider, declineCode);
     this.name = 'PaymentGatewayError';
   }
 }

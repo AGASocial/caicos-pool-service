@@ -1,0 +1,141 @@
+
+> cadenza-app@1.0.0 test
+> jest --testPathPatterns=stripe-card-errors|route-decline|AddPaymentMethodForm.test --no-coverage
+
+(node:87422) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/app/api/billing/payment-methods/__tests__/route-decline.test.ts
+  ● Console
+
+    console.error
+      Error attaching payment method: PaymentGatewayError: Your card was declined.
+          at Object.<anonymous> (/Users/gabrielvega/wt/kan-283/admin-portal/src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:55:7)
+          at Promise.finally.completed (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1557:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1497:10)
+          at _callCircusTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1007:40)
+          at _runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:947:3)
+          at /Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:849:7
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:862:11)
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:857:11)
+          at run (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:761:3)
+          at runAndTransformResultsToJestFormat (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1918:21)
+          at jestAdapter (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/runner.js:101:19)
+          at runTestInternal (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:275:16)
+          at runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:343:7) {
+        code: 'CARD_DECLINED',
+        provider: 'stripe',
+        declineCode: 'generic_decline'
+      }
+
+      85 |     return successResponse(result, 201);
+      86 |   } catch (error) {
+    > 87 |     console.error('Error attaching payment method:', error);
+         |             ^
+      88 |     return mapAttachError(error, 'Failed to attach payment method');
+      89 |   }
+      90 | }
+
+      at error (src/app/api/billing/payment-methods/route.ts:87:13)
+      at Object.<anonymous> (src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:63:17)
+
+    console.error
+      Error attaching payment method: PaymentGatewayError: Insufficient funds.
+          at Object.<anonymous> (/Users/gabrielvega/wt/kan-283/admin-portal/src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:73:7)
+          at Promise.finally.completed (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1557:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1497:10)
+          at _callCircusTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1007:40)
+          at _runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:947:3)
+          at /Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:849:7
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:862:11)
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:857:11)
+          at run (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:761:3)
+          at runAndTransformResultsToJestFormat (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1918:21)
+          at jestAdapter (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/runner.js:101:19)
+          at runTestInternal (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:275:16)
+          at runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:343:7) {
+        code: 'CARD_DECLINED',
+        provider: 'stripe',
+        declineCode: 'insufficient_funds'
+      }
+
+      85 |     return successResponse(result, 201);
+      86 |   } catch (error) {
+    > 87 |     console.error('Error attaching payment method:', error);
+         |             ^
+      88 |     return mapAttachError(error, 'Failed to attach payment method');
+      89 |   }
+      90 | }
+
+      at error (src/app/api/billing/payment-methods/route.ts:87:13)
+      at Object.<anonymous> (src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:81:17)
+
+    console.error
+      Error attaching payment method: Error: DB connection lost
+          at Object.<anonymous> (/Users/gabrielvega/wt/kan-283/admin-portal/src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:90:34)
+          at Promise.finally.completed (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1557:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1497:10)
+          at _callCircusTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1007:40)
+          at _runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:947:3)
+          at /Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:849:7
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:862:11)
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:857:11)
+          at run (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:761:3)
+          at runAndTransformResultsToJestFormat (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1918:21)
+          at jestAdapter (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/runner.js:101:19)
+          at runTestInternal (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:275:16)
+          at runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:343:7)
+
+      85 |     return successResponse(result, 201);
+      86 |   } catch (error) {
+    > 87 |     console.error('Error attaching payment method:', error);
+         |             ^
+      88 |     return mapAttachError(error, 'Failed to attach payment method');
+      89 |   }
+      90 | }
+
+      at error (src/app/api/billing/payment-methods/route.ts:87:13)
+      at Object.<anonymous> (src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:91:17)
+
+    console.error
+      Error attaching payment method: BillingError: Failed to save payment method
+          at Object.<anonymous> (/Users/gabrielvega/wt/kan-283/admin-portal/src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:97:7)
+          at Promise.finally.completed (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1557:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1497:10)
+          at _callCircusTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1007:40)
+          at _runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:947:3)
+          at /Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:849:7
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:862:11)
+          at _runTestsForDescribeBlock (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:857:11)
+          at run (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:761:3)
+          at runAndTransformResultsToJestFormat (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/jestAdapterInit.js:1918:21)
+          at jestAdapter (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-circus/build/runner.js:101:19)
+          at runTestInternal (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:275:16)
+          at runTest (/Users/gabrielvega/wt/kan-283/admin-portal/node_modules/jest-runner/build/index.js:343:7) {
+        code: 'SAVE_PAYMENT_METHOD_FAILED',
+        provider: undefined,
+        declineCode: undefined
+      }
+
+      85 |     return successResponse(result, 201);
+      86 |   } catch (error) {
+    > 87 |     console.error('Error attaching payment method:', error);
+         |             ^
+      88 |     return mapAttachError(error, 'Failed to attach payment method');
+      89 |   }
+      90 | }
+
+      at error (src/app/api/billing/payment-methods/route.ts:87:13)
+      at Object.<anonymous> (src/app/api/billing/payment-methods/__tests__/route-decline.test.ts:99:17)
+
+PASS src/components/billing/__tests__/AddPaymentMethodForm.test.ts
+PASS src/lib/billing/__tests__/stripe-card-errors.test.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       13 passed, 13 total
+Snapshots:   0 total
+Time:        0.295 s, estimated 1 s
+Ran all test suites matching stripe-card-errors|route-decline|AddPaymentMethodForm.test.

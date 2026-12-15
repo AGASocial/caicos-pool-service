@@ -91,11 +91,13 @@ export interface PaymentGateway {
   ): Promise<PaymentMethodToken>;
 
   /**
-   * Set a payment method as the default for a customer
+   * Set a payment method as the default for a customer.
+   * When `subscriptionId` is set (Stripe), also sets subscription.default_payment_method.
    */
   setDefaultPaymentMethod(
     customer: CustomerRef,
-    paymentMethodId: string
+    paymentMethodId: string,
+    subscriptionId?: string,
   ): Promise<void>;
 
   /**
