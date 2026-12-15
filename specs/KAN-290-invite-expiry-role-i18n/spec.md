@@ -193,4 +193,11 @@ Optional shared helper label format via `Intl` (no new keys).
 
 ## As built
 
-_(fill after implementation)_
+Shipped in PR https://github.com/AGASocial/caicos-pool-service/pull/144 (squash `f09b02c`); released to main via https://github.com/AGASocial/caicos-pool-service/pull/146 (merge `8f683a6`).
+
+- Shared helpers: `admin-portal/src/lib/invite-display.ts` (`formatInviteExpiry`, `inviteRoleTranslationKey`, `computeInviteExpiresAt`).
+- Invite success card + Team pending list use app locale + `month: 'short'`; role translated.
+- Tests: `invite-display.test.ts`, `invite-codes/__tests__/route.test.ts` (8 cases).
+- Screenshots: e2e-media `kan-290/`.
+- **Stored invitations:** No bulk rewrite. API day math confirmed correct in unit tests; no evidence of a writer bug for ~50-day offsets — reported `2/3/2027` attributed to locale-ambiguous display. Existing rows left unchanged.
+- OpenSpec archived to `openspec/specs/team-invitations`.

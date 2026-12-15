@@ -262,12 +262,23 @@ export default function NewJobPage() {
                 onChange={(e) => update('visit_kind_id', e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
                 required={dispatchMode}
+                aria-invalid={dispatchMode && visitReasons.length === 0 ? true : undefined}
+                aria-describedby={
+                  dispatchMode && visitReasons.length === 0 ? 'visit-kinds-empty' : undefined
+                }
               >
-                <option value="">{t('visitKindPlaceholder')}</option>
+                <option value="">
+                  {dispatchMode ? t('visitKindPlaceholderRequired') : t('visitKindPlaceholder')}
+                </option>
                 {visitReasons.map((r) => (
                   <option key={r.id} value={r.id}>{r.label}</option>
                 ))}
               </select>
+              {dispatchMode && visitReasons.length === 0 ? (
+                <p id="visit-kinds-empty" role="status" className="text-sm text-amber-800 dark:text-amber-200">
+                  {t('visitKindsEmpty')}
+                </p>
+              ) : null}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
