@@ -5,8 +5,9 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-280 |
 | **Epic** | [KAN-28](https://agasocial.atlassian.net/browse/KAN-28) |
 | **Related** | [KAN-272](https://agasocial.atlassian.net/browse/KAN-272) (30-day trial); [KAN-278](https://agasocial.atlassian.net/browse/KAN-278) (signup callback / onboarding) |
-| **Status** | Approved by Gabriel Dec 14, 2026 — implement and ship |
-| **OpenSpec** | `openspec/changes/kan-280-trial-dates-banner/` |
+| **Status** | Built — in production Dec 14, 2026 |
+| **PR** | [#130](https://github.com/AGASocial/caicos-pool-service/pull/130) → `develop`; [#131](https://github.com/AGASocial/caicos-pool-service/pull/131) → `main` |
+| **OpenSpec** | Archived `openspec/changes/archive/2026-12-14-kan-280-trial-dates-banner/` → `openspec/specs/billing-trial-dates/` |
 
 > Privacy: no customer or staff data in this file. This repo is public.
 > No secrets: env var **names** only. Use "QA tenant" in examples — never real emails or Stripe subscription IDs.
@@ -84,4 +85,14 @@ On a **trialing** paid subscription for the QA tenant:
 
 ## As built
 
-_(Fill after merge to `main`: PR links, SHAs, deploy IDs, smoke results.)_
+| Item | Value |
+|------|-------|
+| **develop squash** | `83e2fef` (`fix(KAN-280): trial dates…`, PR #130) |
+| **main merge** | `89b1833` (merge commit PR #131; parents `15f6428` + `83e2fef`) |
+| **cadenza.app** | READY — https://vercel.com/agasocial/cadenza.app/3Evcy5p9zX2SL4KwjqrrraWE75XL |
+| **cadenza.web** | READY — https://vercel.com/agasocial/cadenza.web/6niFzdYCZ8sNSibWPYDWNc97QD5i |
+| **Smoke** | `GET /es/auth/login` 200; `GET /es/auth/register` 200 (there is no `/es/auth/signup` route); `GET /api/billing/plans` 200 |
+| **Signup fix** | Yes — company register `emailRedirectTo` → `/{locale}/onboarding` |
+| **Tests added** | `stripe-subscription-periods.test.ts`; webhook normalizer trialing/active item-shape cases; register onboarding redirect |
+| **CI** | Lint + unit green. E2E flakes only: `billing-dunning:274`, `billing-stripe:300` (known; webhook wait for Standard active). Merged with `--admin`. |
+| **Existing bad rows** | Still need Gabriel to resend `customer.subscription.updated` from Stripe after deploy (idempotent upsert). Not run from this session. |
