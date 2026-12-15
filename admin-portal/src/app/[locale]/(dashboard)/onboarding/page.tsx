@@ -78,7 +78,7 @@ export default function OnboardingPage() {
           const error = await freeRes.json().catch(() => ({}));
           throw new Error(error.error || 'Failed to start Free plan');
         }
-        router.push('/dashboard');
+        router.push('/wizard');
         return;
       }
 
@@ -311,7 +311,7 @@ export default function OnboardingPage() {
                 const error = await freeRes.json().catch(() => ({}));
                 throw new Error(error.error || 'Failed to start Free plan');
               }
-              router.push('/dashboard');
+              router.push('/wizard');
             } catch (error) {
               console.error('Error starting Free plan:', error);
               toast.error(error instanceof Error ? error.message : t('billingError'));
