@@ -45,7 +45,7 @@ function parseOr(expr: string): Filter {
   return (row) => terms.some((t) => compare(row, t.col, t.op, t.raw));
 }
 
-class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
+class Builder implements PromiseLike<{ data: unknown; error: DbError | null; count: number | null }> {
   private filters: Filter[] = [];
   private orders: Array<{ col: string; asc: boolean }> = [];
   private limitN: number | null = null;
@@ -55,6 +55,8 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
   private patch: Row = {};
   private patchRows: Row[] | null = null;
   private single_: 'none' | 'maybe' | 'one' = 'none';
+  private wantCount = false;
+  private headOnly = false;
 
   constructor(
     private readonly table: string,
@@ -62,8 +64,10 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
     private readonly opts: FakeOptions,
   ) {}
 
-  select(columns = '*') {
+  select(columns = '*', opts?: { count?: 'exact' | null; head?: boolean }) {
     this.columns = columns;
+    this.wantCount = opts?.count === 'exact';
+    this.headOnly = opts?.head === true;
     return this;
   }
   update(patch: Row) {
@@ -185,12 +189,12 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
     return out;
   }
 
-  private run(): { data: unknown; error: DbError | null } {
+  private run(): { data: unknown; error: DbError | null; count: number | null } {
     if (this.opts.missingTables?.includes(this.table)) {
-      return { data: null, error: { code: '42P01', message: `relation "${this.table}" does not exist` } };
+      return { data: null, error: { code: '42P01', message: `relation "${this.table}" does not exist` }, count: null };
     }
     const missing = this.missingColumnError();
-    if (missing) return { data: null, error: missing };
+    if (missing) return { data: null, error: missing, count: null };
 
     const rows = this.db[this.table] ?? (this.db[this.table] = []);
 
@@ -211,6 +215,8 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
       return this.finish(matched);
     }
 
+    const totalMatched = matched.length;
+
     for (const { col, asc } of [...this.orders].reverse()) {
       matched = [...matched].sort((a, b) => {
         const av = String(a[col] ?? '');
@@ -220,22 +226,35 @@ class Builder implements PromiseLike<{ data: unknown; error: DbError | null }> {
     }
     if (this.rangeFrom != null) matched = matched.slice(this.rangeFrom);
     if (this.limitN != null) matched = matched.slice(0, this.limitN);
-    return this.finish(matched);
+    if (this.headOnly) {
+      return {
+        data: null,
+        error: null,
+        count: this.wantCount ? totalMatched : null,
+      };
+    }
+    return this.finish(matched, totalMatched);
   }
 
-  private finish(rows: Row[]): { data: unknown; error: DbError | null } {
+  private finish(
+    rows: Row[],
+    totalMatched?: number,
+  ): { data: unknown; error: DbError | null; count: number | null } {
     const projected = rows.map((row) => this.embed(row));
-    if (this.single_ === 'none') return { data: projected, error: null };
+    const count = this.wantCount ? (totalMatched ?? projected.length) : null;
+    if (this.single_ === 'none') return { data: projected, error: null, count };
     if (projected.length === 0) {
       return this.single_ === 'maybe'
-        ? { data: null, error: null }
-        : { data: null, error: { code: 'PGRST116', message: 'no rows' } };
+        ? { data: null, error: null, count }
+        : { data: null, error: { code: 'PGRST116', message: 'no rows' }, count };
     }
-    return { data: projected[0], error: null };
+    return { data: projected[0], error: null, count };
   }
 
-  then<R1 = { data: unknown; error: DbError | null }, R2 = never>(
-    onfulfilled?: ((value: { data: unknown; error: DbError | null }) => R1 | PromiseLike<R1>) | null,
+  then<R1 = { data: unknown; error: DbError | null; count: number | null }, R2 = never>(
+    onfulfilled?:
+      | ((value: { data: unknown; error: DbError | null; count: number | null }) => R1 | PromiseLike<R1>)
+      | null,
     onrejected?: ((reason: unknown) => R2 | PromiseLike<R2>) | null,
   ): PromiseLike<R1 | R2> {
     return Promise.resolve(this.run()).then(onfulfilled, onrejected);
