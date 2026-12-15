@@ -206,4 +206,11 @@ Default **catalog labels** (stored in DB, English — match original seed):
 
 ## As built
 
-_(fill after implementation)_
+Shipped in PR https://github.com/AGASocial/caicos-pool-service/pull/145 (squash `9d6a750`); released to main via https://github.com/AGASocial/caicos-pool-service/pull/149 (merge `faf720f`).
+
+- Code-only ensure: `admin-portal/src/lib/default-visit-reasons.ts` + `GET /api/visit-reasons` / form-data.
+- Empty UX: `visitKindsEmpty` + dispatch placeholder keys (en/es).
+- **No migration applied.** Optional trigger/backfill SQL remains in `specs/KAN-289-default-visit-reasons/plan.md` (REQUIERE APROBACIÓN DE GABRIEL).
+- Tests: `default-visit-reasons.test.ts`, visit-reasons route + i18n.
+- Screenshots: e2e-media `kan-289/`.
+- OpenSpec archived → `openspec/specs/visit-reasons`.
