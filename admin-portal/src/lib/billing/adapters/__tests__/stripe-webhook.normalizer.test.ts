@@ -234,7 +234,6 @@ describe('StripeWebhookNormalizer', () => {
               id: 'si_xxx',
               quantity: 1,
               price: { id: 'price_xxx' } as Stripe.Price,
-              // @ts-expect-error runtime field on item (new API)
               current_period_start: trialEnd,
               current_period_end: itemEnd,
             } as Stripe.SubscriptionItem,
@@ -274,7 +273,6 @@ describe('StripeWebhookNormalizer', () => {
               id: 'si_xxx',
               quantity: 1,
               price: { id: 'price_xxx' } as Stripe.Price,
-              // @ts-expect-error runtime field on item (new API)
               current_period_start: periodStart,
               current_period_end: periodEnd,
             } as Stripe.SubscriptionItem,
