@@ -523,16 +523,24 @@ export class BillingService {
       throw new BillingError('Payment method not found', 'PAYMENT_METHOD_NOT_FOUND');
     }
 
-    // Check if this is the default payment method and there's an active subscription
+    // Block removing the default PM while a paid-effective subscription exists
+    // (active | trialing | past_due — same rule as isPaidSubscriptionEffective).
     if (paymentMethod.is_default) {
-      const { data: activeSubscription } = await this.supabase
+      const { data: paidRows } = await this.supabase
         .from('cadenza_billing_subscriptions')
-        .select('id')
+        .select('id, plan_id, status, current_period_end')
         .eq('user_id', userId)
-        .eq('status', 'active')
-        .single();
+        .in('status', ['active', 'trialing', 'past_due']);
 
-      if (activeSubscription) {
+      const hasPaidEffective = (paidRows ?? []).some((row) =>
+        isPaidSubscriptionEffective({
+          planId: row.plan_id,
+          status: row.status,
+          currentPeriodEnd: row.current_period_end,
+        }),
+      );
+
+      if (hasPaidEffective) {
         throw new BillingError(
           'Cannot remove default payment method with active subscription',
           'CANNOT_REMOVE_DEFAULT'

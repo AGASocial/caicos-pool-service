@@ -1,0 +1,13 @@
+
+> cadenza-app@1.0.0 test
+> jest --testPathPatterns=plan-features/__tests__/route|detach-payment-method|LiveStatusBoard.component --no-coverage
+
+PASS src/components/dashboard/__tests__/LiveStatusBoard.component.test.tsx
+PASS src/lib/billing/__tests__/detach-payment-method.test.ts
+PASS src/app/api/billing/plan-features/__tests__/route.test.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       27 passed, 27 total
+Snapshots:   0 total
+Time:        0.44 s, estimated 1 s
+Ran all test suites matching plan-features/__tests__/route|detach-payment-method|LiveStatusBoard.component.

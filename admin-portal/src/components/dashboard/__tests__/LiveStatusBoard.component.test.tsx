@@ -98,6 +98,26 @@ describe('LiveStatusBoard component (KAN-64)', () => {
     expect(mockJobsCalls).toBe(0);
   });
 
+  it('KAN-282 AC-6: trialing Standard (plan-features board true) does not show upgrade copy', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve({
+        ok: true,
+        json: async () => ({
+          planId: 'plan_necessary_month',
+          features: { live_status_board: true },
+        }),
+      }),
+    );
+    mockJobsResults = [{ data: [job({ id: 'a' })], error: null }];
+
+    render(<LiveStatusBoard />);
+
+    expect(await screen.findByTestId('live-status-board')).toBeInTheDocument();
+    expect(screen.queryByText(enMessages.upgradeForLiveStatus)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Upgrade Now' })).not.toBeInTheDocument();
+    expect(await screen.findByText('QA Property A')).toBeInTheDocument();
+  });
+
   it('AC-7: plan-features failure shows error + Retry, never the board, and retry re-runs the check', async () => {
     fetchMock
       .mockImplementationOnce(() => Promise.resolve({ ok: false, status: 500, json: async () => ({}) }))
