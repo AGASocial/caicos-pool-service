@@ -190,3 +190,15 @@ Numbered ACs map to tests in `tasks.md`.
 ## Rollback (product)
 
 After implementation (not this docs branch): revert the PR; no schema rollback if no migration shipped. If an approved RPC was applied, run the rollback SQL in `plan.md`.
+
+
+## As built
+
+Shipped in PR https://github.com/AGASocial/caicos-pool-service/pull/147 (squash `5489d05`); released to main via https://github.com/AGASocial/caicos-pool-service/pull/150 (merge `4e084bf`).
+
+- Exact counts via `countJobsInRange` / `countJobsByStatus` (query-builder `count: 'exact'`); sample cap 25 with `truncated`.
+- Prompt honesty for partial lists; filters on technician/property/visit kind/status.
+- Accuracy tests in `ops-agent/__tests__/accuracy.test.ts`.
+- **No migration.** Optional RPC SQL remains in `specs/KAN-291-agent-accurate-queries/plan.md`.
+- OpenSpec archived → `openspec/specs/ops-agent-queries`.
+- Video: none (change not large enough).
