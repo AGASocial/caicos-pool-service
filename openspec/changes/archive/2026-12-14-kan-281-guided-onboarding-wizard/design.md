@@ -15,3 +15,7 @@ Jira: https://agasocial.atlassian.net/browse/KAN-281
 ## Rollback
 
 Revert PR. No schema rollback.
+
+## Archive
+
+Archived after merge of PR #138 / release #141.

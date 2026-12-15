@@ -220,9 +220,10 @@ If Gabriel insists on company city + timezone in step 1 → **REQUIERE APROBACI�
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Derived setup progress (`setup-progress.ts` + `GET /api/setup-progress`) with **no migration**; 4-step `/wizard` (company phone, invite tech via existing invite flow, property, route); `SetupProgressCard` on Hoy for empty companies only; post-checkout / Free → `/wizard`; EN/ES copy; unit tests per AC; e2e skeleton `e2e/setup-wizard.spec.ts`.
+- **PR:** https://github.com/AGASocial/caicos-pool-service/pull/138 (squash `bf64397` on develop)
+- **Release:** https://github.com/AGASocial/caicos-pool-service/pull/141 (merge `bc19c6a` on main)
+- **Video:** https://github.com/AGASocial/caicos-pool-service/raw/e2e-media/kan-281/kan-281-setup-wizard-demo.webm (demo; live QA video blocked — no local `QA_ADMIN_PASSWORD`)
+- **Migration:** **Not required** (progress derived). Not blocked.
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-281
-- **Notes / deltas from this spec:** …
+- **Delta vs plan:** Open questions applied as recommended (defer city/timezone; tech done = profile count; Free same wizard; grandfather empty-ops only; repurpose `/wizard`).
