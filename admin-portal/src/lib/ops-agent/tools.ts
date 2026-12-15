@@ -1,10 +1,7 @@
 /**
- * KAN-202 read-only tools. Each tool wraps the same server-side query helpers as the existing
- * API route it mirrors and runs on the caller's user-scoped Supabase client (JWT + RLS). There
- * are no write tools and nothing here imports the service-role client.
- *
- * Tools are plain `{ description, inputSchema, execute }` definitions so they can be unit tested
- * without the AI SDK and handed straight to `streamText({ tools })`.
+ * KAN-202 / KAN-291 read-only tools. Each tool wraps the same server-side query helpers as the
+ * existing API route it mirrors and runs on the caller's user-scoped Supabase client (JWT + RLS).
+ * Aggregates use exact counts; sample rows are capped and flagged with `truncated`.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -12,7 +9,7 @@ import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { hasEntitlement } from '@/lib/entitlements';
 import { filterByMinDays, parseMinDays } from '@/lib/follow-up-jobs';
 import { fetchOpenIssues, fetchPropertiesForIssues, OpenIssuesSchemaPendingError } from '@/lib/open-issues';
-import { fetchJobsInRange } from '@/lib/jobs-list';
+import { countJobsByStatus, countJobsInRange, fetchJobsInRange } from '@/lib/jobs-list';
 import { fetchDeliveryLogPage } from '@/lib/customer-reports/delivery-log-fetch';
 import { parseDeliveryLogQuery, STATUS_GROUPS } from '@/lib/customer-reports/delivery-log-query';
 import { fetchDashboardServerData } from '@/lib/server-data';
@@ -74,8 +71,11 @@ function slimJob(row: Record<string, unknown>) {
   };
 }
 
-function capRows<T>(rows: T[]): { rows: T[]; truncated: boolean } {
-  return { rows: rows.slice(0, MAX_TOOL_ROWS), truncated: rows.length > MAX_TOOL_ROWS };
+/** Accept real UUIDs and test fixture ids (non-empty strings). */
+function optionalId(value: string | undefined): string | undefined {
+  if (!value || typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 type ToolDef<S extends z.ZodTypeAny> = {
@@ -83,6 +83,16 @@ type ToolDef<S extends z.ZodTypeAny> = {
   inputSchema: S;
   execute: (input: z.infer<S>) => Promise<unknown>;
 };
+
+const jobFilterSchema = z.object({
+  technician_id: z.string().min(1).optional().describe('Filter by technician profile id.'),
+  property_id: z.string().min(1).optional().describe('Filter by property / pool id.'),
+  visit_kind_id: z.string().min(1).optional().describe('Filter by visit type id.'),
+  status: z
+    .enum(['pending', 'in_progress', 'completed', 'cancelled', 'skipped'])
+    .optional()
+    .describe('Filter to a single job status.'),
+});
 
 export function createOpsAgentTools(ctx: OpsAgentToolContext) {
   const supabase = ctx.client;
@@ -142,50 +152,86 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
   return {
     get_todays_jobs: define(
       'get_todays_jobs',
-      "List today's service jobs for the whole company (status, property, technician, route). Read-only.",
-      z.object({}),
-      async () => {
-        const jobs = await fetchJobsInRange(cadenza, ctx.companyId, {
+      "List today's service jobs for the company (status, property, technician, route). Returns total_count + by_status over the full filtered set, and up to 25 sample rows with truncated. Read-only.",
+      jobFilterSchema,
+      async (input) => {
+        const base = {
           dateFrom: ctx.today,
           dateTo: ctx.today,
-          limit: 200,
-        });
-        const byStatus: Record<string, number> = {};
-        for (const job of jobs) byStatus[String(job.status)] = (byStatus[String(job.status)] ?? 0) + 1;
-        const { rows, truncated } = capRows(jobs.map(slimJob));
+          technicianId: optionalId(input?.technician_id),
+          propertyId: optionalId(input?.property_id),
+          visitKindId: optionalId(input?.visit_kind_id),
+          statuses: input?.status ? [input.status] : undefined,
+        };
+        const [totalCount, byStatus, jobs] = await Promise.all([
+          countJobsInRange(cadenza, ctx.companyId, base),
+          countJobsByStatus(cadenza, ctx.companyId, base),
+          fetchJobsInRange(cadenza, ctx.companyId, { ...base, limit: MAX_TOOL_ROWS }),
+        ]);
+        const rows = jobs.map(slimJob);
+        const truncated = totalCount > rows.length;
         return {
-          result: { date: ctx.today, total: jobs.length, by_status: byStatus, jobs: rows, truncated },
-          summary: { date: ctx.today, total: jobs.length, by_status: byStatus },
+          result: {
+            date: ctx.today,
+            total: totalCount,
+            total_count: totalCount,
+            by_status: byStatus,
+            jobs: rows,
+            truncated,
+          },
+          summary: { date: ctx.today, total: totalCount, total_count: totalCount, by_status: byStatus, truncated },
         };
       },
     ),
 
     get_incomplete_visits: define(
       'get_incomplete_visits',
-      'List visits in a date range (default today) whose status is not completed or cancelled. Read-only.',
-      dateRangeSchema,
+      'List visits in a date range (default today) whose status is not completed or cancelled. Returns total_count over the full filtered set and up to 25 samples with truncated. Read-only.',
+      dateRangeSchema.merge(jobFilterSchema),
       async (input) => {
         const dateFrom = validDate(input?.date_from, ctx.today);
         const dateTo = validDate(input?.date_to, dateFrom);
-        const jobs = await fetchJobsInRange(cadenza, ctx.companyId, {
+        const base = {
           dateFrom,
           dateTo: dateTo < dateFrom ? dateFrom : dateTo,
           excludeStatuses: INCOMPLETE_EXCLUDED_STATUSES,
-          limit: 200,
-        });
-        const { rows, truncated } = capRows(jobs.map(slimJob));
+          technicianId: optionalId(input?.technician_id),
+          propertyId: optionalId(input?.property_id),
+          visitKindId: optionalId(input?.visit_kind_id),
+          statuses: input?.status ? [input.status] : undefined,
+        };
+        // status filter replaces exclude when set
+        const filters =
+          base.statuses != null
+            ? { ...base, excludeStatuses: undefined }
+            : base;
+        const [totalCount, jobs] = await Promise.all([
+          countJobsInRange(cadenza, ctx.companyId, filters),
+          fetchJobsInRange(cadenza, ctx.companyId, { ...filters, limit: MAX_TOOL_ROWS }),
+        ]);
+        const rows = jobs.map(slimJob);
+        const truncated = totalCount > rows.length;
         return {
-          result: { date_from: dateFrom, date_to: dateTo, total: jobs.length, visits: rows, truncated },
-          summary: { date_from: dateFrom, date_to: dateTo, total: jobs.length },
+          result: {
+            date_from: dateFrom,
+            date_to: dateTo,
+            total: totalCount,
+            total_count: totalCount,
+            visits: rows,
+            truncated,
+          },
+          summary: { date_from: dateFrom, date_to: dateTo, total: totalCount, total_count: totalCount, truncated },
         };
       },
     ),
 
     get_open_issues: define(
       'get_open_issues',
-      'List open issues (open follow-up reports and unresolved problem voice notes), oldest first, with days open. Read-only.',
+      'List open issues (open follow-up reports and unresolved problem voice notes), oldest first, with days open. Returns total_count and truncated when the list is capped. Read-only.',
       z.object({
         min_days: z.number().int().min(0).max(365).optional().describe('Only issues at least this many days old.'),
+        technician_id: z.string().min(1).optional(),
+        property_id: z.string().min(1).optional(),
       }),
       async (input) => {
         let issues;
@@ -197,12 +243,19 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
           }
           throw error;
         }
-        const filtered = filterByMinDays(issues, parseMinDays(input?.min_days ?? 0));
+        let filtered = filterByMinDays(issues, parseMinDays(input?.min_days ?? 0));
+        const techId = optionalId(input?.technician_id);
+        const propId = optionalId(input?.property_id);
+        if (techId) filtered = filtered.filter((i) => i.technician_id === techId);
+        if (propId) filtered = filtered.filter((i) => i.property_id === propId);
+        const totalCount = filtered.length;
         const properties = await fetchPropertiesForIssues(supabase, ctx.companyId, filtered);
-        const { rows, truncated } = capRows(filtered);
+        const rows = filtered.slice(0, MAX_TOOL_ROWS);
+        const truncated = totalCount > rows.length;
         return {
           result: {
-            total: filtered.length,
+            total: totalCount,
+            total_count: totalCount,
             truncated,
             issues: rows.map((issue) => ({
               source: issue.source,
@@ -216,18 +269,19 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
               property: issue.property_id ? (properties.get(issue.property_id)?.customer_name ?? null) : null,
             })),
           },
-          summary: { total: filtered.length, min_days: input?.min_days ?? 0 },
+          summary: { total: totalCount, total_count: totalCount, truncated, min_days: input?.min_days ?? 0 },
         };
       },
     ),
 
     get_report_deliveries: define(
       'get_report_deliveries',
-      'List customer report deliveries (sent / failed / pending / skipped) newest first, plus the unsent count. Read-only.',
+      'List customer report deliveries (sent / failed / pending / skipped) newest first, plus the unsent count. Returns total_count and truncated. Read-only.',
       z.object({
         status: z.enum(STATUS_GROUPS).optional().describe('Filter by delivery status group. Default all.'),
         date_from: z.string().regex(DATE_RE).optional(),
         date_to: z.string().regex(DATE_RE).optional(),
+        property_id: z.string().min(1).optional(),
         limit: z.number().int().min(1).max(MAX_TOOL_ROWS).optional(),
       }),
       async (input) => {
@@ -238,7 +292,9 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
         if (input?.status) params.set('status', input.status);
         if (input?.date_from) params.set('date_from', input.date_from);
         if (input?.date_to) params.set('date_to', input.date_to);
-        params.set('limit', String(input?.limit ?? MAX_TOOL_ROWS));
+        if (input?.property_id) params.set('property_id', input.property_id);
+        const pageLimit = input?.limit ?? MAX_TOOL_ROWS;
+        params.set('limit', String(pageLimit));
         const parsed = parseDeliveryLogQuery(params);
         if (!parsed.ok) return { result: { error: parsed.error }, summary: { invalid: parsed.error } };
         const page = await fetchDeliveryLogPage(cadenza, ctx.companyId, parsed.query);
@@ -248,9 +304,13 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
           }
           throw new Error(page.error);
         }
+        const totalCount = page.pagination.total;
+        const truncated = totalCount > page.data.length;
         return {
           result: {
-            total: page.pagination.total,
+            total: totalCount,
+            total_count: totalCount,
+            truncated,
             unsent_count: page.unsentCount,
             deliveries: page.data.map((row) => ({
               status: row.status,
@@ -262,14 +322,20 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
               property: row.property?.customer_name ?? null,
             })),
           },
-          summary: { total: page.pagination.total, unsent_count: page.unsentCount, status: input?.status ?? 'all' },
+          summary: {
+            total: totalCount,
+            total_count: totalCount,
+            truncated,
+            unsent_count: page.unsentCount,
+            status: input?.status ?? 'all',
+          },
         };
       },
     ),
 
     get_dashboard_summary: define(
       'get_dashboard_summary',
-      'Dashboard summary: company counts, jobs with open issues, and pending jobs today. Read-only.',
+      'Dashboard summary: company counts (SQL), jobs with open issues sample, and pending jobs today sample. Samples may be truncated; stats and *_total are full totals. Read-only.',
       z.object({}),
       async () => {
         const data = await fetchDashboardServerData(
@@ -290,9 +356,47 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
           property: job.property?.customer_name ?? null,
           technician: job.technician?.full_name ?? null,
         }));
+
+        let pendingTotal = pending.length;
+        let issueTotal = issueJobs.length;
+        try {
+          pendingTotal = await countJobsInRange(cadenza, ctx.companyId, {
+            dateFrom: ctx.today,
+            dateTo: ctx.today,
+            statuses: ['pending'],
+          });
+        } catch {
+          /* keep sample length */
+        }
+        try {
+          const allIssues = await fetchOpenIssues(supabase, ctx.companyId);
+          const jobIds = new Set(allIssues.map((i) => i.job_id));
+          issueTotal = jobIds.size;
+        } catch {
+          /* keep sample length */
+        }
+
+        const pendingTruncated = pendingTotal > pending.length;
+        const issuesTruncated = issueTotal > issueJobs.length;
         return {
-          result: { stats: data.stats, pending_jobs_today: pending, jobs_with_open_issues: issueJobs },
-          summary: { stats: data.stats, pending_today: pending.length, issue_jobs: issueJobs.length },
+          result: {
+            stats: data.stats,
+            pending_jobs_today: pending,
+            pending_total: pendingTotal,
+            pending_truncated: pendingTruncated,
+            jobs_with_open_issues: issueJobs,
+            issue_jobs_total: issueTotal,
+            issue_jobs_truncated: issuesTruncated,
+            truncated: pendingTruncated || issuesTruncated,
+          },
+          summary: {
+            stats: data.stats,
+            pending_today: pending.length,
+            pending_total: pendingTotal,
+            issue_jobs: issueJobs.length,
+            issue_jobs_total: issueTotal,
+            truncated: pendingTruncated || issuesTruncated,
+          },
         };
       },
     ),
