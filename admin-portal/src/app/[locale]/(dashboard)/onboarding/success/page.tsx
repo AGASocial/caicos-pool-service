@@ -57,7 +57,8 @@ export default function OnboardingSuccessPage() {
   }, [sessionId]);
 
   const handleContinue = () => {
-    router.push('/dashboard');
+    // KAN-281: primary path is guided setup wizard (not empty dashboard)
+    router.push('/wizard');
   };
 
   if (verifying) {
@@ -106,8 +107,8 @@ export default function OnboardingSuccessPage() {
             <p className="text-muted-foreground">
               {t('yourSubscriptionIsActive')}
             </p>
-            <Button onClick={handleContinue} className="w-full mt-4">
-              {t('goToDashboard')}
+            <Button onClick={handleContinue} className="w-full mt-4 min-h-11" data-testid="setup-success-continue">
+              {t('setupSuccessContinue')}
             </Button>
           </div>
         </CardContent>
