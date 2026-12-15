@@ -218,6 +218,85 @@ describe('StripeWebhookNormalizer', () => {
       expect(normalized?.data).toHaveProperty('status', 'paused');
     });
 
+    it('KAN-280: trialing new API shape uses trial_* not item current_period_*', () => {
+      const trialStart = 1_765_728_000;
+      const trialEnd = 1_768_320_000;
+      const itemEnd = 1_770_998_400;
+      const subscription: Partial<Stripe.Subscription> = {
+        id: 'sub_xxx',
+        customer: 'cus_xxx',
+        status: 'trialing',
+        trial_start: trialStart,
+        trial_end: trialEnd,
+        items: {
+          data: [
+            {
+              id: 'si_xxx',
+              quantity: 1,
+              price: { id: 'price_xxx' } as Stripe.Price,
+              current_period_start: trialEnd,
+              current_period_end: itemEnd,
+            } as Stripe.SubscriptionItem,
+          ],
+        } as Stripe.ApiList<Stripe.SubscriptionItem>,
+        metadata: { user_id: 'user-123', plan_id: 'plan_necessary_month' },
+      };
+
+      const event: Partial<Stripe.Event> = {
+        id: 'evt_trial',
+        type: 'customer.subscription.updated',
+        created: Date.now() / 1000,
+        data: { object: subscription as Stripe.Subscription },
+      };
+
+      const normalized = normalizer.normalize(event as Stripe.Event);
+      const data = normalized?.data as {
+        status: string;
+        currentPeriodStart?: string;
+        currentPeriodEnd?: string;
+      };
+      expect(data.status).toBe('trialing');
+      expect(data.currentPeriodStart).toBe(new Date(trialStart * 1000).toISOString());
+      expect(data.currentPeriodEnd).toBe(new Date(trialEnd * 1000).toISOString());
+    });
+
+    it('KAN-280: active new API shape reads current_period_* from items.data[0]', () => {
+      const periodStart = 1_768_320_000;
+      const periodEnd = 1_770_998_400;
+      const subscription: Partial<Stripe.Subscription> = {
+        id: 'sub_xxx',
+        customer: 'cus_xxx',
+        status: 'active',
+        items: {
+          data: [
+            {
+              id: 'si_xxx',
+              quantity: 1,
+              price: { id: 'price_xxx' } as Stripe.Price,
+              current_period_start: periodStart,
+              current_period_end: periodEnd,
+            } as Stripe.SubscriptionItem,
+          ],
+        } as Stripe.ApiList<Stripe.SubscriptionItem>,
+        metadata: { user_id: 'user-123', plan_id: 'plan_necessary_month' },
+      };
+
+      const event: Partial<Stripe.Event> = {
+        id: 'evt_active_item',
+        type: 'customer.subscription.updated',
+        created: Date.now() / 1000,
+        data: { object: subscription as Stripe.Subscription },
+      };
+
+      const normalized = normalizer.normalize(event as Stripe.Event);
+      const data = normalized?.data as {
+        currentPeriodStart?: string;
+        currentPeriodEnd?: string;
+      };
+      expect(data.currentPeriodStart).toBe(new Date(periodStart * 1000).toISOString());
+      expect(data.currentPeriodEnd).toBe(new Date(periodEnd * 1000).toISOString());
+    });
+
     it('maps customer.subscription.resumed → subscription.updated', () => {
       const subscription: Partial<Stripe.Subscription> = {
         id: 'sub_xxx',

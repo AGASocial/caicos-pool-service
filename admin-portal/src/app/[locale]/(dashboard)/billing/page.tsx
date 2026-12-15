@@ -345,10 +345,14 @@ export default function BillingPage() {
 
             <div>
               <h3 className="font-semibold mb-2 flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
+                <Calendar className="h-4 w-4" aria-hidden="true" />
                 {isFreePlan
                   ? t('status')
-                  : subscription?.cancelAtPeriodEnd ? t('willCancelOn') : t('renewalDate')
+                  : subscription?.status === 'trialing'
+                    ? t('trialEndsLabel')
+                    : subscription?.cancelAtPeriodEnd
+                      ? t('willCancelOn')
+                      : t('renewalDate')
                 }
               </h3>
               <p className="text-lg">
@@ -374,7 +378,7 @@ export default function BillingPage() {
           <div className="grid md:grid-cols-2 gap-6">
             <div>
               <h3 className="font-semibold mb-2 flex items-center gap-2">
-                <Users className="h-4 w-4" />
+                <Users className="h-4 w-4" aria-hidden="true" />
                 {t('currentUsers')}
               </h3>
               <p className="text-lg">
@@ -396,7 +400,10 @@ export default function BillingPage() {
             <div>
               <h3 className="font-semibold mb-2">{t('nextPayment')}</h3>
               <p className="text-lg">
-                {isFreePlan || subscription?.cancelAtPeriodEnd
+                {isFreePlan ||
+                subscription?.cancelAtPeriodEnd ||
+                subscription?.status === 'trialing' ||
+                subscription?.status === 'paused'
                   ? t('noPaymentRequired')
                   : subscription?.currentPeriodEnd
                     ? t('nextPaymentOn', {
