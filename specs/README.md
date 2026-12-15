@@ -64,3 +64,5 @@ Copy from `specs/_template/` when starting a ticket.
 | [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) | [`KAN-213-navigation/`](./KAN-213-navigation/) | Admin portal navigation and information architecture | Approved |
 | [KAN-217](https://agasocial.atlassian.net/browse/KAN-217) | [`KAN-217-ops-agent-mentions/`](./KAN-217-ops-agent-mentions/) | @mentions in Preguntar a Cadenza | Built |
 | [KAN-272](https://agasocial.atlassian.net/browse/KAN-272) | [`KAN-272-trial-30-days/`](./KAN-272-trial-30-days/) | 30-day free trial on paid plans (no card, pause at end) | Built |
+| [KAN-289](https://agasocial.atlassian.net/browse/KAN-289) | [`KAN-289-default-visit-reasons/`](./KAN-289-default-visit-reasons/) | Default visit types so one-off jobs can be created | Draft |
+| [KAN-290](https://agasocial.atlassian.net/browse/KAN-290) | [`KAN-290-invite-expiry-role-i18n/`](./KAN-290-invite-expiry-role-i18n/) | Invitation expiry locale display + translated role | Draft |
