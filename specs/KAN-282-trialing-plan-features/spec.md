@@ -165,6 +165,9 @@ No new strings required. Existing upgrade copy remains for Free only.
 
 ## As built
 
-- **What shipped:** _(filled after merge)_
-- **PR:** …
+- **What shipped:** `getEffectivePlanId` / `getLiveStatusBoardAccess` in subscription-utils; plan-features uses paid-effective statuses (`active`|`trialing`|`past_due`); `detachPaymentMethod` default-PM guard aligned; unit + component tests; evidence screenshots under `docs/evidence/kan-282/`.
+- **PR:** https://github.com/AGASocial/caicos-pool-service/pull/134 (squash `bc5b00b` on develop)
+- **Release:** https://github.com/AGASocial/caicos-pool-service/pull/136 (merge `baf7484` on main)
+- **Deploy:** Production cadenza.web id `8554804683` (sha baf7484); smoke login/plans 200; `/es/auth/signup` 404 (route is `/es/auth/register` → 200)
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-282
+- **Delta vs plan:** none material. Open questions applied as recommended.

@@ -419,6 +419,8 @@ export class BillingService {
     const shouldSetDefault =
       setAsDefault || !existingDefault || !!trialOrPaused;
 
+    const stripeSubscriptionId = await this.findStripeSubscriptionIdForDefault(userId);
+
     // If setting as default, update existing default methods
     if (shouldSetDefault) {
       await this.supabase
@@ -427,8 +429,25 @@ export class BillingService {
         .eq('user_id', userId)
         .eq('provider', this.gateway.getName());
 
-      // Set as default in gateway
-      await this.gateway.setDefaultPaymentMethod(customer, attachedMethod.token);
+      try {
+        // Customer invoice default + optional subscription.default_payment_method (KAN-283)
+        await this.gateway.setDefaultPaymentMethod(
+          customer,
+          attachedMethod.token,
+          stripeSubscriptionId ?? undefined,
+        );
+      } catch (e) {
+        // Attach succeeded but set-default declined — best-effort detach orphaned PM
+        try {
+          await this.gateway.detachPaymentMethod(attachedMethod.token);
+        } catch (detachErr) {
+          console.error(
+            'Failed to detach PM after setDefault decline:',
+            detachErr instanceof Error ? detachErr.message : detachErr,
+          );
+        }
+        throw e;
+      }
     }
 
     // Store payment method in database
@@ -499,12 +518,35 @@ export class BillingService {
       throw new BillingError('Failed to set default payment method', 'SET_DEFAULT_FAILED');
     }
 
-    // Set as default in payment gateway
+    // Set as default in payment gateway (+ subscription default when applicable)
     const customer = {
       provider: paymentMethod.provider,
       providerCustomerId: paymentMethod.provider_customer_id,
     };
-    await this.gateway.setDefaultPaymentMethod(customer, paymentMethod.token);
+    const stripeSubscriptionId = await this.findStripeSubscriptionIdForDefault(userId);
+    await this.gateway.setDefaultPaymentMethod(
+      customer,
+      paymentMethod.token,
+      stripeSubscriptionId ?? undefined,
+    );
+  }
+
+  /**
+   * Stripe provider_subscription_id for a non-free paid-effective/paused sub (KAN-283).
+   */
+  private async findStripeSubscriptionIdForDefault(userId: string): Promise<string | null> {
+    if (this.gateway.getName() !== 'stripe') return null;
+    const { data } = await this.supabase
+      .from('cadenza_billing_subscriptions')
+      .select('provider_subscription_id')
+      .eq('user_id', userId)
+      .neq('plan_id', 'plan_free')
+      .in('status', ['active', 'trialing', 'past_due', 'paused'])
+      .not('provider_subscription_id', 'is', null)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return data?.provider_subscription_id ?? null;
   }
 
   /**

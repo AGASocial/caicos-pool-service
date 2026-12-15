@@ -88,10 +88,21 @@ export async function getAuthenticatedUserId(): Promise<string | null> {
 }
 
 /**
- * Create error response
+ * Create error response (optional stable code / declineCode for clients)
  */
-export function errorResponse(message: string, status = 400) {
-  return Response.json({ error: message }, { status });
+export function errorResponse(
+  message: string,
+  status = 400,
+  extra?: { code?: string; declineCode?: string },
+) {
+  return Response.json(
+    {
+      error: message,
+      ...(extra?.code ? { code: extra.code } : {}),
+      ...(extra?.declineCode ? { declineCode: extra.declineCode } : {}),
+    },
+    { status },
+  );
 }
 
 /**

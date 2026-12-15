@@ -5,10 +5,24 @@ import { useTranslations } from 'next-intl';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import {
+  CARD_DECLINED_CODE,
+  cardDeclineMessageKey,
+} from '@/lib/billing/stripe-card-errors';
 
 interface AddPaymentMethodFormProps {
   onSuccess?: () => void;
   onCancel?: () => void;
+}
+
+export function mapPaymentMethodApiError(
+  t: (key: string) => string,
+  data: { error?: string; code?: string; declineCode?: string },
+): string {
+  if (data.code === CARD_DECLINED_CODE) {
+    return t(cardDeclineMessageKey(data.declineCode, data.declineCode));
+  }
+  return data.error || t('billingError');
 }
 
 export default function AddPaymentMethodForm({ onSuccess, onCancel }: AddPaymentMethodFormProps) {
@@ -55,7 +69,7 @@ export default function AddPaymentMethodForm({ onSuccess, onCancel }: AddPayment
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to add payment method');
+        throw new Error(mapPaymentMethodApiError(t, data));
       }
 
       toast.success(t('paymentMethodAddedSuccess'));
@@ -69,9 +83,13 @@ export default function AddPaymentMethodForm({ onSuccess, onCancel }: AddPayment
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="p-4 border rounded-lg bg-background">
+        <label className="sr-only" htmlFor="card-element">
+          {t('paymentMethods')}
+        </label>
         <CardElement
+          id="card-element"
           options={{
             style: {
               base: {
@@ -95,7 +113,7 @@ export default function AddPaymentMethodForm({ onSuccess, onCancel }: AddPayment
             {t('cancel')}
           </Button>
         )}
-        <Button type="submit" disabled={!stripe || loading} className="flex-1">
+        <Button type="submit" disabled={!stripe || loading} className="flex-1 min-h-11">
           {loading ? t('loading') : t('addPaymentMethod')}
         </Button>
       </div>
