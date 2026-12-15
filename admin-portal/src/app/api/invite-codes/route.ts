@@ -3,6 +3,7 @@ import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { entitlementError, hasEntitlement } from '@/lib/entitlements';
 import { validateTechnicianInvite } from '@/lib/seat-management';
+import { computeInviteExpiresAt } from '@/lib/invite-display';
 
 const DEFAULT_EXPIRES_DAYS = 7;
 const CODE_LENGTH = 12;
@@ -107,9 +108,7 @@ export async function POST(request: NextRequest) {
     }
 
     const expiresInDays = Math.min(90, Math.max(1, Number(body.expires_in_days) || DEFAULT_EXPIRES_DAYS));
-
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + expiresInDays);
+  const expiresAt = computeInviteExpiresAt(new Date(), expiresInDays);
 
   let code = generateCode();
   for (let attempt = 0; attempt < 5; attempt++) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,12 +20,14 @@ import { queryKeys } from '@/lib/query-keys';
 import { EntitlementGate } from '@/components/EntitlementGate';
 import { useIsReadOnly } from '@/lib/company-access-queries';
 import { PageHeader } from '@/components/ui/page-header';
+import { formatInviteExpiry, inviteRoleTranslationKey } from '@/lib/invite-display';
 
 type CreatedInvite = { code: string; role: string; expires_at: string };
 type InviteRole = 'technician' | 'admin' | 'operations';
 
 export default function InviteTeamMemberPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isReadOnly = useIsReadOnly();
@@ -194,8 +196,8 @@ export default function InviteTeamMemberPage() {
               <Label>{t('inviteCode')}</Label>
               <div className="flex gap-2">
                 <Input readOnly value={created.code} className="font-mono" />
-                <Button type="button" variant="outline" size="icon" onClick={copyCode} title={t('copyCode')}>
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <Button type="button" variant="outline" size="icon" onClick={copyCode} aria-label={t('copyCode')} title={t('copyCode')}>
+                  {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 </Button>
               </div>
             </div>
@@ -207,13 +209,14 @@ export default function InviteTeamMemberPage() {
                   value={typeof window !== 'undefined' ? `${window.location.origin}/auth/register?invite=${created.code}` : created.code}
                   className="font-mono text-sm"
                 />
-                <Button type="button" variant="outline" size="icon" onClick={copyInviteLink} title={t('copyCode')}>
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <Button type="button" variant="outline" size="icon" onClick={copyInviteLink} aria-label={t('copyCode')} title={t('copyCode')}>
+                  {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 </Button>
               </div>
             </div>
             <p className="text-sm text-muted-foreground">
-              {t('role')}: {created.role} · {t('expiresAt')}: {new Date(created.expires_at).toLocaleDateString()}
+              {t('role')}: {t(inviteRoleTranslationKey(created.role))} · {t('expiresAt')}:{' '}
+              {formatInviteExpiry(created.expires_at, locale)}
             </p>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => { setCreated(null); }}>{t('createAnother')}</Button>
