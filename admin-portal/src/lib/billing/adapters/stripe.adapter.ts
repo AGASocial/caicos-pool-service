@@ -16,6 +16,11 @@ import type {
   PaymentMethodToken,
   PaymentProvider,
 } from '../types';
+import { PaymentGatewayError } from '../types';
+import {
+  CARD_DECLINED_CODE,
+  isStripeCardError,
+} from '../stripe-card-errors';
 import { getStripeLookupKey } from '../stripe-lookup-keys';
 import {
   getCachedLookupKey,
@@ -112,7 +117,8 @@ export class StripeAdapter implements PaymentGateway {
 
   async setDefaultPaymentMethod(
     customer: CustomerRef,
-    paymentMethodId: string
+    paymentMethodId: string,
+    subscriptionId?: string,
   ): Promise<void> {
     try {
       await this.stripe.customers.update(customer.providerCustomerId, {
@@ -120,6 +126,11 @@ export class StripeAdapter implements PaymentGateway {
           default_payment_method: paymentMethodId,
         },
       });
+      if (subscriptionId) {
+        await this.stripe.subscriptions.update(subscriptionId, {
+          default_payment_method: paymentMethodId,
+        });
+      }
     } catch (error) {
       throw this.handleStripeError(error, 'Failed to set default payment method');
     }
@@ -639,12 +650,21 @@ export class StripeAdapter implements PaymentGateway {
   }
 
   /**
-   * Handle Stripe errors and convert to domain errors
+   * Handle Stripe errors and convert to domain errors.
+   * Card / decline failures become PaymentGatewayError CARD_DECLINED (HTTP 422 at the route).
    */
   private handleStripeError(error: unknown, defaultMessage: string): Error {
     if (error instanceof Stripe.errors.StripeError) {
       const message = error.message || defaultMessage;
-      return new Error(`${defaultMessage}: ${message}`);
+      if (isStripeCardError(error)) {
+        return new PaymentGatewayError(
+          message,
+          'stripe',
+          CARD_DECLINED_CODE,
+          error.decline_code || error.code || undefined,
+        );
+      }
+      return new PaymentGatewayError(`${defaultMessage}: ${message}`, 'stripe');
     }
 
     if (error instanceof Error) {
