@@ -191,9 +191,7 @@ Expo web Playwright cannot validate camera, on-image stamp, or real GPS permissi
 
 ## As built
 
-<!-- Fill on close. -->
-
-- **What shipped:** …
-- **PR:** …
+- **What shipped:** Full local Maestro suite (`npm run qa:ios`) for the technician app on iOS Simulator (QA Sim Pools / `qa-sim-*` only): login → tabs → visits with gallery photos + photo count → day complete → settings/language → logout → forgot password; JUnit + screenshots; last-run marker; `check-maestro-gate.sh` blocks `eas submit` via `publish-technician-app.sh`. Exploratory checklist + prompt under `docs/qa/`. Stable `testID`s only in the app. Live camera documented as best effort (`maestro/LIVE-CAMERA.md`). No paid EAS / no CI Maestro / no migration.
+- **PR:** https://github.com/AGASocial/caicos-pool-service/pull/128 (squash → develop `b1fe62d`); release merge commit main `94ce2f8`
 - **Jira:** https://agasocial.atlassian.net/browse/KAN-68
-- **Notes / deltas from this spec:** …
+- **Notes / deltas from this spec:** Gallery path asserts `job-photos-count` (product still stamps overlay on camera only). Default Simulator device `iPhone 17 Pro Max`. Suite command defaults to `--no-video`. Exploratory prompt file is `docs/qa/exploratory-prompt.md`.

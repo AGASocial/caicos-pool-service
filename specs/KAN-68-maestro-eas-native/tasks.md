@@ -19,5 +19,5 @@ Jira: https://agasocial.atlassian.net/browse/KAN-68
 - [x] Release checklist + local wrapper that blocks `eas submit` if the last Maestro run failed (person still submits)
 - [x] No paid EAS / no EAS Workflow
 - [x] Artifacts on `/Volumes/extension` (or configured external root)
-- [ ] PR → `develop`; fill As built; set Built
+- [x] PR → `develop`; fill As built; set Built
 - [x] No migration; no admin menu; no customer data
