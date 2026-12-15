@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
+import { ensureDefaultVisitReasons } from '@/lib/default-visit-reasons';
 
 /** Composite endpoint for new job form (US-B-014). */
 export async function GET() {
@@ -12,7 +13,15 @@ export async function GET() {
 
   const client = supabase as unknown as CadenzaSupabaseClient;
 
-  const [propertiesRes, routesRes, reasonsRes, teamRes] = await Promise.all([
+  const { data: profile } = await client
+    .from('cadenza_profiles')
+    .select('company_id')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  const companyId = (profile?.company_id as string | undefined) ?? null;
+
+  const [propertiesRes, routesRes, teamRes, reasonsResult] = await Promise.all([
     client
       .from('cadenza_properties')
       .select('id, customer_name, address, cadenza_route_stops(route_id, cadenza_routes(id, name))')
@@ -20,9 +29,13 @@ export async function GET() {
       .order('customer_name', { ascending: true })
       .limit(51),
     client.from('cadenza_routes').select('id, name').order('name', { ascending: true }).limit(51),
-    client.from('cadenza_visit_reasons').select('id, slug, label, sort_order').eq('is_active', true)
-      .order('sort_order', { ascending: true }),
     client.from('cadenza_profiles').select('id, full_name, role, is_active').order('full_name', { ascending: true }),
+    companyId
+      ? ensureDefaultVisitReasons(
+          client as unknown as Parameters<typeof ensureDefaultVisitReasons>[0],
+          companyId,
+        )
+      : Promise.resolve({ reasons: [] as { id: string; slug: string; label: string; sort_order: number }[], seeded: false }),
   ]);
 
   if (propertiesRes.error) {
@@ -32,7 +45,7 @@ export async function GET() {
   return NextResponse.json({
     properties: propertiesRes.data ?? [],
     routes: routesRes.data ?? [],
-    visitReasons: reasonsRes.data ?? [],
+    visitReasons: reasonsResult.reasons,
     team: teamRes.data ?? [],
   });
 }

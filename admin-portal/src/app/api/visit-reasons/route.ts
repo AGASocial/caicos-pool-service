@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { jsonWithCache } from '@/lib/api-timing';
+import { ensureDefaultVisitReasons } from '@/lib/default-visit-reasons';
 
-/** List active visit reasons — edge-cacheable per company (US-B-013). */
+/** List active visit reasons — ensure defaults when empty (KAN-289, code-only). */
 export async function GET() {
   const { supabase, user } = await createAuthenticatedRouteClient();
 
@@ -11,18 +12,32 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { data, error } = await (supabase as unknown as CadenzaSupabaseClient)
-    .from('cadenza_visit_reasons')
-    .select('id, slug, label, sort_order')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
+  const client = supabase as unknown as CadenzaSupabaseClient;
 
-  if (error) {
-    console.error('Supabase error fetching visit reasons:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  const { data: profile, error: profileError } = await client
+    .from('cadenza_profiles')
+    .select('company_id')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (profileError || !profile?.company_id) {
+    return NextResponse.json({ error: 'User profile or company not found.' }, { status: 403 });
   }
 
-  return jsonWithCache(data ?? [], {
-    cacheControl: 'private, s-maxage=3600, stale-while-revalidate=86400',
-  });
+  const { reasons, seeded, error } = await ensureDefaultVisitReasons(
+    client as unknown as Parameters<typeof ensureDefaultVisitReasons>[0],
+    profile.company_id as string,
+  );
+
+  if (error && reasons.length === 0) {
+    console.error('visit-reasons ensure error:', error);
+    return NextResponse.json({ error }, { status: 500 });
+  }
+
+  // Fresh after seed: avoid caching empty lists for an hour
+  const cacheControl = seeded
+    ? 'private, no-store'
+    : 'private, s-maxage=60, stale-while-revalidate=300';
+
+  return jsonWithCache(reasons, { cacheControl });
 }
