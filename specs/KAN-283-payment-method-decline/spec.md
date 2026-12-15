@@ -44,10 +44,10 @@ Declined cards (and related Stripe card errors) on add-payment-method currently 
 
 ### In scope
 
-- Classify Stripe card / decline errors → **4xx** (recommend **402** Payment Required, or **422** Unprocessable — see ADR).
+- Classify Stripe card / decline errors → **4xx** (recommend **422** — see ADR; avoid **402** collision with access gates).
 - Response body: `{ error, code, declineCode? }` with i18n-friendly server message or stable `code` for client `next-intl` map.
 - Preserve **500** only for unexpected failures (DB save after successful Stripe attach, programmer errors, etc.).
-- Unit tests with mocked Stripe card errors; optional integration with test PMs: `pm_card_chargeDeclined`, `pm_card_chargeDeclinedInsufficientFunds`, `pm_card_chargeDeclinedExpiredCard`, `pm_card_chargeDeclinedIncorrectCvc`, etc.
+- Unit tests with mocked Stripe card errors; optional integration with Stripe test PMs that **fail on attach** (e.g. `pm_card_visa_chargeDeclined`, `pm_card_visa_chargeDeclinedInsufficientFunds`, `pm_card_chargeDeclinedExpiredCard`, `pm_card_chargeDeclinedIncorrectCvc`). Note: `pm_card_chargeCustomerFail` attaches OK and fails on **charge** — different path (dunning).
 - Confirm + recommend subscription default PM backfill (code change in plan; Gabriel can approve as same PR).
 
 ### Non-goals
@@ -72,7 +72,7 @@ When my card is declined, I want a clear message in my language and a chance to 
 1. Owner submits card via `AddPaymentMethodForm` (or equivalent).
 2. Stripe.js may fail locally (invalid number) — existing client path.
 3. Or PM created → `POST /api/billing/payment-methods` → Stripe attach/customer update declines.
-4. API returns **402/422** + message/code.
+4. API returns **422** + message/code.
 5. Toast shows mapped EN/ES string (e.g. "Your card was declined. Try another card.").
 6. Form stays open; no fake "success".
 
@@ -135,7 +135,7 @@ Server may return English `error` plus `code`/`declineCode`; client prefers i18n
 
 | AC | Requirement | Test |
 |----|-------------|------|
-| **AC-1** | Simulated `card_declined` on attach → HTTP **402 or 422** (pick one in ADR), not 500 | unit route/service |
+| **AC-1** | Simulated `card_declined` on attach → HTTP **422**, not 500 | unit route/service |
 | **AC-2** | `insufficient_funds` / `expired_card` / `incorrect_cvc` map to distinct `declineCode` or message keys | unit table |
 | **AC-3** | Non-Stripe / unexpected Error still 500 | unit |
 | **AC-4** | Response JSON includes stable `code` (e.g. `CARD_DECLINED`) usable by UI i18n | unit |
@@ -160,30 +160,34 @@ Decline example:
 }
 ```
 
-Status: **402** (recommended) or **422**.
+Status: **422**.
 
 No DB schema change.
 
 ## Edge cases
 
 - Decline on `customers.update` (set default) after attach succeeded: still 4xx to client; consider detaching orphaned PM (open question).
-- Resume-after-attach failure: card already saved — keep existing soft-log behavior; not a decline.
+- Resume-after-attach failure: card already saved — `resumeSubscriptionIfPaused` is try/catch soft-fail today → **201 + success toast while still paused** possible; not a decline (open question).
 - PayU gateway: unchanged unsupported path.
 - Idempotent re-submit after decline: allowed.
+- Issuer-decline test PMs often **cannot attach** at all (attach throws) — that is this ticket’s 500→422 path. Charge-fail tokens (`pm_card_chargeCustomerFail`) are out of scope except as contrast.
 
 ## Open questions (with recommendations)
 
 1. **402 vs 422?**  
-   **Rec:** **402** for payment-method declines (payment required / card problem). Use 422 only if the team already standardizes validation as 422 everywhere.
+   **Rec:** **422**. Product already uses **402** for `FREE_PLAN_EXPIRED` / `TRIAL_PAUSED` (`company-access.ts`); billing write allowlist treats 402 as access/read-only. Card declines are input/payment-instrument failures, not account access mode. Prefer 422 + `code: CARD_DECLINED` so clients do not confuse decline with paused/expired Free.
 
 2. **Also set `subscription.default_payment_method`?**  
-   **Rec:** **Yes** when a non-free Stripe subscription id exists for the user (trialing/paused/active/past_due). Customer default remains required. Stripe will charge customer default if subscription default is null, but dual-set is safer.
+   **Rec:** **Yes** when a non-free Stripe subscription id exists for the user (trialing/paused/active/past_due). Customer default alone is enough for Stripe collection priority; dual-set matches create-sub + dunning E2E and avoids null subscription PM.
 
 3. **Detach PM if attach succeeds but setDefault declines?**  
-   **Rec:** Best-effort detach + 4xx; avoid orphaned non-default methods when `setAsDefault` was required.
+   **Rec:** Best-effort detach + 422; avoid orphaned non-default methods when `setAsDefault` was required.
 
 4. **Server locale for `error` string?**  
    **Rec:** Return stable `code`/`declineCode`; let client i18n. Optional `Accept-Language` / `x-locale` message as convenience.
+
+5. **Resume charge fails after successful attach (soft-fail 201)?**  
+   **Rec:** Out of scope for the 500→422 decline fix; track separately — return a distinct code (e.g. `RESUME_PAYMENT_FAILED`) or keep soft-fail but surface banner. Do not call attach success a decline.
 
 ## As built
 

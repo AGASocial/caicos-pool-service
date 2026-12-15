@@ -4,28 +4,28 @@ Jira: https://agasocial.atlassian.net/browse/KAN-283
 
 ---
 
-## ADR-001: HTTP 402 for card declines
+## ADR-001: HTTP 422 for card declines (not 402)
 
 **Status:** Proposed
 
 ### Context
 
-Need a 4xx that is not a generic 400 validation and not 500.
+Need a 4xx that is not a generic 400 validation and not 500. Stripe’s API often uses 402 for card errors, but Cadenza already uses **402** for company access: `FREE_PLAN_EXPIRED` and `TRIAL_PAUSED` (`admin-portal/src/lib/company-access.ts`). Middleware / write guards interpret 402 as read-only access.
 
 ### Options
 
-1. **402** Payment Required — card/payment problem.
-2. **422** Unprocessable Entity — semantic validation failure.
+1. **402** Payment Required — matches Stripe; collides with access semantics.
+2. **422** Unprocessable Entity — card/instrument rejected; stable `code: CARD_DECLINED`.
 3. **400** for all client billing errors.
 
 ### Decision
 
-**(1) 402** for Stripe card/decline failures on attach/set-default. Keep 400 for missing `paymentMethodId`. Keep 500 for unexpected.
+**(2) 422** for Stripe card/decline failures on attach/set-default. Keep 400 for missing `paymentMethodId`. Keep 500 for unexpected. Keep 402 exclusively for access/read-only.
 
 ### Consequences
 
-- Clear monitoring signal (4xx card vs 5xx outage).
-- Clients already treat any non-OK as failure.
+- Clear monitoring signal (4xx card vs 5xx outage vs 402 access).
+- Clients already treat any non-OK as failure; map by `code`, not status alone.
 
 ---
 
@@ -39,7 +39,7 @@ Need a 4xx that is not a generic 400 validation and not 500.
 
 ### Decision
 
-Map Stripe card errors to `BillingError` / `PaymentGatewayError` with `code` + optional `declineCode` (or `cause`). Route reads those fields.
+Map Stripe card errors (`StripeCardError` / `type === 'card_error'`) to `BillingError` / `PaymentGatewayError` with `code` + optional `declineCode` (or `cause`). Route reads those fields.
 
 ### Consequences
 
@@ -53,7 +53,7 @@ UI and tests get stable codes; human message can still be Stripe’s or mapped.
 
 ### Context
 
-Code sets only `customer.invoice_settings.default_payment_method`. Stripe docs: renewal charges use subscription default **then** customer default. Customer-only works; dual-set is safer for trial-created subs with null subscription default.
+Code sets only `customer.invoice_settings.default_payment_method`. Stripe docs: renewal charges use subscription default **then** customer default. Customer-only works; dual-set is safer for trial-created subs with null subscription default. Dunning E2E already sets both.
 
 ### Decision
 

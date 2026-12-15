@@ -44,3 +44,21 @@ Fix `GET /api/billing/plan-features`. Do not hardcode trialing exceptions in the
 ### Consequences
 
 Future feature gates using the same endpoint inherit the correct rule.
+
+---
+
+## ADR-003: Same-class `detachPaymentMethod` guard
+
+**Status:** Proposed
+
+### Context
+
+`BillingService.detachPaymentMethod` only looks up `status === 'active'` before blocking deletion of the default PM. A trialing paid sub would skip the guard.
+
+### Decision
+
+Include in this ticket (or an explicit one-line follow-up): use paid-effective statuses (`active` | `trialing` | `past_due`) when deciding whether a default PM may be removed.
+
+### Consequences
+
+Aligns with `isPaidSubscriptionEffective`; prevents removing the only card during trial.

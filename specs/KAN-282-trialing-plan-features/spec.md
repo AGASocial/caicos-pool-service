@@ -28,10 +28,12 @@
 | Location | Pattern | Verdict |
 |----------|---------|---------|
 | `api/billing/plan-features/route.ts` ~L32 | `status === 'active'` only → else Free | **BUG (this ticket)** |
+| `billing.service.ts` `detachPaymentMethod` ~L532 | Blocks deleting default PM only if sub `status === 'active'` | **Same-class bug** — trialing/past_due paid sub would not block; fix in this ticket or tiny follow-up (use paid-effective statuses) |
 | `plan-limits.ts` `getUserPlanLimits` | Uses `planId` if not expired | OK |
 | `subscription-utils.ts` `isPaidSubscriptionEffective` | active/trialing/past_due | OK |
 | `subscription/limits.ts` | `.in('status', ['active', 'trialing', 'past_due'])` | OK |
 | `photo-archive.ts` `ACTIVE_SUB_STATUSES` | includes trialing | OK |
+| `company-access.ts` / seat-management / `getUserSubscription` | paid-effective includes trialing | OK |
 | `billing.service.ts` ~L197 | `status === 'active' && plan_free` for Free reactivation | OK (Free-specific) |
 | Checkout duplicate-sub check | blocks non-free including trialing | OK |
 
@@ -133,7 +135,7 @@ No new strings required. Existing upgrade copy remains for Free only.
 | **AC-4** | `paused` paid sub → not entitled to board (Free/false) | same |
 | **AC-5** | `past_due` paid → board true (grace) | same |
 | **AC-6** | LiveStatusBoard does not show upgrade copy for trialing Standard (component with mocked plan-features or e2e QA) | component/e2e |
-| **AC-7** | Audit: no other `status === 'active'`-only planId feature gate remains without justification | checklist in PR / this spec table |
+| **AC-7** | Audit: no other `status === 'active'`-only planId feature gate remains without justification; `detachPaymentMethod` default-PM guard uses paid-effective statuses (or tracked follow-up) | checklist in PR / this spec table |
 | **AC-UX-1…5** | See Análisis UX previo | manual |
 
 ## Data model & API

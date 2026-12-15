@@ -13,5 +13,5 @@ Jira: https://agasocial.atlassian.net/browse/KAN-282
 - [ ] 2.2 Prefer shared helper with `isPaidSubscriptionEffective`
 - [ ] 2.3 Unit tests status matrix; stop relying only on duplicated local helper tests
 - [ ] 2.4 Component/e2e: trialing Standard does not show upgrade string (AC-6)
-- [ ] 2.5 Re-audit `status === 'active'` gates (AC-7)
+- [ ] 2.5 Re-audit `status === 'active'` gates (AC-7); fix or ticket `detachPaymentMethod` default-PM guard for trialing/past_due
 - [ ] 2.6 As-built + PR; Status → Built
