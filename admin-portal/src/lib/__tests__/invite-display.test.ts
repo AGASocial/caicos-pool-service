@@ -24,11 +24,13 @@ describe('normalizeInviteRole / inviteRoleTranslationKey', () => {
   });
 
   it('en/es keys exist for all invite roles (AC-1, AC-2)', () => {
+    const enMap = en as unknown as Record<string, unknown>;
+    const esMap = es as unknown as Record<string, unknown>;
     for (const key of ['roleTechnician', 'roleAdmin', 'roleOperations'] as const) {
-      expect(typeof (en as Record<string, unknown>)[key]).toBe('string');
-      expect(typeof (es as Record<string, unknown>)[key]).toBe('string');
+      expect(typeof enMap[key]).toBe('string');
+      expect(typeof esMap[key]).toBe('string');
     }
-    expect((es as Record<string, string>).roleTechnician).toMatch(/técnico/i);
+    expect(String(esMap.roleTechnician)).toMatch(/técnico/i);
   });
 });
 
