@@ -103,6 +103,22 @@ describe('attachPaymentMethod resumes paused subscription', () => {
                       }),
                     }),
                   }),
+                  // findStripeSubscriptionIdForDefault: eq → neq → in → not → order → limit
+                  in: () => ({
+                    not: () => ({
+                      order: () => ({
+                        limit: () => ({
+                          maybeSingle: async () => ({
+                            data: {
+                              id: 'sub-row',
+                              provider_subscription_id: 'sub_1',
+                              status: 'paused',
+                            },
+                          }),
+                        }),
+                      }),
+                    }),
+                  }),
                 }),
               }),
             }),
