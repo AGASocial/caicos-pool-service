@@ -18,6 +18,6 @@ Jira: https://agasocial.atlassian.net/browse/KAN-282
 
 ## 3. Ship
 
-- [ ] 3.1 PR → develop (squash); screenshots + CI comment
-- [ ] 3.2 Release develop → main; smoke admin.cadenzaops.com
-- [ ] 3.3 As built + OpenSpec archive
+- [x] 3.1 PR → develop (squash); screenshots + CI comment
+- [x] 3.2 Release develop → main; smoke admin.cadenzaops.com
+- [x] 3.3 As built + OpenSpec archive
