@@ -22,6 +22,10 @@ import {
   getCachedPriceId,
   setCachedPriceMapping,
 } from '../stripe-price-cache';
+import {
+  extractPeriodEndUnix,
+  extractSubscriptionPeriodBounds,
+} from '../stripe-subscription-periods';
 
 export class StripeAdapter implements PaymentGateway {
   private stripe: Stripe;
@@ -165,9 +169,10 @@ export class StripeAdapter implements PaymentGateway {
 
       const subscription = await this.stripe.subscriptions.create(subscriptionParams);
 
-      // Extract current period from subscription (Stripe uses Unix timestamps)
-      const periodStart = (subscription as Stripe.Subscription & { current_period_start?: number }).current_period_start;
-      const periodEnd = this.extractPeriodEnd(subscription);
+      const { periodStart, periodEnd } = extractSubscriptionPeriodBounds(subscription);
+      if (periodEnd == null) {
+        throw new Error('Invalid subscription data from Stripe');
+      }
 
       // Extract client secret for confirmation
       let clientSecret: string | undefined;
@@ -245,7 +250,6 @@ export class StripeAdapter implements PaymentGateway {
       console.log('Updated subscription from Stripe:', {
         id: subscription.id,
         status: subscription.status,
-        current_period_end: (subscription as Stripe.Subscription & { current_period_end?: number }).current_period_end,
         billing_cycle_anchor: subscription.billing_cycle_anchor,
         items: subscription.items.data.map(item => ({
           price: item.price.id,
@@ -254,8 +258,10 @@ export class StripeAdapter implements PaymentGateway {
         }))
       });
 
-      const periodEnd = this.extractPeriodEnd(subscription);
-      const periodStart = (subscription as Stripe.Subscription & { current_period_start?: number }).current_period_start;
+      const { periodStart, periodEnd } = extractSubscriptionPeriodBounds(subscription);
+      if (periodEnd == null) {
+        throw new Error('Invalid subscription data from Stripe');
+      }
 
       console.log('Calculated period end timestamp:', periodEnd);
       console.log('Calculated period end date:', new Date(periodEnd * 1000));
@@ -296,7 +302,7 @@ export class StripeAdapter implements PaymentGateway {
         cancel_at_period_end: false,
       });
 
-      const periodEnd = this.extractPeriodEnd(subscription);
+      const periodEnd = extractPeriodEndUnix(subscription);
 
       return {
         providerSubscriptionId: subscription.id,
@@ -334,10 +340,10 @@ export class StripeAdapter implements PaymentGateway {
         subscription = await this.stripe.subscriptions.retrieve(providerSubscriptionId);
       }
 
-      const periodEnd = this.extractPeriodEnd(subscription);
-      const periodStart = (
-        subscription as Stripe.Subscription & { current_period_start?: number }
-      ).current_period_start;
+      const { periodStart, periodEnd } = extractSubscriptionPeriodBounds(subscription);
+      if (periodEnd == null) {
+        throw new Error('Invalid subscription data from Stripe');
+      }
 
       return {
         providerSubscriptionId: subscription.id,
@@ -608,51 +614,6 @@ export class StripeAdapter implements PaymentGateway {
     } catch (error) {
       throw this.handleStripeError(error, 'Failed to create portal session');
     }
-  }
-
-  /**
-   * Extract current_period_end from a Stripe subscription
-   * Falls back to calculating from billing_cycle_anchor if not available
-   */
-  private extractPeriodEnd(subscription: Stripe.Subscription): number {
-    // Try to get current_period_end directly
-    let periodEnd = (subscription as unknown as Stripe.Subscription & { current_period_end?: number }).current_period_end;
-
-    // If not available, calculate from billing_cycle_anchor
-    if (!periodEnd) {
-      console.warn('current_period_end not found, calculating from billing_cycle_anchor');
-      const billingAnchor = subscription.billing_cycle_anchor;
-      const interval = subscription.items.data[0]?.plan?.interval;
-      const intervalCount = subscription.items.data[0]?.plan?.interval_count || 1;
-
-      if (billingAnchor && interval) {
-        const anchorDate = new Date(billingAnchor * 1000);
-
-        switch (interval) {
-          case 'month':
-            anchorDate.setMonth(anchorDate.getMonth() + intervalCount);
-            break;
-          case 'year':
-            anchorDate.setFullYear(anchorDate.getFullYear() + intervalCount);
-            break;
-          case 'week':
-            anchorDate.setDate(anchorDate.getDate() + (7 * intervalCount));
-            break;
-          case 'day':
-            anchorDate.setDate(anchorDate.getDate() + intervalCount);
-            break;
-        }
-
-        periodEnd = Math.floor(anchorDate.getTime() / 1000);
-      }
-    }
-
-    if (!periodEnd) {
-      console.error('Unable to determine subscription period end:', subscription);
-      throw new Error('Invalid subscription data from Stripe');
-    }
-
-    return periodEnd;
   }
 
   /**

@@ -47,13 +47,19 @@ export async function POST(request: NextRequest) {
 
     const safeLocale = typeof locale === 'string' && locale ? locale : 'en';
     const origin = getAppOrigin(request);
-    const emailRedirectTo = `${origin}/api/auth/callback?next=${encodeURIComponent(`/${safeLocale}`)}`;
 
     const userMetadata: Record<string, string> = {
       full_name: typeof fullName === 'string' ? fullName : '',
     };
 
     const hasInviteCode = inviteCode && typeof inviteCode === 'string' && inviteCode.trim();
+    // Company signup → plan picker; invite join → locale home (not onboarding).
+    // PKCE confirm uses `next` when `type` is absent (KAN-280).
+    const postConfirmPath = hasInviteCode
+      ? `/${safeLocale}`
+      : `/${safeLocale}/onboarding`;
+    const emailRedirectTo = `${origin}/api/auth/callback?next=${encodeURIComponent(postConfirmPath)}`;
+
     if (hasInviteCode) {
       const code = inviteCode.trim();
       const { data: invite, error: inviteError } = await supabaseAdmin

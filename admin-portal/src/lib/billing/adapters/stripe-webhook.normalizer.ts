@@ -13,6 +13,10 @@ import type {
   PaymentMethodEventData,
   CustomerEventData,
 } from '../types';
+import {
+  extractSubscriptionPeriodBounds,
+  unixToIso,
+} from '../stripe-subscription-periods';
 
 export class StripeWebhookNormalizer implements WebhookNormalizer {
   private stripe: Stripe;
@@ -221,6 +225,7 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
     const subData = subscription as unknown as Record<string, unknown>;
     const metadata = subscription.metadata ?? {};
     const firstItem = subscription.items?.data?.[0];
+    const { periodStart, periodEnd } = extractSubscriptionPeriodBounds(subscription);
 
     return {
       subscriptionId: subscription.id,
@@ -230,8 +235,8 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
       stripePriceId: firstItem?.price?.id,
       quantity: firstItem?.quantity ?? 1,
       status: this.mapSubscriptionStatus(subscription.status),
-      currentPeriodStart: new Date((subData.current_period_start as number || subData.currentPeriodStart as number) * 1000).toISOString(),
-      currentPeriodEnd: new Date((subData.current_period_end as number || subData.currentPeriodEnd as number) * 1000).toISOString(),
+      currentPeriodStart: unixToIso(periodStart),
+      currentPeriodEnd: unixToIso(periodEnd),
       cancelAtPeriodEnd: (subData.cancel_at_period_end as boolean || subData.cancelAtPeriodEnd as boolean) || false,
       canceledAt: subData.canceled_at
         ? new Date((subData.canceled_at as number) * 1000).toISOString()

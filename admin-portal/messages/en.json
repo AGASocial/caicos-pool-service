@@ -129,6 +129,7 @@
   "trialBannerUrgent": "Your free trial ends in {days} days ({date}). Add a card now so your service doesn't stop.",
   "trialBannerPaused": "Your trial ended. Your data is safe. Add a card to resume full access.",
   "trialAddCardCta": "Add card",
+  "trialEndsLabel": "Trial ends",
   "trialPausedStatus": "Paused — add a card to resume",
   "subscriptionTrialing": "Trialing",
   "paymentFailedGraceBanner": "Your payment failed. You have until {date} to update your payment method.",

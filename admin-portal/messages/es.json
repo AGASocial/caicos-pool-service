@@ -129,6 +129,7 @@
   "trialBannerUrgent": "Tu prueba gratis termina en {days} días ({date}). Agrega una tarjeta ahora para que tu servicio no se detenga.",
   "trialBannerPaused": "Tu prueba terminó. Tus datos están seguros. Agrega una tarjeta para reanudar el acceso completo.",
   "trialAddCardCta": "Agregar tarjeta",
+  "trialEndsLabel": "Fin de la prueba",
   "trialPausedStatus": "En pausa — agrega una tarjeta para reanudar",
   "subscriptionTrialing": "En prueba",
   "paymentFailedGraceBanner": "Tu pago falló. Tienes hasta {date} para actualizar tu método de pago.",

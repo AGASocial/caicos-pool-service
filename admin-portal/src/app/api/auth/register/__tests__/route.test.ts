@@ -68,6 +68,7 @@ describe('POST /api/auth/register', () => {
       password: 'password123',
       fullName: 'Jane Owner',
       companyName: '  Acme Pool Services  ',
+      locale: 'es',
     });
 
     const res = await POST(req);
@@ -81,8 +82,53 @@ describe('POST /api/auth/register', () => {
           data: expect.objectContaining({
             company_name: 'Acme Pool Services',
           }),
+          emailRedirectTo: expect.stringContaining(
+            'next=%2Fes%2Fonboarding',
+          ),
         }),
       })
+    );
+  });
+
+  it('KAN-280: invite signup keeps next at locale home (not onboarding)', async () => {
+    const mockSingle = jest.fn().mockResolvedValue({
+      data: { company_id: '11111111-1111-1111-1111-111111111111', role: 'technician' },
+      error: null,
+    });
+    const ownerChain: Record<string, unknown> = {};
+    ownerChain.eq = jest.fn(() => ownerChain);
+    ownerChain.order = jest.fn(() => ownerChain);
+    ownerChain.limit = jest.fn(() => ownerChain);
+    ownerChain.maybeSingle = jest.fn().mockResolvedValue({
+      data: { id: '22222222-2222-2222-2222-222222222222' },
+      error: null,
+    });
+    ownerChain.is = jest.fn(() => ({
+      gt: jest.fn(() => ({ single: mockSingle })),
+    }));
+
+    (supabaseAdmin.from as jest.Mock).mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        eq: jest.fn(() => ownerChain),
+      }),
+      update: jest.fn().mockReturnValue({ eq: jest.fn().mockResolvedValue({}) }),
+    });
+
+    const req = makeRequest({
+      email: 'tech@example.com',
+      password: 'password123',
+      invite: 'ABC123',
+      locale: 'en',
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(mockSignUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          emailRedirectTo: expect.stringMatching(/next=%2Fen(?!%2Fonboarding)/),
+        }),
+      }),
     );
   });
 
