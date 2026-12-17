@@ -7,7 +7,7 @@ Histórico: `specs/KAN-292-mcp-connector/tasks.md`
 
 - [x] 1.1 SDD histórico `specs/KAN-292-mcp-connector/`
 - [x] 1.2 OpenSpec change `kan-292-mcp-connector`
-- [ ] 1.3 Gabriel aprueba proposal/design/specs antes de código
+- [x] 1.3 Gabriel aprueba proposal/design/specs antes de código
 
 ## 2. Gabriel (Dashboard / publicación)
 
@@ -19,13 +19,13 @@ Histórico: `specs/KAN-292-mcp-connector/tasks.md`
 
 ## 3. Implementation (post-aprobación; otra rama)
 
-- [ ] 3.1 Ruta `/api/mcp` + registry tools v1 con hints (scenarios: Endpoint, Tools v1)
-- [ ] 3.2 PRM `/.well-known/oauth-protected-resource` (scenario Discovery)
-- [ ] 3.3 Validación JWT + `client_id`; tenant solo del token (scenarios Tokens / Cross-tenant)
-- [ ] 3.4 Consent + Settings connected-apps sin menú lateral (scenarios OAuth UI)
-- [ ] 3.5 Implementar tools mapeadas a helpers/tablas; strip `gate_code` (scenarios list_jobs, gate_code, billing)
-- [ ] 3.6 Payroll owner/admin only (scenarios Operations denegado / Owner permitido)
-- [ ] 3.7 Audit + rate limit (scenarios Auditoría / Rate limit)
-- [ ] 3.8 Tests: Inspector, Claude custom, RLS 2 QA tenants, unit hints/roles/gate_code
+- [x] 3.1 Ruta `/api/mcp` + registry tools v1 con hints (scenarios: Endpoint, Tools v1)
+- [x] 3.2 PRM `/.well-known/oauth-protected-resource` (scenario Discovery)
+- [x] 3.3 Validación JWT + `client_id`; tenant solo del token (scenarios Tokens / Cross-tenant)
+- [x] 3.4 Consent + Settings connected-apps sin menú lateral (scenarios OAuth UI)
+- [x] 3.5 Implementar tools mapeadas a helpers/tablas; strip `gate_code` (scenarios list_jobs, gate_code, billing)
+- [x] 3.6 Payroll owner/admin only (scenarios Operations denegado / Owner permitido)
+- [x] 3.7 Audit + rate limit (scenarios Auditoría / Rate limit)
+- [ ] 3.8 Tests: Inspector, Claude custom, RLS 2 QA tenants, unit hints/roles/gate_code (unit done; E2E awaits OAuth Server + QA tenants)
 - [ ] 3.9 Screenshots 1280/375 consent + connected apps
 - [ ] 3.10 Publicación Claude luego OpenAI; archive OpenSpec tras merge
