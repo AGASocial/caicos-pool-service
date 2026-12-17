@@ -22,6 +22,19 @@ export const en = {
     languageEnglish: 'English',
     languageSpanish: 'Spanish',
   },
+  errorBoundary: {
+    title: 'Something went wrong',
+    body: 'We couldn’t show this page. Try again. If it keeps happening, contact support with the error ID.',
+    retry: 'Try again',
+    errorId: 'Error ID',
+  },
+  systemStatus: {
+    severityInfo: 'Notice',
+    severityWarning: 'Service disruption',
+    severityCritical: 'Maintenance',
+    dismiss: 'Dismiss',
+    learnMore: 'Learn more',
+  },
   tabs: {
     jobs: 'Jobs',
     calendar: 'Calendar',

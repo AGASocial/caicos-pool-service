@@ -22,6 +22,19 @@ export const es = {
     languageEnglish: 'Inglés',
     languageSpanish: 'Español',
   },
+  errorBoundary: {
+    title: 'Algo salió mal',
+    body: 'No pudimos mostrar esta página. Reintenta. Si sigue pasando, contacta soporte con el ID de error.',
+    retry: 'Reintentar',
+    errorId: 'ID de error',
+  },
+  systemStatus: {
+    severityInfo: 'Aviso',
+    severityWarning: 'Interrupción del servicio',
+    severityCritical: 'Mantenimiento',
+    dismiss: 'Cerrar',
+    learnMore: 'Más información',
+  },
   tabs: {
     jobs: 'Trabajos',
     calendar: 'Calendario',

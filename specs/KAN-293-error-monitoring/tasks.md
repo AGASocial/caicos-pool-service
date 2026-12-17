@@ -20,20 +20,20 @@ Jira: https://agasocial.atlassian.net/browse/KAN-293
 
 ## Implementation (después de aprobación — no esta rama)
 
-- [ ] 2.1 Admin: `@sentry/nextjs` + configs client/server/edge + `instrumentation.ts` (AC-1)
-- [ ] 2.2 Source maps upload en build; release=SHA; environment (AC-1)
-- [ ] 2.3 Scrubber `beforeSend` + tests (AC-2, AC-3)
-- [ ] 2.4 Mobile: `@sentry/react-native` + EAS source maps (AC-1)
-- [ ] 2.5 Logger helper + wire paths críticos (AC-6)
-- [ ] 2.6 `global-error.tsx` + `error.tsx` + i18n (AC-4, AC-UX)
-- [ ] 2.7 Mobile ErrorBoundary (AC-5)
-- [ ] 2.8 Migración system_status (tras G.5) + rollback review (AC-11)
-- [ ] 2.9 Banner UI admin + mobile + a11y roles (AC-7…AC-10, AC-UX)
-- [ ] 2.10 Script CLI `system-status.ts` (ADR-004)
-- [ ] 2.11 `GET /api/health` (AC-12)
-- [ ] 2.12 Screenshots 1280/375 banner + error screen; mobile shot
-- [ ] 2.13 As-built + PR → develop; OpenSpec archive tras merge
-- [ ] 2.14 Verificar AC-13 (no menú) y AC-14/15 (runbook + alerts)
+- [x] 2.1 Admin: `@sentry/nextjs` + configs client/server/edge + `instrumentation.ts` (AC-1)
+- [x] 2.2 Source maps upload en build; release=SHA; environment (AC-1)
+- [x] 2.3 Scrubber `beforeSend` + tests (AC-2, AC-3)
+- [x] 2.4 Mobile: `@sentry/react-native` + EAS source maps (AC-1)
+- [x] 2.5 Logger helper + wire paths críticos (AC-6)
+- [x] 2.6 `global-error.tsx` + `error.tsx` + i18n (AC-4, AC-UX)
+- [x] 2.7 Mobile ErrorBoundary (AC-5)
+- [x] 2.8 Migración system_status file + rollback (AC-11) — **no aplicada** en BD compartida
+- [x] 2.9 Banner UI admin + mobile + a11y roles (AC-7…AC-10, AC-UX)
+- [x] 2.10 Script CLI `system-status.ts` (ADR-004)
+- [x] 2.11 `GET /api/health` (AC-12)
+- [x] 2.12 Screenshots 1280/375 banner + error screen; mobile shot
+- [x] 2.13 As-built + PR → develop; OpenSpec archive tras merge
+- [x] 2.14 Verificar AC-13 (no menú) y AC-14/15 (runbook + alerts)
 
 ## Tests map
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createRouteClient } from '@/lib/supabase-server';
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit';
 import { recoveryRedirectTo, resolveAuthLocale } from '@/lib/auth-callback';
+import { logError } from '@/lib/observability/log-error';
 
 const bodySchema = z.object({
   email: z.string().trim().email().max(254),
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
       console.warn('forgot-password: Supabase declined', { code: error.code ?? error.status ?? 'unknown' });
     }
   } catch (err) {
-    console.error('forgot-password: unexpected error', err instanceof Error ? err.name : 'unknown');
+    logError('forgot-password: unexpected error', err instanceof Error ? err.name : 'unknown');
   }
 
   return NextResponse.json({ ok: true });

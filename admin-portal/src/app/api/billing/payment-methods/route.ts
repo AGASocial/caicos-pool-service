@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Payment Methods API Routes
  * GET /api/billing/payment-methods - Get user's payment methods
@@ -50,7 +51,7 @@ export async function GET() {
 
     return successResponse({ paymentMethods });
   } catch (error) {
-    console.error('Error fetching payment methods:', error);
+    logError('Error fetching payment methods:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to fetch payment methods',
       500
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
 
     return successResponse(result, 201);
   } catch (error) {
-    console.error('Error attaching payment method:', error);
+    logError('Error attaching payment method:', error);
     return mapAttachError(error, 'Failed to attach payment method');
   }
 }
@@ -108,7 +109,7 @@ export async function PATCH(request: NextRequest) {
 
     return successResponse({ success: true });
   } catch (error) {
-    console.error('Error setting default payment method:', error);
+    logError('Error setting default payment method:', error);
     return mapAttachError(error, 'Failed to set default payment method');
   }
 }
@@ -145,7 +146,7 @@ export async function DELETE(request: NextRequest) {
 
     return successResponse({ success: true });
   } catch (error) {
-    console.error('Error deleting payment method:', error);
+    logError('Error deleting payment method:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to delete payment method',
       500

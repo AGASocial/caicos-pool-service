@@ -7,6 +7,7 @@ import { pickSegmentForDate, toScheduleRow } from '@/lib/route-stop-schedule';
 import { loadSchedulesByStopId } from '@/lib/route-stop-schedules-db';
 import { stopMatchesDate } from '@/lib/schedule';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { logError } from '@/lib/observability/log-error';
 
 const ASYNC_JOB_THRESHOLD = 25;
 
@@ -26,7 +27,7 @@ async function processJobGenerationRun(runId: string, routeId: string, dateOnly:
       .eq('id', runId);
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Internal server error';
-    console.error(`Job generation run ${runId} failed:`, e);
+    logError(`Job generation run ${runId} failed:`, e);
     await client
       .from('cadenza_job_generation_runs')
       .update({
@@ -127,7 +128,7 @@ export async function POST(
       .eq('job_source', 'route');
 
     if (existingErr) {
-      console.error('Supabase error checking existing route jobs:', existingErr);
+      logError('Supabase error checking existing route jobs:', existingErr);
       return NextResponse.json({ error: existingErr.message }, { status: 500 });
     }
 
@@ -148,7 +149,7 @@ export async function POST(
         .single();
 
       if (runError || !run) {
-        console.error('Failed to create job generation run:', runError);
+        logError('Failed to create job generation run:', runError);
         return NextResponse.json(
           { error: runError?.message ?? 'Failed to queue job generation' },
           { status: 500 }
@@ -172,7 +173,7 @@ export async function POST(
     const result = await generateRouteJobsForDate(client, routeId, dateOnly);
     return NextResponse.json(result);
   } catch (e) {
-    console.error('POST /api/routes/[id]/generate-jobs error:', e);
+    logError('POST /api/routes/[id]/generate-jobs error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

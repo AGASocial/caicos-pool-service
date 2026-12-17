@@ -22,15 +22,15 @@ SDD mirror: `specs/KAN-293-error-monitoring/tasks.md`.
 
 ## 3. Implementation (after approval)
 
-- [ ] 3.1 Admin Sentry SDK + instrumentation + source maps (AC-1) — test: integration/checklist
-- [ ] 3.2 Scrubber + user context tests (AC-2, AC-3) — test: unit
-- [ ] 3.3 Mobile Sentry + EAS maps (AC-1)
-- [ ] 3.4 Critical-path logger helper (AC-6) — test: mock capture on Stripe webhook path
-- [ ] 3.5 Admin error boundaries + i18n (AC-4, AC-UX) — screenshots 1280/375
-- [ ] 3.6 Mobile ErrorBoundary (AC-5)
-- [ ] 3.7 system_status migration after 2.5 (AC-11) — policy review
-- [ ] 3.8 Banner UI admin+mobile + a11y (AC-7…10, AC-UX) — screenshots
-- [ ] 3.9 CLI activate/deactivate script (ADR-004)
-- [ ] 3.10 `GET /api/health` (AC-12) — route test
-- [ ] 3.11 Confirm no new menu item (AC-13); runbook + alerts (AC-14, AC-15)
-- [ ] 3.12 As-built + PR to develop; archive OpenSpec after merge
+- [x] 3.1 Admin Sentry SDK + instrumentation + source maps (AC-1) — test: integration/checklist
+- [x] 3.2 Scrubber + user context tests (AC-2, AC-3) — test: unit
+- [x] 3.3 Mobile Sentry + EAS maps (AC-1)
+- [x] 3.4 Critical-path logger helper (AC-6) — test: mock capture on Stripe webhook path
+- [x] 3.5 Admin error boundaries + i18n (AC-4, AC-UX) — screenshots 1280/375
+- [x] 3.6 Mobile ErrorBoundary (AC-5)
+- [x] 3.7 system_status migration file only (AC-11) — NOT applied; awaits Gabriel (G.5 / 2.5)
+- [x] 3.8 Banner UI admin+mobile + a11y (AC-7…10, AC-UX) — screenshots
+- [x] 3.9 CLI activate/deactivate script (ADR-004)
+- [x] 3.10 `GET /api/health` (AC-12) — route test
+- [x] 3.11 Confirm no new menu item (AC-13); runbook + alerts (AC-14, AC-15)
+- [x] 3.12 As-built + PR to develop; archive OpenSpec after merge

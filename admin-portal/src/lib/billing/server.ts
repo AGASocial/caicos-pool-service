@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Server-side billing utilities
  * Helpers for initializing billing service and checking auth
@@ -82,7 +83,7 @@ export async function getAuthenticatedUserId(): Promise<string | null> {
     const { user } = await createAuthenticatedRouteClient();
     return user?.id || null;
   } catch (error) {
-    console.error('Error getting authenticated user:', error);
+    logError('Error getting authenticated user:', error);
     return null;
   }
 }

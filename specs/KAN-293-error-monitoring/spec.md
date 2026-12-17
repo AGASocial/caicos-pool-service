@@ -322,4 +322,11 @@ Ver SQL completo en `plan.md`. Resumen:
 
 ## As built
 
-_(vacío — solo spec)_
+- Sentry no-op without DSN: `@sentry/nextjs` (admin) + `@sentry/react-native` (Expo); tracing/replays 0; release/environment from Vercel/EAS env.
+- Scrubber + `logError` on critical paths (billing, Stripe/PayU webhooks, auth, jobs/dispatch, ops-agent, sensitive crons).
+- Error UIs: `global-error.tsx`, `[locale]/error.tsx`, mobile `RootErrorBoundary`.
+- Banner: `SystemStatusBanner` in admin `LayoutWrapper` + technician `(app)/_layout`; polls 60s; silent if table missing.
+- Migration file only: `supabase/migrations/20260317120000_cadenza_system_status.sql` (+ rollback) — **not applied**.
+- CLI: `admin-portal/scripts/system-status.ts` (service role local).
+- Health: `GET /api/health`.
+- No new admin nav items.

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBillingService } from '@/lib/billing/server';
 import { trialEmailsEnabled } from '@/lib/billing/trial';
+import { logError } from '@/lib/observability/log-error';
 
 /**
  * GET /api/cron/process-trial-reminders
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     const result = await billingService.processTrialReminders();
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    console.error('process-trial-reminders failed:', error);
+    logError('process-trial-reminders failed:', error);
     return NextResponse.json(
       {
         error:

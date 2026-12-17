@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * POST /api/webhooks/stripe
  * Stripe webhook endpoint for receiving billing events
@@ -12,7 +13,7 @@ export async function POST(request: NextRequest) {
     // Get webhook secret from environment
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
     if (!webhookSecret) {
-      console.error('STRIPE_WEBHOOK_SECRET is not configured');
+      logError('STRIPE_WEBHOOK_SECRET is not configured');
       return errorResponse('Webhook secret not configured', 500);
     }
 
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
     const verification = await normalizer.verify(body, headers, webhookSecret);
 
     if (!verification.verified) {
-      console.error('Webhook verification failed:', verification.error);
+      logError('Webhook verification failed:', verification.error);
       return errorResponse('Webhook verification failed', 401);
     }
 
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
 
     return successResponse({ received: true, processed: true });
   } catch (error) {
-    console.error('Error processing webhook:', error);
+    logError('Error processing webhook:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Webhook processing failed',
       500,

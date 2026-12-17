@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * KAN-202 / KAN-291 read-only tools. Each tool wraps the same server-side query helpers as the
  * existing API route it mirrors and runs on the caller's user-scoped Supabase client (JWT + RLS).
@@ -132,10 +133,10 @@ export function createOpsAgentTools(ctx: OpsAgentToolContext) {
               resultSummary: summary,
               status,
             });
-          } catch (logError) {
-            console.error(
+          } catch (err) {
+            logError(
               'ops-agent tool-call log failed:',
-              logError instanceof Error ? logError.message : logError,
+              err instanceof Error ? err.message : err,
             );
           }
         }
