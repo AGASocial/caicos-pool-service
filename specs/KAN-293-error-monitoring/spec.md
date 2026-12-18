@@ -5,9 +5,9 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-293 |
 | **Epic** | Observabilidad / operaciones |
 | **Related** | Deploy flow en `docs/DEPLOYMENT-GUIDE.md`; logs existentes `cadenza_billing_webhook_events` y ops agent (`admin-portal/src/lib/ops-agent/log.ts`); billing/webhooks Stripe |
-| **Status** | Draft — **docs only** (sin código de producto, sin migración aplicada, sin cambios Vercel/Supabase/Sentry en cuentas) |
-| **PR** | _(rama de spec; sin PR a main)_ |
-| **OpenSpec** | `openspec/changes/kan-293-error-monitoring/` |
+| **Status** | Built — shipped to production |
+| **PR** | https://github.com/AGASocial/caicos-pool-service/pull/154 |
+| **OpenSpec** | `openspec/changes/archive/2026-12-18-kan-293-error-monitoring/` |
 
 > Privacy: sin datos de clientes ni personal. No secrets. Esta rama **no** añade código de producto, **no** aplica SQL, **no** toca dashboards de Vercel/Supabase/Sentry ni crea cuentas.
 
@@ -322,11 +322,16 @@ Ver SQL completo en `plan.md`. Resumen:
 
 ## As built
 
+Shipped in PR https://github.com/AGASocial/caicos-pool-service/pull/154 (squash `2392952`); released to main via https://github.com/AGASocial/caicos-pool-service/pull/156 (merge `02c8a48`). Jira: https://agasocial.atlassian.net/browse/KAN-293.
+
 - Sentry no-op without DSN: `@sentry/nextjs` (admin) + `@sentry/react-native` (Expo); tracing/replays 0; release/environment from Vercel/EAS env.
 - Scrubber + `logError` on critical paths (billing, Stripe/PayU webhooks, auth, jobs/dispatch, ops-agent, sensitive crons).
 - Error UIs: `global-error.tsx`, `[locale]/error.tsx`, mobile `RootErrorBoundary`.
 - Banner: `SystemStatusBanner` in admin `LayoutWrapper` + technician `(app)/_layout`; polls 60s; silent if table missing.
-- Migration file only: `supabase/migrations/20260317120000_cadenza_system_status.sql` (+ rollback) — **not applied**.
+- Migration `cadenza_system_status` applied on shared DB before release (`supabase/migrations/20260317120000_cadenza_system_status.sql` + rollback).
 - CLI: `admin-portal/scripts/system-status.ts` (service role local).
 - Health: `GET /api/health`.
+- Admin lockfile regenerated so `npm ci` installs `@swc/helpers@0.5.24`.
 - No new admin nav items.
+- OpenSpec archived → `openspec/specs/error-monitoring`, `health-check`, `system-status`.
+- Sentry DSN / alert rules / UptimeRobot remain Gabriel-owned production settings.
