@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { enforceApiWriteAccess } from '@/lib/company-access';
+import { isWellKnownPath } from '@/lib/mcp/public-paths';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -54,6 +55,10 @@ export async function middleware(request: NextRequest) {
   if (isApiPath) {
     const blocked = await enforceApiWriteAccess(request, apiUserId);
     if (blocked) return blocked;
+    return supabaseResponse;
+  }
+
+  if (isWellKnownPath(pathname)) {
     return supabaseResponse;
   }
 
