@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { isFollowUpActionType } from '@/lib/follow-up-jobs';
+import { logError } from '@/lib/observability/log-error';
 
 const OFFICE_ROLES = new Set(['owner', 'admin', 'operations']);
 
@@ -59,7 +60,7 @@ export async function GET(
     .order('created_at', { ascending: false });
 
   if (error) {
-    console.error('GET follow-up actions error:', error);
+    logError('GET follow-up actions error:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
@@ -165,7 +166,7 @@ export async function POST(
       .eq('company_id', profile.company_id);
 
     if (resolveNoteErr) {
-      console.error('Failed to mark voice note resolved:', resolveNoteErr.message);
+      logError('Failed to mark voice note resolved:', resolveNoteErr.message);
       return NextResponse.json({ error: resolveNoteErr.message }, { status: 500 });
     }
 
@@ -184,7 +185,7 @@ export async function POST(
       .single();
 
     if (noteActionErr) {
-      console.error('POST follow-up action error:', noteActionErr);
+      logError('POST follow-up action error:', noteActionErr);
       return NextResponse.json({ error: noteActionErr.message }, { status: 500 });
     }
     return NextResponse.json(mapActionRow(noteAction as Record<string, unknown>), { status: 201 });
@@ -215,7 +216,7 @@ export async function POST(
     .single();
 
   if (insertErr) {
-    console.error('POST follow-up action error:', insertErr);
+    logError('POST follow-up action error:', insertErr);
     return NextResponse.json({ error: insertErr.message }, { status: 500 });
   }
 
@@ -226,7 +227,7 @@ export async function POST(
       .eq('id', report.id);
 
     if (resolveErr) {
-      console.error('Failed to mark report resolved:', resolveErr);
+      logError('Failed to mark report resolved:', resolveErr);
     }
   }
 

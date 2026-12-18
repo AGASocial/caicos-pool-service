@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * POST /api/billing/subscriptions/free
  * Idempotently create an active Free subscription for the authenticated user
@@ -34,7 +35,7 @@ export async function POST() {
 
     return successResponse({ subscription }, 200);
   } catch (error) {
-    console.error('Error ensuring free subscription:', error);
+    logError('Error ensuring free subscription:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to start Free plan',
       500,

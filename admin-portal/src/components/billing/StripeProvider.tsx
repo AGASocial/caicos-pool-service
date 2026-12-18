@@ -3,6 +3,7 @@
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe, Stripe } from '@stripe/stripe-js';
 import { useEffect, useState } from 'react';
+import { logError } from '@/lib/observability/log-error';
 
 // Initialize Stripe outside component to avoid recreating on each render
 let stripePromise: Promise<Stripe | null> | null = null;
@@ -11,7 +12,7 @@ const getStripe = () => {
   if (!stripePromise) {
     const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
     if (!publishableKey) {
-      console.error('Missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY');
+      logError('Missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY');
       return null;
     }
     stripePromise = loadStripe(publishableKey);

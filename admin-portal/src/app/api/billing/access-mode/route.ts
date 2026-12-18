@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * GET /api/billing/access-mode
  * Returns company access mode for the authenticated user (full | read_only).
@@ -37,7 +38,7 @@ export async function GET() {
       daysRemaining: access.daysRemaining ?? null,
     });
   } catch (error) {
-    console.error('Error fetching access mode:', error);
+    logError('Error fetching access mode:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to fetch access mode',
       500,

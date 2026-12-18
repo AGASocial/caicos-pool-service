@@ -10,6 +10,7 @@ import StripeProvider from './StripeProvider';
 import AddPaymentMethodForm from './AddPaymentMethodForm';
 import { LoadingState } from '@/components/ui/loading-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { logError } from '@/lib/observability/log-error';
 
 interface PaymentMethod {
   id: string;
@@ -46,7 +47,7 @@ export default function PaymentMethodsList() {
       const data = await response.json();
       setPaymentMethods(data.paymentMethods || []);
     } catch (error) {
-      console.error('Error fetching payment methods:', error);
+      logError('Error fetching payment methods:', error);
       toast.error(t('billingError'));
     } finally {
       setLoading(false);
@@ -69,7 +70,7 @@ export default function PaymentMethodsList() {
       toast.success(t('paymentMethodRemovedSuccess'));
       fetchPaymentMethods();
     } catch (error) {
-      console.error('Error deleting payment method:', error);
+      logError('Error deleting payment method:', error);
       toast.error(t('billingError'));
     } finally {
       setDeleting(null);
@@ -90,7 +91,7 @@ export default function PaymentMethodsList() {
       toast.success(t('paymentMethodUpdatedSuccess'));
       fetchPaymentMethods();
     } catch (error) {
-      console.error('Error setting default payment method:', error);
+      logError('Error setting default payment method:', error);
       toast.error(t('billingError'));
     }
   };

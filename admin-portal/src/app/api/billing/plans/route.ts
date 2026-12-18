@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { errorResponse } from '@/lib/billing/server';
+import { logError } from '@/lib/observability/log-error';
 
 export async function GET() {
   try {
@@ -51,7 +52,7 @@ export async function GET() {
       },
     );
   } catch (error) {
-    console.error('Error fetching plans:', error);
+    logError('Error fetching plans:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to fetch plans',
       500

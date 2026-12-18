@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Billing Portal API
  * POST /api/billing/portal - Create Stripe Customer Portal session
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
       url: portalSession.url,
     });
   } catch (error) {
-    console.error('Error creating portal session:', error);
+    logError('Error creating portal session:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to create portal session',
       500

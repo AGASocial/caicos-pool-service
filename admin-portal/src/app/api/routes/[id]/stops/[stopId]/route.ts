@@ -8,6 +8,7 @@ import {
   loadSchedulesByStopId,
   syncDenormalizedStopFromSchedules,
 } from '@/lib/route-stop-schedules-db';
+import { logError } from '@/lib/observability/log-error';
 
 function parseSchedulePatch(body: Record<string, unknown>): {
   day_of_week?: number;
@@ -234,7 +235,7 @@ export async function PATCH(
         )
         .single();
       if (error) {
-        console.error('Supabase error updating stop order:', error);
+        logError('Supabase error updating stop order:', error);
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
       return NextResponse.json(data);
@@ -287,7 +288,7 @@ export async function PATCH(
           week_ordinal: ord,
         });
       } catch (e) {
-        console.error('persistScheduleSegment:', e);
+        logError('persistScheduleSegment:', e);
         return NextResponse.json(
           { error: e instanceof Error ? e.message : 'Failed to update schedule' },
           { status: 500 }
@@ -351,7 +352,7 @@ export async function PATCH(
           week_ordinal: nextOrd,
         });
       } catch (e) {
-        console.error('persistScheduleSegment (legacy):', e);
+        logError('persistScheduleSegment (legacy):', e);
         return NextResponse.json(
           { error: e instanceof Error ? e.message : 'Failed to update schedule' },
           { status: 500 }
@@ -400,7 +401,7 @@ export async function PATCH(
 
     return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
   } catch (e) {
-    console.error('PATCH /api/routes/[id]/stops/[stopId] error:', e);
+    logError('PATCH /api/routes/[id]/stops/[stopId] error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -428,7 +429,7 @@ export async function DELETE(
   }
 
   if (error) {
-    console.error('Supabase error soft-deleting stop:', error);
+    logError('Supabase error soft-deleting stop:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

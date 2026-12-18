@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runMondayDigest } from '@/lib/monday-digest';
+import { logError } from '@/lib/observability/log-error';
 
 /**
  * GET /api/cron/monday-digest
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
     const result = await runMondayDigest();
     return NextResponse.json(result);
   } catch (error) {
-    console.error('monday-digest failed:', error instanceof Error ? error.message : error);
+    logError('monday-digest failed:', error instanceof Error ? error.message : error);
     return NextResponse.json({ error: 'Monday digest failed' }, { status: 500 });
   }
 }

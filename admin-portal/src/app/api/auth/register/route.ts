@@ -6,6 +6,7 @@ import {
   canAddTechnician,
   ensureSeatForNewTechnician,
 } from '@/lib/seat-management';
+import { logError } from '@/lib/observability/log-error';
 
 function getAppOrigin(request: NextRequest): string {
   const origin = request.headers.get('origin');
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
 
       if (inviteError || !invite) {
         if (inviteError) {
-          console.error('Invite code lookup failed:', inviteError.code, inviteError.message);
+          logError('Invite code lookup failed:', inviteError.code, inviteError.message);
         }
         return NextResponse.json(
           { error: 'Invalid or expired invite code. Ask your admin for a new link.' },
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
       const companyId = invite.company_id != null ? String(invite.company_id) : '';
       const role = (invite.role === 'admin' || invite.role === 'operations') ? invite.role : 'technician';
       if (!companyId || !/^[0-9a-f-]{36}$/i.test(companyId)) {
-        console.error('Invite code has invalid company_id:', invite.company_id);
+        logError('Invite code has invalid company_id:', invite.company_id);
         return NextResponse.json(
           { error: 'Invalid invite configuration. Ask your admin for a new link.' },
           { status: 400 }
@@ -138,7 +139,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (error) {
-      console.error('Supabase signUp error:', error.message);
+      logError('Supabase signUp error:', error.message);
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
@@ -163,7 +164,7 @@ export async function POST(request: NextRequest) {
           try {
             await ensureSeatForNewTechnician(supabaseAdmin as never, owner.id as string);
           } catch (seatErr) {
-            console.error('ensureSeatForNewTechnician after register failed:', seatErr);
+            logError('ensureSeatForNewTechnician after register failed:', seatErr);
           }
         }
       }
@@ -171,7 +172,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Register error:', error);
+    logError('Register error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

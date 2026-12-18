@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Stripe Webhook Normalizer
  * Converts Stripe webhook events into normalized domain events
@@ -89,7 +90,7 @@ export class StripeWebhookNormalizer implements WebhookNormalizer {
 
       return normalizedEvent;
     } catch (error) {
-      console.error('Failed to normalize Stripe event:', error);
+      logError('Failed to normalize Stripe event:', error);
       return null;
     }
   }

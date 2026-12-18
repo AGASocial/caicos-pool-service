@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { softDeleteByIdForUser } from '@/lib/soft-delete';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
+import { logError } from '@/lib/observability/log-error';
 
 export async function GET(
   _request: NextRequest,
@@ -44,7 +45,7 @@ export async function GET(
     if (error?.code === 'PGRST116') {
       return NextResponse.json({ error: 'Route not found' }, { status: 404 });
     }
-    console.error('Supabase error fetching route:', error);
+    logError('Supabase error fetching route:', error);
     return NextResponse.json({ error: error?.message || 'Not found' }, { status: 500 });
   }
 
@@ -72,7 +73,7 @@ export async function GET(
       .in('route_stop_id', stopIds);
 
     if (schedError) {
-      console.error('Supabase error fetching route stop schedules:', schedError);
+      logError('Supabase error fetching route stop schedules:', schedError);
       return NextResponse.json({ error: schedError.message }, { status: 500 });
     }
 
@@ -128,13 +129,13 @@ export async function PATCH(
       .single();
 
     if (error) {
-      console.error('Supabase error updating route:', error);
+      logError('Supabase error updating route:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     return NextResponse.json(data);
   } catch (e) {
-    console.error('PATCH /api/routes/[id] error:', e);
+    logError('PATCH /api/routes/[id] error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -164,7 +165,7 @@ export async function DELETE(
   }
 
   if (error) {
-    console.error('Supabase error soft-deleting route:', error);
+    logError('Supabase error soft-deleting route:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

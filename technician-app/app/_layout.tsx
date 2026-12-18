@@ -10,10 +10,12 @@ import 'react-native-url-polyfill/auto';
 
 import { initAuthSessionCache } from '@/lib/auth-session';
 import { I18nProvider } from '@/lib/i18n';
+import { initSentry } from '@/lib/observability/sentry';
 import { AppThemeProvider, useAppColors } from '@/lib/theme';
+import { RootErrorBoundary } from '@/components/RootErrorBoundary';
 import Colors from '@/constants/Colors';
 
-export { ErrorBoundary } from 'expo-router';
+initSentry();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -92,7 +94,9 @@ export default function RootLayout() {
   return (
     <AppThemeProvider>
       <I18nProvider>
-        <RootNavigation />
+        <RootErrorBoundary>
+          <RootNavigation />
+        </RootErrorBoundary>
       </I18nProvider>
     </AppThemeProvider>
   );
