@@ -26,6 +26,7 @@ import { parseMentionTokens } from '@/lib/ops-agent/mention-tokens';
 import { buildOpsAgentInstructions } from '@/lib/ops-agent/prompt';
 import { createOpsAgentTools } from '@/lib/ops-agent/tools';
 import { formatLocalYmd } from '@/lib/date-week';
+import { logError } from '@/lib/observability/log-error';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -174,7 +175,7 @@ export async function POST(request: NextRequest) {
           costUsd: estimateCostUsd(modelId, { inputTokens, outputTokens }),
         });
       } catch (error) {
-        console.error('ops-agent assistant log failed:', error instanceof Error ? error.message : error);
+        logError('ops-agent assistant log failed:', error instanceof Error ? error.message : error);
       }
     };
 
@@ -214,7 +215,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof OpsAgentSchemaPendingError) {
       return NextResponse.json({ error: error.message, code: 'SCHEMA_PENDING' }, { status: 503 });
     }
-    console.error('POST /api/ops-agent/chat failed:', error instanceof Error ? error.message : error);
+    logError('POST /api/ops-agent/chat failed:', error instanceof Error ? error.message : error);
     return NextResponse.json({ error: 'The assistant could not answer that question.' }, { status: 500 });
   }
 }

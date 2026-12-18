@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Server-side @mention handling for the ops agent (KAN-217).
  *
@@ -73,7 +74,7 @@ export async function loadVerifiedMentions(
     .eq('company_id', companyId)
     .in('id', ids);
   if (error) {
-    console.error('ops-agent mention validation failed:', error.message ?? 'lookup failed');
+    logError('ops-agent mention validation failed:', error.message ?? 'lookup failed');
     return verified;
   }
 

@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * GET /api/billing/trial-status
  * Trial eligibility + banner state for the company billing user.
@@ -101,7 +102,7 @@ export async function GET() {
       banner,
     });
   } catch (error) {
-    console.error('Error fetching trial status:', error);
+    logError('Error fetching trial status:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to fetch trial status',
       500,

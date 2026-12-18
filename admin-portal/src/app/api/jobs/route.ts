@@ -17,6 +17,7 @@ import { resolveTechnicianScope, technicianJobsOrFilter } from '@/lib/technician
 import { JOB_LIST_SELECT } from '@/lib/jobs-list';
 import { isOfficeRole } from '@/lib/entitlements';
 import { JOB_EXTRA_SELECT, parseJobExtrasInput, sanitizeJobForRole } from '@/lib/job-extras';
+import { logError } from '@/lib/observability/log-error';
 
 /** Local YYYY-MM-DD without UTC drift. */
 function localDateParts(d: Date): string {
@@ -125,7 +126,7 @@ export async function GET(request: NextRequest) {
       if (error instanceof OpenIssuesSchemaPendingError) {
         return NextResponse.json({ error: error.message, code: 'SCHEMA_PENDING' }, { status: 503 });
       }
-      console.error('Error fetching open issues:', error instanceof Error ? error.message : error);
+      logError('Error fetching open issues:', error instanceof Error ? error.message : error);
       return NextResponse.json({ error: 'Failed to load open issues' }, { status: 500 });
     }
 
@@ -166,7 +167,7 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await query;
     if (error) {
-      console.error('Supabase error fetching follow-up jobs:', error);
+      logError('Supabase error fetching follow-up jobs:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -235,7 +236,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await query;
 
   if (error) {
-    console.error('Supabase error fetching jobs:', error);
+    logError('Supabase error fetching jobs:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
@@ -327,7 +328,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (stopErr) {
-      console.error('Supabase error resolving route for property:', stopErr);
+      logError('Supabase error resolving route for property:', stopErr);
     }
 
     const routeFromStop =
@@ -365,7 +366,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('Supabase error creating job:', error);
+      logError('Supabase error creating job:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -373,7 +374,7 @@ export async function POST(request: NextRequest) {
       data ? sanitizeJobForRole(data as unknown as Record<string, unknown>, role) : data,
     );
   } catch (e) {
-    console.error('POST /api/jobs error:', e);
+    logError('POST /api/jobs error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

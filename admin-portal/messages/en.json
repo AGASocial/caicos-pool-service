@@ -932,5 +932,19 @@
   "setupSelectTechnician": "Select technician",
   "setupSelectProperty": "Select property",
   "setupDayOfWeek": "Weekday",
-  "setupStepOf": "Step {current} of {total}"
+  "setupStepOf": "Step {current} of {total}",
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "body": "We couldn’t show this page. Try again. If it keeps happening, contact support with the error ID.",
+    "retry": "Try again",
+    "errorId": "Error ID: {id}",
+    "goHome": "Go to Today"
+  },
+  "systemStatus": {
+    "severityInfo": "Notice",
+    "severityWarning": "Service disruption",
+    "severityCritical": "Maintenance",
+    "dismiss": "Dismiss",
+    "learnMore": "Learn more"
+  }
 }

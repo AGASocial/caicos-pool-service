@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
+import { logError } from "@/lib/observability/log-error";
 import type { TechnicianScope } from "@/lib/technician-scope";
 
 export interface AuthUser {
@@ -74,7 +75,7 @@ export function useAuth() {
       });
       window.dispatchEvent(new Event("auth-changed"));
     } catch (err) {
-      console.error("Error signing out:", err);
+      logError("Error signing out:", err);
       throw err;
     }
   };

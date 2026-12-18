@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Billing Checkout API
  * POST /api/billing/checkout - Create Stripe Checkout session
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
       url: checkoutSession.url,
     });
   } catch (error) {
-    console.error('Error creating checkout session:', error);
+    logError('Error creating checkout session:', error);
     // Don't leak raw Stripe errors to clients
     const message = error instanceof Error && !error.message.includes('Stripe')
       ? error.message

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createRouteClient } from '@/lib/supabase-server';
+import { logError } from '@/lib/observability/log-error';
 
 export async function POST() {
   try {
@@ -16,7 +17,7 @@ export async function POST() {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Logout error:', error);
+    logError('Logout error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

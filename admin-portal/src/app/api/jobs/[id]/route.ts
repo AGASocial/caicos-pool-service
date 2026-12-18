@@ -18,6 +18,7 @@ import {
   parseJobExtrasInput,
   sanitizeJobForRole,
 } from '@/lib/job-extras';
+import { logError } from '@/lib/observability/log-error';
 
 export async function GET(
   _request: NextRequest,
@@ -241,7 +242,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
     if (error) {
-      console.error('Supabase error updating job:', error);
+      logError('Supabase error updating job:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -253,7 +254,7 @@ export async function PATCH(
       try {
         await processCustomerReportForJob(id, { client: client as unknown as SupabaseClient });
       } catch (reportErr) {
-        console.error(
+        logError(
           'customer-reports: process after job complete failed:',
           reportErr instanceof Error ? reportErr.message : reportErr,
         );
@@ -264,7 +265,7 @@ export async function PATCH(
       data ? sanitizeJobForRole(data as unknown as Record<string, unknown>, callerRole) : data,
     );
   } catch (e) {
-    console.error('PATCH /api/jobs/[id] error:', e);
+    logError('PATCH /api/jobs/[id] error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -294,7 +295,7 @@ export async function DELETE(
   }
 
   if (error) {
-    console.error('Supabase error soft-deleting job:', error);
+    logError('Supabase error soft-deleting job:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

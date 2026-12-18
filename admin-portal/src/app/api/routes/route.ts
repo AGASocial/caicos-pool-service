@@ -8,6 +8,7 @@ import {
 } from '@/lib/pagination';
 import { entitlementError, hasEntitlement } from '@/lib/entitlements';
 import { resolveTechnicianScope } from '@/lib/technician-scope';
+import { logError } from '@/lib/observability/log-error';
 
 type RouteRow = { id: string; name: string; technician_id: string; stops?: unknown[] };
 
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
   const { data: routes, error } = await query;
 
   if (error) {
-    console.error('Supabase error fetching routes:', error);
+    logError('Supabase error fetching routes:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
@@ -137,13 +138,13 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('Supabase error creating route:', error);
+      logError('Supabase error creating route:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     return NextResponse.json(data);
   } catch (e) {
-    console.error('POST /api/routes error:', e);
+    logError('POST /api/routes error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

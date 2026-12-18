@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { createVoiceNotesRouteClient } from '@/lib/voice-notes/auth';
 import { VOICE_NOTES_BUCKET } from '@/lib/voice-notes/types';
+import { logError } from '@/lib/observability/log-error';
 
 const OFFICE_ROLES = new Set(['owner', 'admin', 'operations']);
 
@@ -72,7 +73,7 @@ export async function GET(
   const { data, error } = await query;
 
   if (error) {
-    console.error('GET voice-notes error:', error.message);
+    logError('GET voice-notes error:', error.message);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
@@ -87,7 +88,7 @@ export async function GET(
       .from(VOICE_NOTES_BUCKET)
       .createSignedUrls(paths, 3600);
     if (signErr) {
-      console.error('voice-notes signed urls error:', signErr.message);
+      logError('voice-notes signed urls error:', signErr.message);
     } else {
       for (const item of signed ?? []) {
         if (item.path && item.signedUrl) {
@@ -221,7 +222,7 @@ export async function POST(
         return NextResponse.json(mapNote(again as Record<string, unknown>, null));
       }
     }
-    console.error('POST voice-notes error:', insertErr.message);
+    logError('POST voice-notes error:', insertErr.message);
     return NextResponse.json({ error: insertErr.message }, { status: 500 });
   }
 

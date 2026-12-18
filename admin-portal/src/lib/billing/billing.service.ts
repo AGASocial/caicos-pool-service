@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Billing Service
  * Domain orchestration layer for subscription and payment management
@@ -441,7 +442,7 @@ export class BillingService {
         try {
           await this.gateway.detachPaymentMethod(attachedMethod.token);
         } catch (detachErr) {
-          console.error(
+          logError(
             'Failed to detach PM after setDefault decline:',
             detachErr instanceof Error ? detachErr.message : detachErr,
           );
@@ -475,7 +476,7 @@ export class BillingService {
       await this.resumeSubscriptionIfPaused(userId);
     } catch (e) {
       // Card is saved; resume can be retried (webhook payment_method.attached or portal).
-      console.error('resumeSubscriptionIfPaused after attach failed:', e instanceof Error ? e.message : e);
+      logError('resumeSubscriptionIfPaused after attach failed:', e instanceof Error ? e.message : e);
     }
 
     return {
@@ -1242,7 +1243,7 @@ export class BillingService {
       .eq('id', profile.company_id);
 
     if (error) {
-      console.error('Failed to sync company subscription_tier:', error.message);
+      logError('Failed to sync company subscription_tier:', error.message);
     }
   }
 
@@ -1256,7 +1257,7 @@ export class BillingService {
     if (!userId) {
       userId = (await this.resolveUserIdFromCustomer(data.customerId)) ?? undefined;
       if (!userId) {
-        console.error('No user found for customer:', data.customerId);
+        logError('No user found for customer:', data.customerId);
         return;
       }
     }
@@ -1302,7 +1303,7 @@ export class BillingService {
       .upsert(upsertPayload, { onConflict: 'provider_subscription_id' });
 
     if (error) {
-      console.error('Failed to upsert subscription from webhook:', error.message);
+      logError('Failed to upsert subscription from webhook:', error.message);
       throw new BillingError('Failed to upsert subscription', 'WEBHOOK_SUBSCRIPTION_FAILED');
     }
 
@@ -1610,7 +1611,7 @@ export class BillingService {
     }
 
     if (!userId) {
-      console.error('No user found for customer:', data.customerId);
+      logError('No user found for customer:', data.customerId);
       return;
     }
 
@@ -1630,7 +1631,7 @@ export class BillingService {
     );
 
     if (error) {
-      console.error('Failed to upsert invoice from webhook:', error.message);
+      logError('Failed to upsert invoice from webhook:', error.message);
       throw new BillingError('Failed to upsert invoice', 'WEBHOOK_INVOICE_FAILED');
     }
   }
@@ -1750,7 +1751,7 @@ export class BillingService {
         await send(email, locale);
       }
     } catch (e) {
-      console.error(
+      logError(
         'Failed to send billing email:',
         e instanceof Error ? e.message : e,
       );

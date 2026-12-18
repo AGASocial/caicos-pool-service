@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import { fetchCarryForwardIssues, OpenIssuesSchemaPendingError } from '@/lib/open-issues';
 import { OFFICE_ROLES } from '@/lib/open-issues-review';
+import { logError } from '@/lib/observability/log-error';
 
 /**
  * GET /api/jobs/[id]/open-issues — open issues to carry onto this job: same property, recorded
@@ -56,7 +57,7 @@ export async function GET(
     if (error instanceof OpenIssuesSchemaPendingError) {
       return NextResponse.json({ error: error.message, code: 'SCHEMA_PENDING' }, { status: 503 });
     }
-    console.error('GET /api/jobs/[id]/open-issues failed:', error instanceof Error ? error.message : error);
+    logError('GET /api/jobs/[id]/open-issues failed:', error instanceof Error ? error.message : error);
     return NextResponse.json({ error: 'Failed to load open issues' }, { status: 500 });
   }
 }

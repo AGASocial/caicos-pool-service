@@ -6,6 +6,7 @@ import {
   expiredDestinationForType,
   resolveAuthLocale,
 } from '@/lib/auth-callback';
+import { logError } from '@/lib/observability/log-error';
 
 /**
  * Server side of the shared auth callback (KAN-278).
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
 
   if (failed) {
     // Do not log the error object: it can echo the token in its message.
-    console.error('Auth callback: verification failed', { type: otpType ?? (code ? 'code' : 'unknown') });
+    logError('Auth callback: verification failed', { type: otpType ?? (code ? 'code' : 'unknown') });
     if (otpType) return redirectTo(expiredDestinationForType(otpType, locale));
     return redirectTo(`/${locale}/auth/login?error=auth_callback_failed`);
   }

@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * POST /api/webhooks/payu
  * PayU confirmation webhook endpoint
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
     const merchantId = process.env.PAYU_MERCHANT_ID;
 
     if (!apiKey || !merchantId) {
-      console.error('PayU webhook environment variables are not configured');
+      logError('PayU webhook environment variables are not configured');
       return errorResponse('PayU webhook not configured', 500);
     }
 
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
     const verification = await normalizer.verify(payload);
 
     if (!verification.verified || !verification.event) {
-      console.error('PayU webhook verification failed:', verification.error);
+      logError('PayU webhook verification failed:', verification.error);
       return errorResponse('Webhook verification failed', 401);
     }
 
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     return successResponse({ received: true, processed: true });
   } catch (error) {
-    console.error('Error processing PayU webhook:', error);
+    logError('Error processing PayU webhook:', error);
     return successResponse({
       received: true,
       processed: false,

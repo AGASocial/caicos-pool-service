@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteClient } from '@/lib/supabase-server';
+import { logError } from '@/lib/observability/log-error';
 
 type Provider = 'google' | 'apple';
 
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: data.url });
   } catch (error) {
-    console.error('OAuth start error:', error);
+    logError('OAuth start error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

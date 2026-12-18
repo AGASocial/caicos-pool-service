@@ -6,6 +6,7 @@ import {
   getEffectivePlanId,
   getLiveStatusBoardAccess,
 } from '@/lib/billing/subscription-utils';
+import { logError } from '@/lib/observability/log-error';
 
 /**
  * GET /api/billing/plan-features
@@ -44,7 +45,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error('Failed to fetch plan features:', error);
+    logError('Failed to fetch plan features:', error);
     return NextResponse.json(
       { error: 'Failed to fetch plan features' },
       { status: 500 }

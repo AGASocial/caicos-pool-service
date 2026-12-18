@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Invoices API Routes
  * GET /api/billing/invoices - Get user's invoices
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
 
     return successResponse({ invoices });
   } catch (error) {
-    console.error('Error fetching invoices:', error);
+    logError('Error fetching invoices:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to fetch invoices',
       500

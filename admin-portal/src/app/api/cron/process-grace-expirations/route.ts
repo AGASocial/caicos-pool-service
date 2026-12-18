@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBillingService } from '@/lib/billing/server';
+import { logError } from '@/lib/observability/log-error';
 
 /**
  * GET /api/cron/process-grace-expirations
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
     const result = await billingService.processExpiredGracePeriods();
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    console.error('process-grace-expirations failed:', error);
+    logError('process-grace-expirations failed:', error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : 'Grace expiry processing failed',

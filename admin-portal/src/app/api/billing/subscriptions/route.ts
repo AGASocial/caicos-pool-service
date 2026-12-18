@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Subscription API Routes
  * GET /api/billing/subscriptions - Get user's subscription
@@ -75,7 +76,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error('Error fetching subscription:', error);
+    logError('Error fetching subscription:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to fetch subscription',
       500
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest) {
 
     return successResponse(result, 201);
   } catch (error) {
-    console.error('Error creating subscription:', error);
+    logError('Error creating subscription:', error);
     if (
       error &&
       typeof error === 'object' &&
@@ -168,7 +169,7 @@ export async function PATCH(request: NextRequest) {
 
     return successResponse({ success: true });
   } catch (error) {
-    console.error('Error updating subscription:', error);
+    logError('Error updating subscription:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to update subscription',
       500
@@ -208,7 +209,7 @@ export async function DELETE(request: NextRequest) {
 
     return successResponse({ success: true });
   } catch (error) {
-    console.error('Error canceling subscription:', error);
+    logError('Error canceling subscription:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to cancel subscription',
       500

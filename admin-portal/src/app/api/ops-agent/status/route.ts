@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { resolveOpsAgentAccess } from '@/lib/ops-agent/access';
 import { getOpsAgentCapStatus, OpsAgentSchemaPendingError } from '@/lib/ops-agent/cap';
+import { logError } from '@/lib/observability/log-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export async function GET() {
       // Schema not applied yet: hide the entry point rather than show a broken panel.
       return NextResponse.json({ enabled: false });
     }
-    console.error('GET /api/ops-agent/status failed:', error instanceof Error ? error.message : error);
+    logError('GET /api/ops-agent/status failed:', error instanceof Error ? error.message : error);
     return NextResponse.json({ enabled: true, capReached: false });
   }
 }
