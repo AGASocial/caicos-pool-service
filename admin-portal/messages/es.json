@@ -959,5 +959,19 @@
     "denyError": "No se pudo denegar. Inténtalo de nuevo.",
     "unknownClient": "Una aplicación",
     "manageLater": "Gestiona las aplicaciones conectadas en Configuración"
+  },
+  "errorBoundary": {
+    "title": "Algo salió mal",
+    "body": "No pudimos mostrar esta página. Reintenta. Si sigue pasando, contacta soporte con el ID de error.",
+    "retry": "Reintentar",
+    "errorId": "ID de error: {id}",
+    "goHome": "Ir a Hoy"
+  },
+  "systemStatus": {
+    "severityInfo": "Aviso",
+    "severityWarning": "Interrupción del servicio",
+    "severityCritical": "Mantenimiento",
+    "dismiss": "Cerrar",
+    "learnMore": "Más información"
   }
 }

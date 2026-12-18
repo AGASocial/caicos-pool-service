@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { softDeleteForUser } from '@/lib/soft-delete';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
+import { logError } from '@/lib/observability/log-error';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -204,7 +205,7 @@ export async function PATCH(
       }
 
       if (deleteError) {
-        console.error('Supabase error bulk soft-deleting stops:', deleteError);
+        logError('Supabase error bulk soft-deleting stops:', deleteError);
         return NextResponse.json({ error: deleteError.message }, { status: 500 });
       }
       removedStopIds = deletedIds;
@@ -230,7 +231,7 @@ export async function PATCH(
         .eq('route_id', routeId);
 
       if (existingError) {
-        console.error('Supabase error reading stops for bulk add:', existingError);
+        logError('Supabase error reading stops for bulk add:', existingError);
         return NextResponse.json({ error: existingError.message }, { status: 500 });
       }
 
@@ -249,7 +250,7 @@ export async function PATCH(
         .in('property_id', addPropertyIds);
 
       if (conflictError) {
-        console.error('Supabase error checking route stop conflicts:', conflictError);
+        logError('Supabase error checking route stop conflicts:', conflictError);
         return NextResponse.json({ error: conflictError.message }, { status: 500 });
       }
 
@@ -311,7 +312,7 @@ export async function PATCH(
               { status: 409 }
             );
           }
-          console.error('Supabase error bulk inserting stops:', insertError);
+          logError('Supabase error bulk inserting stops:', insertError);
           return NextResponse.json({ error: insertError.message }, { status: 500 });
         }
         addedStops.push(
@@ -326,7 +327,7 @@ export async function PATCH(
               week_ordinal: s.week_ordinal,
             });
           } catch (e) {
-            console.error('Failed to insert schedule for new stop:', s.id, e);
+            logError('Failed to insert schedule for new stop:', s.id, e);
             return NextResponse.json(
               { error: e instanceof Error ? e.message : 'Failed to create stop schedule' },
               { status: 500 }
@@ -343,7 +344,7 @@ export async function PATCH(
       property_ids_on_other_routes: propertyIdsOnOtherRoutes,
     });
   } catch (e) {
-    console.error('PATCH /api/routes/[id]/stops error:', e);
+    logError('PATCH /api/routes/[id]/stops error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -391,7 +392,7 @@ export async function POST(
       .maybeSingle();
 
     if (existingErr) {
-      console.error('Supabase error checking route stop:', existingErr);
+      logError('Supabase error checking route stop:', existingErr);
       return NextResponse.json({ error: existingErr.message }, { status: 500 });
     }
 
@@ -435,7 +436,7 @@ export async function POST(
           { status: 409 }
         );
       }
-      console.error('Supabase error adding stop:', error);
+      logError('Supabase error adding stop:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -447,7 +448,7 @@ export async function POST(
         week_ordinal: created.week_ordinal,
       });
     } catch (e) {
-      console.error('Failed to insert schedule for new stop:', e);
+      logError('Failed to insert schedule for new stop:', e);
       return NextResponse.json(
         { error: e instanceof Error ? e.message : 'Failed to create stop schedule' },
         { status: 500 }
@@ -456,7 +457,7 @@ export async function POST(
 
     return NextResponse.json(data);
   } catch (e) {
-    console.error('POST /api/routes/[id]/stops error:', e);
+    logError('POST /api/routes/[id]/stops error:', e);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

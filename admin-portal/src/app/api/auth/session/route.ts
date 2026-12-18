@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { resolveTechnicianScope } from '@/lib/technician-scope';
+import { logError } from '@/lib/observability/log-error';
 
 export async function GET() {
   try {
@@ -41,7 +42,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error('Session error:', error);
+    logError('Session error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -959,5 +959,19 @@
     "denyError": "Could not deny. Try again.",
     "unknownClient": "An application",
     "manageLater": "Manage connected apps in Settings"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "body": "We couldn’t show this page. Try again. If it keeps happening, contact support with the error ID.",
+    "retry": "Try again",
+    "errorId": "Error ID: {id}",
+    "goHome": "Go to Today"
+  },
+  "systemStatus": {
+    "severityInfo": "Notice",
+    "severityWarning": "Service disruption",
+    "severityCritical": "Maintenance",
+    "dismiss": "Dismiss",
+    "learnMore": "Learn more"
   }
 }

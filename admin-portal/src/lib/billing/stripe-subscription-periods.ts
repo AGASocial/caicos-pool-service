@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Stripe subscription period helpers (KAN-280).
  *
@@ -103,7 +104,7 @@ export function extractPeriodEndUnix(subscription: StripePeriodSource): number {
     return Math.floor(anchorDate.getTime() / 1000);
   }
 
-  console.error('Unable to determine subscription period end:', {
+  logError('Unable to determine subscription period end:', {
     id: (subscription as { id?: string }).id,
     status: subscription.status,
   });

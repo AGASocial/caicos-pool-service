@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAuthenticatedRouteClient } from '@/lib/supabase-server';
 import type { CadenzaSupabaseClient } from '@/lib/supabase-cadenza';
 import { softDeleteByIdForUser } from '@/lib/soft-delete';
+import { logError } from '@/lib/observability/log-error';
 
 export async function DELETE(
   _request: NextRequest,
@@ -41,7 +42,7 @@ export async function DELETE(
   }
 
   if (error) {
-    console.error('DELETE follow-up action error:', error);
+    logError('DELETE follow-up action error:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

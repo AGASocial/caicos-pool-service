@@ -21,6 +21,7 @@ import { Link as IntlLink } from "@/i18n/navigation"
 import Image from "next/image"
 import { useTranslations, useLocale } from "next-intl"
 import { APP_VERSION } from "@/lib/app-version"
+import { logError } from "@/lib/observability/log-error"
 
 const formSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -118,7 +119,7 @@ export function AuthForm({ type, inviteCode }: AuthFormProps) {
         router.push(`/${locale}/dashboard`)
       }
     } catch (error) {
-      console.error('Auth error:', error)
+      logError('Auth error:', error)
       const message = error instanceof Error ? error.message : "An error occurred"
       setFormError(message)
       toast.error(message)

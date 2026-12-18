@@ -9,6 +9,7 @@ import {
   CARD_DECLINED_CODE,
   cardDeclineMessageKey,
 } from '@/lib/billing/stripe-card-errors';
+import { logError } from '@/lib/observability/log-error';
 
 interface AddPaymentMethodFormProps {
   onSuccess?: () => void;
@@ -75,7 +76,7 @@ export default function AddPaymentMethodForm({ onSuccess, onCancel }: AddPayment
       toast.success(t('paymentMethodAddedSuccess'));
       onSuccess?.();
     } catch (error) {
-      console.error('Error adding payment method:', error);
+      logError('Error adding payment method:', error);
       toast.error(error instanceof Error ? error.message : t('billingError'));
     } finally {
       setLoading(false);

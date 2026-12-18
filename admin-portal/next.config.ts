@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 import type { NextConfig } from 'next';
 
@@ -52,4 +53,22 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim();
+const sentryOrg = process.env.SENTRY_ORG?.trim();
+const sentryProject = process.env.SENTRY_PROJECT?.trim();
+const uploadSourceMaps = Boolean(sentryAuthToken && sentryOrg && sentryProject);
+
+const configWithIntl = withNextIntl(nextConfig);
+
+export default withSentryConfig(configWithIntl, {
+  org: sentryOrg,
+  project: sentryProject,
+  authToken: sentryAuthToken,
+  silent: !uploadSourceMaps,
+  // Skip source map upload when secrets are absent (safe local/CI default).
+  sourcemaps: {
+    disable: !uploadSourceMaps,
+    delete: uploadSourceMaps,
+  },
+  widenClientFileUpload: uploadSourceMaps,
+});

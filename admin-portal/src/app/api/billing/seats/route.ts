@@ -1,3 +1,4 @@
+import { logError } from '@/lib/observability/log-error';
 /**
  * Seat Management API
  * GET /api/billing/seats - Get seat information (incl. pending deactivations)
@@ -31,7 +32,7 @@ export async function GET() {
 
     return successResponse(seatInfo);
   } catch (error) {
-    console.error('Error fetching seat info:', error);
+    logError('Error fetching seat info:', error);
     return errorResponse(
       error instanceof Error ? error.message : 'Failed to fetch seat information',
       500

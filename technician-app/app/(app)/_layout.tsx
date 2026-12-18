@@ -3,6 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Stack } from 'expo-router';
 import { BiometricLockOverlay } from '@/components/BiometricLockOverlay';
+import { SystemStatusBanner } from '@/components/SystemStatusBanner';
 import { useAppColors } from '@/lib/theme';
 import { isBiometricLoginEnabled } from '@/lib/biometric-auth';
 import { useI18n } from '@/lib/i18n';
@@ -65,6 +66,7 @@ export default function AppLayout() {
 
   return (
     <View style={styles.container}>
+      <SystemStatusBanner />
       <Stack
         screenOptions={({ route }) => {
           const isJobRoute = route.name?.startsWith('job') ?? false;

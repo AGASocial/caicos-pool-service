@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveOpsAgentAccess } from '@/lib/ops-agent/access';
 import { MENTION_QUERY_MAX_CHARS, MENTION_SEARCH_LIMIT, toIlikePattern } from '@/lib/ops-agent/mentions';
+import { logError } from '@/lib/observability/log-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     .limit(MENTION_SEARCH_LIMIT);
 
   if (error) {
-    console.error('GET /api/ops-agent/mentions failed:', error.message ?? 'query failed');
+    logError('GET /api/ops-agent/mentions failed:', error.message ?? 'query failed');
     return NextResponse.json({ error: 'Could not load teammates.' }, { status: 500 });
   }
 
