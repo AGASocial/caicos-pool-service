@@ -70,6 +70,7 @@ describe('API write allowlist / methods', () => {
     expect(isApiWriteAllowlisted('/api/cron/generate-route-jobs')).toBe(true);
     expect(isApiWriteAllowlisted('/api/cron/process-grace-expirations')).toBe(true);
     expect(isApiWriteAllowlisted('/api/subscription/status')).toBe(true);
+    expect(isApiWriteAllowlisted('/api/mcp')).toBe(true);
   });
 
   it('does not allowlist domain mutating routes', () => {

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
-import { User, Settings, Trash2, Mail, FileText } from 'lucide-react';
+import { User, Settings, Trash2, Mail, FileText, Plug } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -27,6 +27,11 @@ export function SettingsNav({ className, ...props }: SettingsNavProps) {
             title: t('preferences'),
             href: '/settings/preferences',
             icon: Settings,
+        },
+        {
+            title: t('connectedApps'),
+            href: '/settings/connected-apps',
+            icon: Plug,
         },
         ...(canViewTrash
             ? [

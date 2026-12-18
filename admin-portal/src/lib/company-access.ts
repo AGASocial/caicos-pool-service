@@ -37,6 +37,8 @@ const WRITE_ALLOWLIST_PREFIXES = [
   '/api/auth',
   '/api/cron',
   '/api/subscription',
+  // MCP uses POST for Streamable HTTP tool calls but is read-only (KAN-292).
+  '/api/mcp',
 ] as const;
 
 export interface CompanyAccessResult {
