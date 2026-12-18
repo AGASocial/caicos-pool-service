@@ -3,6 +3,8 @@
  */
 
 export const MCP_RESOURCE_PATH = '/api/mcp';
+/** RFC 9728 metadata is published at the origin, not under the resource path. */
+export const MCP_PRM_PATH = '/.well-known/oauth-protected-resource';
 export const MCP_MAX_SAMPLE_ROWS = 25;
 export const MCP_RATE_LIMIT_PER_MINUTE = Number(
   process.env.MCP_RATE_LIMIT_PER_MINUTE ?? '60',
@@ -29,6 +31,20 @@ export function getMcpResourceUrl(): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '');
   if (appUrl) return `${appUrl}${MCP_RESOURCE_PATH}`;
   return `https://admin.cadenzaops.com${MCP_RESOURCE_PATH}`;
+}
+
+/**
+ * Public origin used to build the WWW-Authenticate `resource_metadata` URL.
+ * `mcp-handler` treats `resourceUrl` as an origin and appends the well-known path,
+ * so this must not include `/api/mcp`.
+ */
+export function getMcpPublicOrigin(): string {
+  return new URL(getMcpResourceUrl()).origin;
+}
+
+/** Absolute RFC 9728 metadata URL advertised on MCP 401 challenges. */
+export function getMcpResourceMetadataUrl(): string {
+  return `${getMcpPublicOrigin()}${MCP_PRM_PATH}`;
 }
 
 /**
