@@ -4,7 +4,7 @@
  */
 import { createMcpHandler, withMcpAuth } from 'mcp-handler';
 import { verifyMcpAccessToken } from '@/lib/mcp/auth';
-import { getMcpResourceUrl } from '@/lib/mcp/config';
+import { getMcpPublicOrigin, MCP_PRM_PATH } from '@/lib/mcp/config';
 import { registerMcpV1Tools } from '@/lib/mcp/tools/register';
 
 export const runtime = 'nodejs';
@@ -23,18 +23,19 @@ const handler = createMcpHandler(
 );
 
 function buildAuthHandler() {
-  let resourceUrl: string | undefined;
+  let resourceOrigin: string | undefined;
   try {
-    resourceUrl = getMcpResourceUrl();
+    resourceOrigin = getMcpPublicOrigin();
   } catch {
-    resourceUrl = undefined;
+    resourceOrigin = undefined;
   }
 
   return withMcpAuth(handler, async (_req, bearerToken) => verifyMcpAccessToken(bearerToken), {
     required: true,
     requiredScopes: ['openid'],
-    resourceMetadataPath: '/.well-known/oauth-protected-resource',
-    ...(resourceUrl ? { resourceUrl } : {}),
+    resourceMetadataPath: MCP_PRM_PATH,
+    // mcp-handler concatenates resourceUrl + resourceMetadataPath. Pass origin only.
+    ...(resourceOrigin ? { resourceUrl: resourceOrigin } : {}),
   });
 }
 
