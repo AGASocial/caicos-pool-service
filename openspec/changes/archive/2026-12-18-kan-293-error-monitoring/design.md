@@ -52,3 +52,10 @@ Full SQL + rollback in `specs/KAN-293-error-monitoring/plan.md` under **REQUIERE
 ## web-design-guidelines
 
 Banner and error UIs: semantic roles, AA contrast, button dismiss, no modal trap, long-message wrapping, reduced motion. Run the skill against UI files before any UI PR.
+
+## Archive
+
+- PR: https://github.com/AGASocial/caicos-pool-service/pull/154
+- Release: https://github.com/AGASocial/caicos-pool-service/pull/156
+- Jira: https://agasocial.atlassian.net/browse/KAN-293
+- Differed from plan: `cadenza_system_status` was applied on the shared DB before release; Sentry DSN and alert dashboards remain unset until Gabriel configures them. Monitoring stays no-op without DSN.
