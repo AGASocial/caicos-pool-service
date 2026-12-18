@@ -5,9 +5,9 @@
 | **Jira** | https://agasocial.atlassian.net/browse/KAN-292 |
 | **Epic** | AI / integraciones externas |
 | **Related** | [KAN-202](https://agasocial.atlassian.net/browse/KAN-202) ops agent; [KAN-203](https://agasocial.atlassian.net/browse/KAN-203) AI Gateway; [KAN-291](https://agasocial.atlassian.net/browse/KAN-291) queries precisas; [KAN-158](https://agasocial.atlassian.net/browse/KAN-158) nómina; [KAN-159](https://agasocial.atlassian.net/browse/KAN-159) excepciones de facturación; [KAN-205](https://agasocial.atlassian.net/browse/KAN-205) facturación al cliente (aún no); [KAN-212](https://agasocial.atlassian.net/browse/KAN-212) / [KAN-213](https://agasocial.atlassian.net/browse/KAN-213) UX/nav |
-| **Status** | Draft — **solo docs** (sin código de producto, sin migraciones aplicadas, sin cambios en Dashboard Supabase/Vercel) |
-| **PR** | _(no abrir PR a main desde esta rama)_ |
-| **OpenSpec** | `openspec/changes/kan-292-mcp-connector/` |
+| **Status** | Shipped — product on `main`; migration `cadenza_mcp_tool_calls` applied |
+| **PR** | https://github.com/AGASocial/caicos-pool-service/pull/155 |
+| **OpenSpec** | archived → `openspec/specs/mcp-connector` |
 
 > Privacy: no customer or staff data. No secrets. Demo/QA tenants only by generic name (p. ej. «QA Sim Pools»).  
 > Esta rama **no** añade app code, **no** aplica migraciones, **no** escribe en BD compartida ni cambia settings de producción.
@@ -246,4 +246,16 @@ Hints comunes: `readOnlyHint=true`, `destructiveHint=false`. Separar mentalmente
 
 ## As built
 
-_(vacío — solo spec)_
+Shipped in PR https://github.com/AGASocial/caicos-pool-service/pull/155 (squash `de039b0`); released to main via https://github.com/AGASocial/caicos-pool-service/pull/159 (merge `3c7efe9`). Jira: https://agasocial.atlassian.net/browse/KAN-292.
+
+- MCP Streamable HTTP at `/api/mcp` (`mcp-handler` + `withMcpAuth`); production URL `https://admin.cadenzaops.com/api/mcp`.
+- RFC 9728 metadata at `/.well-known/oauth-protected-resource` pointing at the Supabase Auth issuer.
+- Consent UI at `/oauth/consent`; connected apps at Settings → Aplicaciones conectadas (no new sidebar item).
+- Tools v1 (read-only): `list_jobs`, `get_route`, `search_customers`, `get_customer`, `list_technicians`, `get_payroll_summary` (owner/admin only), `get_billing_summary`, `get_service_reports`.
+- JWT validated via JWKS / iss / exp / `client_id`; tenant and role from the token; user-scoped Supabase client (no service role on tool queries).
+- `gate_code` stripped from outputs; rate limit `MCP_RATE_LIMIT_PER_MINUTE` (default 60).
+- Audit table `cadenza_mcp_tool_calls` applied on the shared DB before release (`supabase/migrations/20261217180000_cadenza_mcp_tool_calls.sql` + rollback). Audit insert is a no-op if the table is missing.
+- `/api/mcp` is write-allowlisted so Free-plan read-only companies can still call the read-only connector.
+- Admin lockfile regenerated so `npm ci` installs `@swc/helpers@0.5.24` together with KAN-293.
+- OpenSpec archived → `openspec/specs/mcp-connector`.
+- Supabase OAuth 2.1 Server / DCR, Claude and ChatGPT directory listings, privacy copy, and OpenAI challenge remain Gabriel-owned production settings.
