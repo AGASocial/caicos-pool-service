@@ -15,7 +15,7 @@ Histórico: `specs/KAN-292-mcp-connector/tasks.md`
 - [ ] 2.2 Clientes OAuth manuales Claude / ChatGPT
 - [ ] 2.3 Plan Claude + directory; identity OpenAI cuando toque
 - [ ] 2.4 Aprobar privacy update (OpenAI/Anthropic)
-- [ ] 2.5 Aprobar/aplicar migración `cadenza_mcp_tool_calls` cuando el PR de producto lo requiera
+- [x] 2.5 Aprobar/aplicar migración `cadenza_mcp_tool_calls` cuando el PR de producto lo requiera
 
 ## 3. Implementation (post-aprobación; otra rama)
 

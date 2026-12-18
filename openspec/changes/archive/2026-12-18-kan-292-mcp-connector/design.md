@@ -82,6 +82,13 @@ Ver `specs/KAN-292-mcp-connector/decisions.md` completo. Resumen:
 
 SQL forward + rollback en `specs/KAN-292-mcp-connector/plan.md` bajo **REQUIERE APROBACIÓN DE GABRIEL**. Rollback producto: deshabilitar ruta MCP, revocar clientes OAuth, retirar listings.
 
+## Archive
+
+- PR: https://github.com/AGASocial/caicos-pool-service/pull/155
+- Release: https://github.com/AGASocial/caicos-pool-service/pull/159
+- Jira: https://agasocial.atlassian.net/browse/KAN-292
+- Differed from plan: `cadenza_mcp_tool_calls` was applied on the shared DB before release. Supabase OAuth 2.1 Server / DCR, directory publication, and privacy updates remain Gabriel-owned.
+
 ## Risks
 
 - Gaps Supabase (CIMD, RFC 8707) → mitigación `client_id` + plan B Better Auth.  
