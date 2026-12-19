@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadenza MCP Connector — Connect Cadenza to Claude</title>
+  <meta name="description" content="Connect Cadenza to Claude with the read-only MCP connector. View jobs, technician routes, customers, service reports, billing exceptions, and payroll summaries via OAuth 2.1." />
+  <meta name="theme-color" content="#FAF7F2" />
+
+  <link rel="canonical" href="https://cadenzaops.com/mcp.html" />
+  <link rel="alternate" hreflang="en" href="https://cadenzaops.com/mcp.html" />
+  <link rel="alternate" hreflang="x-default" href="https://cadenzaops.com/mcp.html" />
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%23FAF7F2'/%3E%3Crect width='63' height='63' x='0.5' y='0.5' rx='16.5' fill='none' stroke='%23ECE6DB'/%3E%3Ctext x='32' y='45' font-family='Bodoni Moda,Didot,Georgia,serif' font-size='42' font-weight='600' text-anchor='middle' fill='%230F1419'%3EC%3C/text%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,400;1,6..96,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --ink:#0F1419; --brass:#C7A85F; --brass-ink:#1a1407; --brass-soft:#b3a07a; --brass-deep:#8a6d2f;
+      --linen:#FAF7F2; --white:#FFFFFF; --ink-deep:#15191F; --cream:#F3EEE4;
+      --hairline:#ECE6DB; --muted:#6B7280; --body:#3F4650;
+      --ease:cubic-bezier(0.22, 1, 0.36, 1);
+      --serif:'Bodoni Moda', Didot, Georgia, serif;
+      --sans:'Inter', system-ui, sans-serif;
+      --mono:'JetBrains Mono', ui-monospace, monospace;
+    }
+    *,*::before,*::after{ box-sizing:border-box; }
+    html{ scroll-behavior:smooth; }
+    body{
+      margin:0; background:var(--linen); color:var(--ink);
+      font-family:var(--sans); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    }
+    a{ color:inherit; }
+    .container{ max-width:1120px; margin:0 auto; padding:0 24px; }
+
+    .site-header{
+      position:fixed; top:0; left:0; right:0; z-index:50;
+      background:rgba(250,247,242,.88); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      border-bottom:1px solid var(--hairline);
+    }
+    .header-inner{ height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand{ display:flex; align-items:baseline; gap:9px; text-decoration:none; color:var(--ink); }
+    .brand-c{ font-family:var(--serif); font-weight:600; font-size:23px; line-height:1; }
+    .brand .wm{ font-family:var(--serif); font-weight:500; letter-spacing:.3px; line-height:1; font-size:20px; }
+    .header-actions{ display:flex; align-items:center; gap:18px; }
+    .back-link{ font-size:13.5px; color:#5B6470; text-decoration:none; transition:color 240ms var(--ease); }
+    .back-link:hover{ color:var(--ink); }
+    .lang-switch{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; letter-spacing:.06em; }
+    .lang-switch .sep{ width:1px; height:12px; background:#D8D3C8; }
+    .lang-current{ color:var(--ink); }
+
+    main{ padding:130px 0 96px; }
+    .legal{ max-width:720px; margin:0 auto; }
+    .legal-head{ margin-bottom:48px; }
+    .overline{ font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--brass-soft); margin:0 0 14px; }
+    .legal-head h1{
+      font-family:var(--serif); font-weight:500; letter-spacing:.2px;
+      font-size:clamp(34px, 5vw, 46px); line-height:1.1; color:var(--ink); margin:0 0 14px;
+    }
+    .legal-head h1 em{ font-style:italic; }
+    .legal-meta{ font-size:13px; color:var(--muted); margin:0; }
+    .head-rule{ width:54px; height:2px; border-radius:2px; background:var(--brass); margin-top:22px; }
+
+    .prose h2{ color:var(--ink); font-size:20px; font-weight:600; margin:2.5rem 0 .75rem; }
+    .prose h3{ color:#2B313A; font-size:16px; font-weight:600; margin:1.5rem 0 .5rem; }
+    .prose p{ color:var(--body); font-size:15px; line-height:1.75; margin:0 0 1rem; }
+    .prose ul, .prose ol{ padding-left:1.5rem; margin:0 0 1rem; }
+    .prose ul{ list-style:disc; }
+    .prose ol{ list-style:decimal; }
+    .prose ul li, .prose ol li{ color:var(--body); font-size:15px; line-height:1.75; margin-bottom:.35rem; }
+    .prose a{
+      color:var(--ink); text-decoration:underline; text-decoration-color:var(--brass);
+      text-decoration-thickness:1.5px; text-underline-offset:3px;
+      transition:color 240ms var(--ease);
+    }
+    .prose a:hover{ color:var(--brass-deep); }
+    .prose strong{ color:var(--ink); font-weight:600; }
+    .prose code{
+      font-family:var(--mono); font-size:13px; color:var(--ink);
+      background:var(--cream); padding:1px 6px; border-radius:4px;
+      word-break:break-all;
+    }
+    .section-divider{ border-top:1px solid var(--hairline); margin-top:2rem; padding-top:.25rem; }
+
+    .contact-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 0 1rem; }
+    .contact-card{
+      background:var(--white); border:1px solid var(--hairline); border-radius:14px;
+      padding:22px 24px;
+    }
+    .contact-card .k{ font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--brass-soft); margin:0 0 8px; }
+    .contact-card .v{ font-size:16px; color:var(--ink); margin:0; }
+    .contact-card .v a{ color:var(--ink); text-decoration:underline; text-decoration-color:var(--brass); text-decoration-thickness:1.5px; text-underline-offset:3px; }
+    .contact-card .v a:hover{ color:var(--brass-deep); }
+    @media (max-width:560px){ .contact-grid{ grid-template-columns:1fr; } }
+
+    .site-footer{ background:var(--ink-deep); padding:36px 0; }
+    .footer-inner{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; max-width:720px; margin:0 auto; padding:0 24px; }
+    .footer-copy{ font-size:12.5px; color:#5d6470; margin:0; }
+    .footer-nav{ display:flex; flex-wrap:wrap; gap:20px; }
+    .footer-nav a{
+      font-size:13px; color:#9aa0a8; text-decoration:none; padding-bottom:2px;
+      border-bottom:1px solid transparent;
+      transition:color 240ms var(--ease), border-color 240ms var(--ease);
+    }
+    .footer-nav a:hover{ color:var(--cream); border-bottom-color:var(--brass); }
+    .footer-nav a[aria-current="page"]{ color:var(--brass); }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="Cadenza — home">
+        <!-- <span class="brand-c" aria-hidden="true">C</span> -->
+        <span class="wm">Cadenza</span>
+      </a>
+      <div class="header-actions">
+        <nav class="lang-switch" aria-label="Language">
+          <span class="lang-current" aria-current="true">EN</span>
+        </nav>
+        <a href="index.html" class="back-link">← Back to home</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <main>
+    <div class="container">
+      <div class="legal">
+
+        <div class="legal-head">
+          <p class="overline">MCP Connector</p>
+          <h1>Cadenza MCP Connector — Connect Cadenza to <em>Claude</em></h1>
+          <p class="legal-meta">Read-only access to your pool service operations via OAuth 2.1.</p>
+          <div class="head-rule" aria-hidden="true"></div>
+        </div>
+
+        <div class="prose">
+
+          <p>The Cadenza MCP connector gives Claude read-only access to your pool service operations: jobs, technician routes, customers, service reports, billing exceptions, and payroll summaries. You sign in with your Cadenza account and approve access with OAuth 2.1. Claude can then look up company data you are already allowed to see in Cadenza.</p>
+
+          <!-- Prerequisites -->
+          <div class="section-divider">
+            <h2>Prerequisites</h2>
+          </div>
+
+          <ul>
+            <li>An active Cadenza account with the <strong>Owner</strong>, <strong>Admin</strong>, or <strong>Operations</strong> role. Payroll summary is restricted to Owner and Admin roles.</li>
+            <li>A Claude plan that supports remote MCP connectors.</li>
+          </ul>
+
+          <!-- Setup -->
+          <div class="section-divider">
+            <h2>Setup</h2>
+          </div>
+
+          <ol>
+            <li>Connect from the Claude Connectors Directory, or add a custom connector with this URL: <code translate="no">https://admin.cadenzaops.com/api/mcp</code></li>
+            <li>Sign in with your Cadenza account and approve the read-only permissions on the consent screen.</li>
+            <li>Revoke or manage connected apps anytime in Cadenza Settings, under Connected apps.</li>
+          </ol>
+
+          <!-- Tools -->
+          <div class="section-divider">
+            <h2>Available read-only tools</h2>
+          </div>
+
+          <p>The connector exposes eight read-only tools. None of them create, update, or delete Cadenza data.</p>
+
+          <ul>
+            <li><code translate="no">list_jobs</code> — List service jobs for today, tomorrow, pending, or a date range (up to 31 days).</li>
+            <li><code translate="no">get_route</code> — View active routes and jobs for a technician on a specific date.</li>
+            <li><code translate="no">search_customers</code> — Search customers and properties by name or address (never returns gate codes or access secrets).</li>
+            <li><code translate="no">get_customer</code> — View a single customer/property with recent jobs and service reports (never returns gate codes).</li>
+            <li><code translate="no">list_technicians</code> — List active company technicians and team members.</li>
+            <li><code translate="no">get_service_reports</code> — List recent service reports by date range, property, or job.</li>
+            <li><code translate="no">get_billing_summary</code> — Summarize customer billing exceptions and unbilled work gaps.</li>
+            <li><code translate="no">get_payroll_summary</code> — View payroll totals for a date range (Owner and Admin roles only).</li>
+          </ul>
+
+          <!-- Example prompts -->
+          <div class="section-divider">
+            <h2>Example prompts</h2>
+          </div>
+
+          <ul>
+            <li>“Show me all service jobs scheduled for today.”</li>
+            <li>“Which technicians are active and what is on their routes today?”</li>
+            <li>“Find customer records matching ‘Oak Street’ and show their latest service reports.”</li>
+            <li>“Give me a summary of customer billing exceptions for this month.”</li>
+            <li>“Show the payroll summary for last week.”</li>
+          </ul>
+
+          <!-- Security -->
+          <div class="section-divider">
+            <h2>Security &amp; privacy</h2>
+          </div>
+
+          <ul>
+            <li>Access is strictly read-only. The connector cannot modify or delete Cadenza data.</li>
+            <li>Each connection is authenticated per user with OAuth 2.1 and PKCE. Queries are scoped to your company through database Row-Level Security (RLS).</li>
+            <li>Gate codes and access secrets are never exposed.</li>
+            <li>Every tool call is audit-logged.</li>
+          </ul>
+
+          <p>Read the <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms of Service</a>. For help, visit <a href="support.html">Support</a> or email <a href="mailto:info@cadenzaops.com">info@cadenzaops.com</a>.</p>
+
+          <div class="contact-grid">
+            <div class="contact-card">
+              <p class="k">Support</p>
+              <p class="v"><a href="support.html">cadenzaops.com/support</a></p>
+            </div>
+            <div class="contact-card">
+              <p class="k">Email</p>
+              <p class="v"><a href="mailto:info@cadenzaops.com">info@cadenzaops.com</a></p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© 2026 Cadenza. All rights reserved.</p>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="mcp.html" aria-current="page">MCP Connector</a>
+        <a href="support.html">Support</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="index.html">Home</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script defer src="/_vercel/insights/script.js"></script>
+
+</body>
+</html>
